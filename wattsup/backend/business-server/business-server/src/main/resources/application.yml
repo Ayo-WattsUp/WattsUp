@@ -1,0 +1,27 @@
+server:
+  port: 8081
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          # 'smartthings'? ??? ???? ??? ID???. ???? ? ID? ?????.
+          smartthings:
+            client-id: 3bb06c3a-5d8c-424a-ac06-f7e2d5c46736 # SmartThings CLI? ???? Client ID
+            client-secret: a543f5ea-b089-43f4-b1db-d748198d9c2f  # SmartThings CLI? ???? Client Secret
+            client-name: SmartThings
+            scope:
+              - r:devices:* # ??? ?? (?: ?? ??)
+              - x:devices:* # ??? ?? (?: ?? ??)
+            provider: smartthings                # ?? provider ??? 'smartthings'? ??
+            redirect-uri: "http://localhost:8081/login/oauth2/code/smartthings" # Spring Security? ???? ??? ?? URI
+            authorization-grant-type: authorization_code
+
+        provider:
+          # ? registration?? ??? provider ??
+          smartthings:
+            authorization-uri: https://api.smartthings.com/oauth/authorize
+            token-uri: https://api.smartthings.com/oauth/token
+            # user-info-uri: https://api.smartthings.com/v1/me # ??? ?? ???? API (???)
+            # user-name-attribute: email # ??? ???? ??? ??? ?? ?? (???)
