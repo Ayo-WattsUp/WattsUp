@@ -19,7 +19,6 @@ repositories {
 }
 
 dependencies {
-    dependencies {
     // === Spring Boot 기본 ===
     implementation 'org.springframework.boot:spring-boot-starter-web'       // 기본 웹 서버 기능 (Tomcat, MVC)
     implementation 'org.springframework.boot:spring-boot-starter-security'  // Spring Security 보안 설정
@@ -36,13 +35,15 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools' // 코드 수정 시 자동 재시작
 
+    // === SmartThings SDK ===
+    implementation 'com.smartthings.sdk:smartapp-core:0.0.4-PREVIEW'
+    implementation 'com.smartthings.sdk:smartapp-spring:0.0.4-PREVIEW'
+
     // === 테스트 ===
     testImplementation 'org.springframework.boot:spring-boot-starter-test'  // Spring Boot 통합 테스트
     testImplementation 'org.springframework.security:spring-security-test'  // Spring Security 테스트 지원
     testImplementation 'io.projectreactor:reactor-test'                     // WebFlux 테스트용
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'            // JUnit 플랫폼 실행기
-}
-
 }
 
 tasks.named('test') {

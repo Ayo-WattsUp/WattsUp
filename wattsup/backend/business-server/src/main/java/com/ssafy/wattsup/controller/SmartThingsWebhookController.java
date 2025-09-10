@@ -1,34 +1,25 @@
+// src/main/java/com/ssafy/wattsup/controller/SmartThingsWebhookController.java
 package com.ssafy.wattsup.controller;
 
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import com.smartthings.sdk.smartapp.core.SmartApp;
+import com.smartthings.sdk.smartapp.core.models.ExecutionRequest;
+import com.smartthings.sdk.smartapp.core.models.ExecutionResponse;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.reactive.function.client.WebClient;
-
-import java.util.Map;
 
 @RestController
 public class SmartThingsWebhookController {
 
-    private final WebClient webClient = WebClient.create();
+    private final SmartApp smartApp;
 
-    @PostMapping(value = "/smartapp", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Map<String, Object>> handle(@RequestBody Map<String, Object> body) {
-        Object lifecycle = body.get("lifecycle");
-        if ("CONFIRMATION".equals(lifecycle)) {
-            Map<String, Object> confirm = (Map<String, Object>) body.get("confirmationData");
-            String url = (String) confirm.get("confirmationUrl");
-            // SmartThings가 준 확인 URL로 GET (유효시간 짧음)
-            try {
-                webClient.get().uri(url).retrieve().toBodilessEntity().block();
-                System.out.println("Domain confirmation completed: " + url);
-            } catch (Exception e) {
-                System.err.println("Domain confirmation failed: " + e.getMessage());
-            }
-        }
-        // SDK 없이도 우선 200만 돌려주면 확인 단계는 통과 가능
-        return ResponseEntity.ok(Map.of("status", "ok"));
+    public SmartThingsWebhookController(SmartApp smartApp) {
+        this.smartApp = smartApp;
+    }
+
+    @PostMapping("/smartapp")
+    public ExecutionResponse handle(@RequestBody ExecutionRequest request) {
+        // 요청 본문을 ExecutionRequest 객체로 받아 SmartApp에 전달하면 끝입니다.
+        return smartApp.execute(request);
     }
 }
