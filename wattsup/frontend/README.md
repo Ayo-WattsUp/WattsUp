@@ -1,69 +1,35 @@
-# React + TypeScript + Vite
+# Watt's Up(와썹) 
+- 개요: 스마트싱스 데이터를 기반으로, 전력량 사용 패턴을 분석하여 맞춤형 전자기기를 추천하는 서비스입니다.
+- 프론트엔드에서는 React, Typescript, TailwindCSS를 사용합니다.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+### 핵심 기능
+- 당일까지 사용한 전력량, 사용 요금 정보를 제공
+- 일간 및 월간 전자기기별 전력 사용량 확인 가능
+- 사용자 맞춤별 전자기기 추천
 
-Currently, two official plugins are available:
+### 기술 스택
+- 런타임/도구: Node.js, React, TypeScript, Vite
+- UI/스타일: TailwindCSS, Recharts
+- 상태/데이터: Zustand, TanStack Query, Axios
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```markdown
+app/
+├─ root.tsx                        
+├─ routes.ts                      
+├─ app.css                         
+├─ features/                      
+│  └─ user/                  
+│     ├─ application/ services, mappers, hooks
+│     ├─ domain/ User.ts, enums
+│     └─ infrastructure/ api, dto
+└─ presentation/              
+   ├─ components/ atoms, molecules, organisms, templates
+   ├─ pages/
+   └─ stores/               
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 실행 방법
+사전 요구: Node.js 22, npm 10
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+npm intall        # 또는 npm ci
+npm run dev   # 개발 서버(기본 http://localhost:5173)
