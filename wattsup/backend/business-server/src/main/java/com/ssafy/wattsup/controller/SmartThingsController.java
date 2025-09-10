@@ -1,58 +1,74 @@
-package com.ssafy.wattsup.controller;
+// package com.ssafy.wattsup.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.reactive.function.client.WebClient;
+// import org.springframework.http.HttpHeaders;
+// import org.springframework.security.core.annotation.AuthenticationPrincipal;
+// import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
+// import
+// org.springframework.security.oauth2.client.annotation.RegisteredOAuth2AuthorizedClient;
+// import org.springframework.security.oauth2.core.user.OAuth2User;
+// import org.springframework.stereotype.Controller;
+// import org.springframework.ui.Model;
+// import org.springframework.web.bind.annotation.GetMapping;
+// import org.springframework.web.client.RestClient;
 
-@Controller
-public class SmartThingsController {
+// /**
+// * SmartThings 연동 예시 컨트롤러 (MVC + RestClient)
+// * - WebFlux 제거 환경에 맞춤
+// * - 액세스 토큰은 @RegisteredOAuth2AuthorizedClient 로 주입
+// */
+// @Controller
+// public class SmartThingsController {
 
-    @Autowired
-    private OAuth2AuthorizedClientService authorizedClientService;
+// private final RestClient restClient;
 
-    /**
-     * 로그인 성공 후 보여줄 메인 페이지
-     * @AuthenticationPrincipal을 통해 로그인된 사용자 정보를 가져올 수 있습니다.
-     */
-    @GetMapping("/")
-    public String index(Model model, @AuthenticationPrincipal OAuth2User principal) {
-        // principal 객체에서 사용자 이름 등 정보를 가져와 모델에 추가할 수 있습니다.
-        model.addAttribute("userName", principal.getAttribute("email")); // 예시: yml에 설정한 user-name-attribute
-        return "index"; // index.html 템플릿을 보여줌
-    }
+// public SmartThingsController() {
+// // baseUrl만 고정해둔 RestClient (토큰은 요청마다 헤더로 설정)
+// this.restClient = RestClient.builder()
+// .baseUrl("https://api.smartthings.com/v1")
+// .build();
+// }
 
-    /**
-     * SmartThings 기기 목록을 조회하는 예제 API
-     */
-    @GetMapping("/devices")
-    public String getDevices(Model model, @AuthenticationPrincipal OAuth2User principal) {
-        // 현재 인증된 클라이언트 정보를 가져옵니다.
-        OAuth2AuthorizedClient client = authorizedClientService
-                .loadAuthorizedClient("smartthings", principal.getName());
+// /**
+// * 로그인 성공 후 보여줄 메인 페이지
+// */
+// @GetMapping("/")
+// public String index(Model model, @AuthenticationPrincipal OAuth2User
+// principal) {
+// // email 속성은 provider 설정(user-name-attribute)에 따라 없을 수 있음
+// String userName = principal != null
+// ? (String) principal.getAttributes().getOrDefault("email",
+// principal.getAttributes().getOrDefault("name", "사용자"))
+// : "사용자";
 
-        // 액세스 토큰을 가져옵니다.
-        String accessToken = client.getAccessToken().getTokenValue();
+// model.addAttribute("userName", userName);
+// return "index"; // templates/index.html
+// }
 
-        // WebClient를 사용하여 SmartThings API 호출
-        WebClient webClient = WebClient.builder()
-                .baseUrl("https://api.smartthings.com/v1")
-                .defaultHeader("Authorization", "Bearer " + accessToken)
-                .build();
+// /**
+// * SmartThings 기기 목록 조회 (동기 방식)
+// */
+// @GetMapping("/devices")
+// public String getDevices(
+// Model model,
+// // smartthings는 registrationId와 동일해야 함
+// @RegisteredOAuth2AuthorizedClient("smartthings") OAuth2AuthorizedClient
+// client) {
 
-        // API 호출 실행 (실제로는 비동기 처리가 더 좋습니다)
-        String devices = webClient.get()
-                .uri("/devices")
-                .retrieve()
-                .bodyToMono(String.class)
-                .block(); // 예제를 위해 동기 방식으로 호출
+// if (client == null || client.getAccessToken() == null) {
+// model.addAttribute("devices", "인증 정보가 없습니다. 다시 로그인해 주세요.");
+// return "devices";
+// }
 
-        model.addAttribute("devices", devices);
-        return "devices"; // devices.html 템플릿에 결과를 담아 보여줌
-    }
-}
+// String accessToken = client.getAccessToken().getTokenValue();
+
+// // 동기 호출 (RestClient)
+// String devicesJson = restClient.get()
+// .uri("/devices")
+// .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+// .retrieve()
+// .body(String.class);
+
+// model.addAttribute("devices", devicesJson); // 문자열(JSON) 그대로 넘김
+// return "devices"; // templates/devices.html
+// }
+// }
