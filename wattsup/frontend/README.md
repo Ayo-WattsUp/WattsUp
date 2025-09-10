@@ -30,6 +30,8 @@ app/
 
 ### 실행 방법
 사전 요구: Node.js 22, npm 10
-
-npm intall        # 또는 npm ci
-npm run dev   # 개발 서버(기본 http://localhost:5173)
+```markdown
+npm intall
+npm run dev
+```
+개발 서버: http://localhost:5173
