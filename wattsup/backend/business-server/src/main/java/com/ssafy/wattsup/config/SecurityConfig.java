@@ -18,12 +18,12 @@ public class SecurityConfig {
         http
                 // 웹훅/콜백/헬스 경로는 CSRF 제외
                 .csrf(csrf -> csrf.ignoringRequestMatchers(
-                        "/api/smartthings/**", "/smartthings/**",
-                        "/oauth/callback", "/actuator/**", "/health", "/api/health"
+                        "/smartthings/**",
+                        "/oauth/callback", "/actuator/**", "/health"
                 ))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/smartthings/**", "/smartthings/**").permitAll()
-                        .requestMatchers("/oauth/callback", "/actuator/**", "/health", "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/smartthings/**").permitAll()
+                        .requestMatchers("/oauth/callback", "/actuator/**", "/health").permitAll()
                         .anyRequest().permitAll()
                 )
                 // 로그인 기능은 비활성(웹훅 서버이므로)
