@@ -55,6 +55,11 @@ public class HttpSignatureService {
                 return false;
             }
 
+            // keyId의 맨 앞에 있는 '/'를 제거합니다.
+            if (keyId.startsWith("/")) {
+                keyId = keyId.substring(1);
+            }
+
             // 2. keyId로 공개키 가져오기 (캐시 또는 원격)
             PublicKey publicKey = getPublicKey(keyId);
             if (publicKey == null) {
