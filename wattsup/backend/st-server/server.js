@@ -1,162 +1,170 @@
-// server.js (st-server)
-// 외부는 /st 프리픽스 사용, Nginx가 /st 제거 후 이 서버로 프록시함.
+require("dotenv").config();
+const express = require("express");
+const logger = "morgan";
+const SmartApp = require("@smartthings/smartapp");
+const FileContextStore = require("@smartthings/file-context-store");
+const SSE = require("express-sse");
 
-require('dotenv').config()
-const express = require('express')
-const cors = require('cors')
-const SmartApp = require('@smartthings/smartapp')
-const FileContextStore = require('@smartthings/file-context-store') // default export!
-const SSE = require('express-sse')
-const morgan = require('morgan')
-const fs = require('fs')
-const path = require('path')
+const port = process.env.PORT || 8083;
+const appId = process.env.APP_ID;
+const clientId = process.env.CLIENT_ID;
+const clientSecret = process.env.CLIENT_SECRET;
+const serverUrl = process.env.SERVER_URL;
+const redirectUri = `${serverUrl}/oauth/callback`;
 
-const PORT = process.env.PORT || 8083
-const CALLBACK_PATH = process.env.CALLBACK_PATH || '/smartthings/callback'
-const CONTEXT_DIR = process.env.CONTEXT_DIR || path.resolve(__dirname, '.st-context')
-const CORS_ORIGIN = process.env.CORS_ORIGIN || '*'
+// 컨텍스트 저장을 위해 'data' 폴더 사용
+const contextStore = new FileContextStore("data");
 
-const sse = new SSE()
+// 사용자별 실시간 이벤트 스트림 관리를 위한 Map
+const userSSEStreams = new Map();
 
-// SmartApp 정의
-const smartapp = new SmartApp()
-  .enableEventLogging(2) // 개발 중 lifecycle payload 로깅
-  .contextStore(new FileContextStore(CONTEXT_DIR)) // 설치 컨텍스트/토큰 저장
-
-  // 설정 페이지: 모니터링할 기기 선택
-  .page('mainPage', (context, page) => {
-    page.section('devices', section => {
-      section
-        .deviceSetting('monitored')
-        .capabilities([
-          'switch',
-          'powerMeter',
-          'energyMeter',
-          'temperatureMeasurement',
-          'contactSensor',
-          'motionSensor'
-        ])
-        .multiple(true)
-        .permissions('r')
-    })
-  })
-
-  // 설치/업데이트 시 구독 생성 (와일드카드 구독)
-  .installed(async (context) => {
-    await context.api.subscriptions.delete()
-    if (context.config.monitored) {
-      await context.api.subscriptions.subscribeToDevices(
-        context.config.monitored,
-        '*', '*',
-        'onDeviceEvent'
-      )
+/*
+ * SmartApp 설정
+ */
+const smartApp = new SmartApp()
+  .appId(appId)
+  .clientId(clientId)
+  .clientSecret(clientSecret)
+  .contextStore(contextStore)
+  .redirectUri(redirectUri)
+  .enableEventLogging(2) // 이벤트 로깅 활성화 (개발 시 유용)
+  .subscribedEventHandler("powerMeterHandler", (ctx, event) => {
+    console.log(`powerMeter event: ${event.value} ${event.unit}`);
+    const sse = userSSEStreams.get(ctx.locationId);
+    if (sse) {
+      sse.send({
+        deviceId: event.deviceId,
+        capability: event.capability,
+        attribute: event.attribute,
+        value: event.value,
+        unit: event.unit,
+      });
     }
   })
-  .updated(async (context) => {
-    await context.api.subscriptions.delete()
-    if (context.config.monitored) {
-      await context.api.subscriptions.subscribeToDevices(
-        context.config.monitored,
-        '*', '*',
-        'onDeviceEvent'
-      )
+  .subscribedEventHandler("energyMeterHandler", (ctx, event) => {
+    console.log(`energyMeter event: ${event.value} ${event.unit}`);
+    const sse = userSSEStreams.get(ctx.locationId);
+    if (sse) {
+      sse.send({
+        deviceId: event.deviceId,
+        capability: event.capability,
+        attribute: event.attribute,
+        value: event.value,
+        unit: event.unit,
+      });
     }
   })
-
-  // 이벤트 핸들러 → SSE로 브로드캐스트
-  .subscribedEventHandler('onDeviceEvent', async (context, event) => {
-    const payload = {
-      installedAppId: context.installedAppId,
-      locationId: context.locationId,
-      deviceId: event.deviceId,
-      componentId: event.componentId,
-      capability: event.capability,
-      attribute: event.attribute,
-      value: event.value,
-      stateChange: event.stateChange,
-      ts: new Date().toISOString()
+  // 다른 기기 상태(on/off)도 실시간으로 받기 위한 핸들러
+  .subscribedEventHandler("switchHandler", (ctx, event) => {
+    console.log(`switch event: ${event.value}`);
+    const sse = userSSEStreams.get(ctx.locationId);
+    if (sse) {
+      sse.send({
+        deviceId: event.deviceId,
+        capability: event.capability,
+        attribute: event.attribute,
+        value: event.value,
+      });
     }
-    sse.send(payload, 'device-event')
-  })
+  });
 
-// Express 앱
-const app = express()
-app.use(cors({ origin: CORS_ORIGIN }))
-app.use(express.json({ limit: '1mb' }))
-app.use(morgan('combined'))
+/*
+ * Express 서버 설정
+ */
+const server = express();
+server.use(express.json());
+// server.use(logger("dev")); // 필요 시 로그 활성화
 
-// 0) 헬스체크
-app.get('/health', (_, res) => res.json({ ok: true, port: PORT, callback: CALLBACK_PATH }))
+// SmartThings 플랫폼からの Webhook POST 요청 처리
+// SmartThings 개발자 워크스페이스에 설정한 Target URL과 일치해야 함
+server.post("/smartthings/callback", (req, res) => {
+  smartApp.handleHttpCallback(req, res);
+});
 
-// 1) SmartThings Webhook 콜백 (Nginx가 /st 제거 후 이 경로로 도달)
-app.post(CALLBACK_PATH, (req, res) => smartapp.handleHttpCallback(req, res))
-
-// 2) 실시간 이벤트 SSE 스트림
-app.get('/events/stream', (req, res) => sse.init(req, res))
-
-// 3) 설치된 인스턴스 목록 확인
-app.get('/installed', (req, res) => {
-  try {
-    const files = fs.existsSync(CONTEXT_DIR) ? fs.readdirSync(CONTEXT_DIR) : []
-    const contexts = files
-      .filter(f => f.endsWith('.json'))
-      .map(f => {
-        const c = JSON.parse(fs.readFileSync(path.join(CONTEXT_DIR, f), 'utf8'))
-        return {
-          installedAppId: c.installedAppId,
-          locationId: c.locationId,
-          monitoredDeviceIds: (c.config?.monitored || []).map(it => it.deviceConfig?.deviceId)
-        }
-      })
-    res.json(contexts)
-  } catch (e) {
-    res.status(500).json({ error: e.message })
+// 설치된 앱의 기기 목록과 상태를 반환하는 API
+server.get("/devices", async (req, res) => {
+  const installedAppId = req.headers.installedappid;
+  if (!installedAppId) {
+    return res.status(400).send({ error: "installedappid header is required" });
   }
-})
 
-// 4) 기기 목록
-app.get('/devices', async (req, res) => {
-  const { installedAppId, locationId } = req.query
-  if (!installedAppId) return res.status(400).json({ error: 'installedAppId is required' })
   try {
-    const ctx = await smartapp.withContext(installedAppId)
-    const params = {}
-    if (locationId) params.locationId = locationId
-    const devices = await ctx.api.devices.list(params)
-    res.json(devices)
-  } catch (e) {
-    res.status(500).json({ error: e.message })
-  }
-})
+    const ctx = await smartApp.withContext(installedAppId);
+    const deviceList = await ctx.api.devices.list();
 
-// 5) 기기 상태 스냅샷
-app.get('/devices/:deviceId/status', async (req, res) => {
-  const { installedAppId } = req.query
-  const { deviceId } = req.params
-  if (!installedAppId) return res.status(400).json({ error: 'installedAppId is required' })
+    const ops = deviceList.map(async (device) => {
+      const status = await ctx.api.devices.getStatus(device.deviceId);
+      return {
+        deviceId: device.deviceId,
+        label: device.label,
+        components: device.components,
+        status: status.components.main,
+      };
+    });
+
+    const devices = await Promise.all(ops);
+
+    res.send({
+      installedAppId,
+      locationId: ctx.api.config.locationId,
+      devices,
+    });
+  } catch (error) {
+    res.status(500).send({ error: error.message || "An error occurred" });
+  }
+});
+
+// SmartThings OAuth 인증 콜백 처리
+server.get("/oauth/callback", async (req, res, next) => {
   try {
-    const ctx = await smartapp.withContext(installedAppId)
-    const status = await ctx.api.devices.getStatus(deviceId)
-    res.json(status)
-  } catch (e) {
-    res.status(500).json({ error: e.message })
-  }
-})
+    const ctx = await smartApp.handleOAuthCallback(req);
 
-// 6) 사용자 Location 목록
-app.get('/locations', async (req, res) => {
-  const { installedAppId } = req.query
-  if (!installedAppId) return res.status(400).json({ error: 'installedAppId is required' })
+    // 사용자(Location)별 SSE 스트림 생성 및 등록
+    const sse = new SSE();
+    userSSEStreams.set(ctx.locationId, sse);
+
+    // 기존 구독 모두 삭제 후 새로 등록
+    await ctx.api.subscriptions.delete();
+    await ctx.api.subscriptions.subscribeToCapability("powerMeter", "*", "powerMeterHandler");
+    await ctx.api.subscriptions.subscribeToCapability("energyMeter", "*", "energyMeterHandler");
+    await ctx.api.subscriptions.subscribeToCapability("switch", "switch", "switchHandler");
+
+    console.log(`OAuth successful for location ${ctx.locationId}, installedAppId ${ctx.installedAppId}`);
+    
+    // 인증 성공 후 리디렉션 (필요시 프론트엔드 페이지로 수정)
+    // const frontendUrl = `https://your-frontend-domain.com/callback?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
+    // res.redirect(frontendUrl);
+    res.send("<h1>인증 성공!</h1><p>이 창을 닫고 앱으로 돌아가세요.</p>");
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+// 실시간 이벤트 수신을 위한 SSE 엔드포인트
+server.get("/events", async (req, res) => {
+  const installedAppId = req.headers.installedappid;
+  if (!installedAppId) {
+    return res.status(400).send({ error: "installedappid header is required" });
+  }
+
   try {
-    const ctx = await smartapp.withContext(installedAppId)
-    const locs = await ctx.api.locations.list()
-    res.json(locs)
-  } catch (e) {
-    res.status(500).json({ error: e.message })
-  }
-})
+    // 컨텍스트에서 locationId를 가져와 올바른 SSE 스트림에 연결
+    const ctx = await smartApp.withContext(installedAppId);
+    const userSSE = userSSEStreams.get(ctx.locationId);
 
-app.listen(PORT, () => {
-  console.log(`[st-server] listening on :${PORT}`)
-  console.log(`[st-server] webhook callback: ${CALLBACK_PATH}`)
-})
+    if (userSSE) {
+      console.log(`SSE connection established for location ${ctx.locationId}`);
+      userSSE.init(req, res);
+    } else {
+      res.status(404).send({ error: "No active event stream for this installed app." });
+    }
+  } catch (error) {
+     res.status(500).send({ error: error.message || "An error occurred" });
+  }
+});
+
+
+server.listen(port, () => {
+  console.log(`Server listening on port ${port}`);
+});
