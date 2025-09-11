@@ -14,18 +14,81 @@
 
 ```markdown
 app/
-├─ root.tsx                        
-├─ routes.ts                      
-├─ app.css                         
-├─ features/                      
-│  └─ user/                  
-│     ├─ application/ services, mappers, hooks
-│     ├─ domain/ User.ts, enums
-│     └─ infrastructure/ api, dto
-└─ presentation/              
-   ├─ components/ atoms, molecules, organisms, templates
-   ├─ pages/
-   └─ stores/               
+├─ App.tsx
+├─ app.css
+├─ main.tsx
+├─ routes.ts
+├─ features/
+│  ├─ analytics/
+│  ├─ appliances/
+│  ├─ favorites/
+│  ├─ recommendation/
+│  └─ user/
+│     ├─ application/
+│     │  ├─ hooks/
+│     │  │  └─ useUsers.ts
+│     │  ├─ mappers/
+│     │  │  └─ UserMapper.ts
+│     │  └─ services/
+│     │     └─ UserService.ts
+│     ├─ domain/
+│     │  └─ User.ts
+│     └─ infrastructure/
+│        ├─ api/
+│        │  └─ userApi.ts
+│        └─ dto/
+│           └─ UserDto.ts
+├─ presentation/
+│  ├─ components/
+│  │  ├─ atoms/
+│  │  │  ├─ Badge.tsx
+│  │  │  ├─ Button.tsx
+│  │  │  ├─ Card.tsx
+│  │  │  ├─ ImageCropper.tsx
+│  │  │  ├─ ImageCroopper.module.css
+│  │  │  ├─ index.ts
+│  │  │  ├─ Input.tsx
+│  │  │  ├─ Modal.tsx
+│  │  │  └─ Select.tsx
+│  │  ├─ molecules/
+│  │  │  ├─ AppliancesList.tsx
+│  │  │  ├─ AppliancesType.tsx
+│  │  │  ├─ HeaderAlert.tsx
+│  │  │  ├─ RecommendCard.tsx
+│  │  │  └─ UserCard.tsx
+│  │  ├─ organisms/
+│  │  │  ├─ AdditionalInfo.tsx
+│  │  │  ├─ everypages/
+│  │  │  │  ├─ Footer.tsx
+│  │  │  │  └─ Header.tsx
+│  │  │  └─ MyAppliances.tsx
+│  │  └─ templates/
+│  │     └─ AppLayout.tsx
+│  ├─ pages/
+│  │  ├─ admin/
+│  │  ├─ analyze/
+│  │  ├─ home/
+│  │  │  └─ home.tsx
+│  │  ├─ login/
+│  │  │  ├─ GroupCode.tsx
+│  │  │  └─ Login.tsx
+│  │  ├─ recommendation/
+│  │  └─ user/
+│  └─ stores/
+│     └─ userStore.ts
+└─ shared/
+   ├─ constants/
+   │  └─ url.ts
+   ├─ domain/
+   │  └─ pagination.ts
+   ├─ infrastructure/
+   │  └─ api/
+   │     ├─ dto.ts
+   │     └─ httpClient.ts
+   └─ utils/
+      ├─ dateUtils.ts
+      ├─ fileUtils.ts
+      └─ mergeProps.ts
 ```
 
 ### 실행 방법
@@ -34,4 +97,3 @@ app/
 npm intall
 npm run dev
 ```
-개발 서버: http://localhost:5173
