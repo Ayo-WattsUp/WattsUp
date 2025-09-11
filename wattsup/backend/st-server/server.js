@@ -22,67 +22,49 @@ const server = express();
 const rawBodyParser = bodyParser.raw({ type: '*/*' });
 
 server.post("/smartthings/callback", rawBodyParser, (req, res) => {
-    console.log("--- INCOMING SMARTTHINGS REQUEST ---");
-    console.log("HEADERS:", JSON.stringify(req.headers, null, 2));
-    console.log("RAW BODY:", req.body.toString());
-    smartApp.handleHttpCallback(req, res);
+    try {
+        console.log("--- INCOMING SMARTTHINGS REQUEST ---");
+        console.log("HEADERS:", JSON.stringify(req.headers, null, 2));
+        console.log("RAW BODY:", req.body.toString());
+        smartApp.handleHttpCallback(req, res);
+    } catch (error) {
+        console.error("ERROR in /smartthings/callback:", error);
+        res.status(500).send("Internal Server Error");
+    }
 });
 
 server.use(express.json());
 
-/*
- * SmartApp 설정
- */
 const smartApp = new SmartApp()
     .appId(appId)
     .clientId(clientId)
     .clientSecret(clientSecret)
     .contextStore(contextStore)
     .redirectUri(redirectUri)
-    .enableEventLogging(2) // 이벤트 로깅 활성화
-    // 
-    // .confirmation() 핸들러를 제거했습니다. 이 로직은 handleHttpCallback에 의해 자동으로 처리됩니다.
-    //
+    .enableEventLogging(2)
     .subscribedEventHandler("powerMeterHandler", (ctx, event) => {
         console.log(`powerMeter event: ${event.value} ${event.unit}`);
         const sse = userSSEStreams.get(ctx.locationId);
         if (sse) {
-            sse.send({
-                deviceId: event.deviceId,
-                capability: event.capability,
-                attribute: event.attribute,
-                value: event.value,
-                unit: event.unit,
-            });
+            sse.send({ deviceId: event.deviceId, capability: event.capability, attribute: event.attribute, value: event.value, unit: event.unit });
         }
     })
     .subscribedEventHandler("energyMeterHandler", (ctx, event) => {
         console.log(`energyMeter event: ${event.value} ${event.unit}`);
         const sse = userSSEStreams.get(ctx.locationId);
         if (sse) {
-            sse.send({
-                deviceId: event.deviceId,
-                capability: event.capability,
-                attribute: event.attribute,
-                value: event.value,
-                unit: event.unit,
-            });
+            sse.send({ deviceId: event.deviceId, capability: event.capability, attribute: event.attribute, value: event.value, unit: event.unit });
         }
     })
     .subscribedEventHandler("switchHandler", (ctx, event) => {
         console.log(`switch event: ${event.value}`);
         const sse = userSSEStreams.get(ctx.locationId);
         if (sse) {
-            sse.send({
-                deviceId: event.deviceId,
-                capability: event.capability,
-                attribute: event.attribute,
-                value: event.value,
-            });
+            sse.send({ deviceId: event.deviceId, capability: event.capability, attribute: event.attribute, value: event.value });
         }
     });
 
-// 기기 목록과 상태를 반환하는 API
+// (이하 GET /devices, GET /oauth/callback, GET /events 라우터 및 server.listen은 이전과 동일)
 server.get("/devices", async (req, res) => {
   const installedAppId = req.headers.installedappid;
   if (!installedAppId) {
@@ -115,7 +97,6 @@ server.get("/devices", async (req, res) => {
   }
 });
 
-// OAuth 인증 콜백
 server.get("/oauth/callback", async (req, res, next) => {
   try {
     const ctx = await smartApp.handleOAuthCallback(req);
@@ -134,7 +115,6 @@ server.get("/oauth/callback", async (req, res, next) => {
   }
 });
 
-// SSE 엔드포인트
 server.get("/events", async (req, res) => {
   const installedAppId = req.headers.installedappid;
   if (!installedAppId) {
