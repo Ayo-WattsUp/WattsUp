@@ -14,7 +14,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // CSRF(Cross-Site Request Forgery) 보호 기능을 비활성화합니다.
+                // CSRF(Cross-Site Request Forgery) 보호 기능을 비활성화합니다..
                 // 웹훅은 외부 서비스(SmartThings)로부터의 POST 요청이므로 CSRF 토큰 검증이 필요 없습니다.
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
