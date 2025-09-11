@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.cert.CertificateFactory;
@@ -67,7 +68,7 @@ public class HttpSignatureService {
             // 4. 서명 검증
             Signature signature = Signature.getInstance("SHA256withRSA");
             signature.initVerify(publicKey);
-            signature.update(stringToSign.getBytes());
+            signature.update(stringToSign.getBytes(StandardCharsets.UTF_8));
 
             boolean verified = signature.verify(Base64.getDecoder().decode(signatureB64));
             if (!verified) {
