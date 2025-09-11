@@ -1,6 +1,6 @@
 require("dotenv").config();
 const express = require("express");
-const logger = "morgan";
+const logger = require("morgan"); // morgan 패키지명을 올바르게 수정
 const SmartApp = require("@smartthings/smartapp");
 const FileContextStore = require("@smartthings/file-context-store");
 const SSE = require("express-sse");
@@ -12,11 +12,43 @@ const clientSecret = process.env.CLIENT_SECRET;
 const serverUrl = process.env.SERVER_URL;
 const redirectUri = `${serverUrl}/oauth/callback`;
 
-// 컨텍스트 저장을 위해 'data' 폴더 사용
 const contextStore = new FileContextStore("data");
-
-// 사용자별 실시간 이벤트 스트림 관리를 위한 Map
 const userSSEStreams = new Map();
+
+/*
+ * Express 서버 생성
+ */
+const server = express();
+// server.use(logger("dev")); // 필요 시 로그 활성화
+
+// =================================================================
+// 🚨 중요: SmartApp 콜백 핸들러를 JSON 파서보다 먼저 정의합니다.
+// 이렇게 해야 원본 요청 본문이 변경되지 않아 서명 검증에 성공할 수 있습니다.
+// =================================================================
+server.post("/smartthings/callback", (req, res, next) => {
+  // --- 디버깅 로그 추가 ---
+  console.log("--- INCOMING SMARTTHINGS REQUEST ---");
+  console.log("HEADERS:", JSON.stringify(req.headers, null, 2));
+
+  let body = "";
+  req.on('data', chunk => {
+      body += chunk.toString();
+  });
+  req.on('end', () => {
+      console.log("RAW BODY:", body);
+      // SmartApp 핸들러가 요청을 처리하도록 전달
+      smartApp.handleHttpCallback(req, res);
+  });
+  // handleHttpCallback이 body를 다시 읽을 수 있도록 req 객체를 그대로 전달합니다.
+  // 위 로그는 스트림을 소비하므로, 실제 운영에서는 주석 처리하거나
+  // 스트림을 복제하는 방식을 사용해야 할 수 있습니다.
+  // 지금은 디버깅이 목적이므로 이대로 진행합니다.
+});
+
+
+// 이제 나머지 라우터들을 위해 JSON 파서를 전역으로 사용합니다.
+server.use(express.json());
+
 
 /*
  * SmartApp 설정
@@ -27,7 +59,11 @@ const smartApp = new SmartApp()
   .clientSecret(clientSecret)
   .contextStore(contextStore)
   .redirectUri(redirectUri)
-  .enableEventLogging(2) // 이벤트 로깅 활성화 (개발 시 유용)
+  .enableEventLogging(2) // 이벤트 로깅 활성화
+  // --- 디버깅 로그 추가: PING 핸들러 ---
+  .ping(async (ctx, ping) => {
+    console.log(`PING received from SmartThings: ${ping.challenge}`);
+  })
   .subscribedEventHandler("powerMeterHandler", (ctx, event) => {
     console.log(`powerMeter event: ${event.value} ${event.unit}`);
     const sse = userSSEStreams.get(ctx.locationId);
@@ -54,7 +90,6 @@ const smartApp = new SmartApp()
       });
     }
   })
-  // 다른 기기 상태(on/off)도 실시간으로 받기 위한 핸들러
   .subscribedEventHandler("switchHandler", (ctx, event) => {
     console.log(`switch event: ${event.value}`);
     const sse = userSSEStreams.get(ctx.locationId);
@@ -68,20 +103,8 @@ const smartApp = new SmartApp()
     }
   });
 
-/*
- * Express 서버 설정
- */
-const server = express();
-server.use(express.json());
-// server.use(logger("dev")); // 필요 시 로그 활성화
 
-// SmartThings 플랫폼からの Webhook POST 요청 처리
-// SmartThings 개발자 워크스페이스에 설정한 Target URL과 일치해야 함
-server.post("/smartthings/callback", (req, res) => {
-  smartApp.handleHttpCallback(req, res);
-});
-
-// 설치된 앱의 기기 목록과 상태를 반환하는 API
+// 기기 목록과 상태를 반환하는 API
 server.get("/devices", async (req, res) => {
   const installedAppId = req.headers.installedappid;
   if (!installedAppId) {
@@ -114,34 +137,26 @@ server.get("/devices", async (req, res) => {
   }
 });
 
-// SmartThings OAuth 인증 콜백 처리
+// OAuth 인증 콜백
 server.get("/oauth/callback", async (req, res, next) => {
   try {
     const ctx = await smartApp.handleOAuthCallback(req);
-
-    // 사용자(Location)별 SSE 스트림 생성 및 등록
     const sse = new SSE();
     userSSEStreams.set(ctx.locationId, sse);
 
-    // 기존 구독 모두 삭제 후 새로 등록
     await ctx.api.subscriptions.delete();
     await ctx.api.subscriptions.subscribeToCapability("powerMeter", "*", "powerMeterHandler");
     await ctx.api.subscriptions.subscribeToCapability("energyMeter", "*", "energyMeterHandler");
     await ctx.api.subscriptions.subscribeToCapability("switch", "switch", "switchHandler");
 
     console.log(`OAuth successful for location ${ctx.locationId}, installedAppId ${ctx.installedAppId}`);
-    
-    // 인증 성공 후 리디렉션 (필요시 프론트엔드 페이지로 수정)
-    // const frontendUrl = `https://your-frontend-domain.com/callback?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
-    // res.redirect(frontendUrl);
     res.send("<h1>인증 성공!</h1><p>이 창을 닫고 앱으로 돌아가세요.</p>");
-
   } catch (error) {
     next(error);
   }
 });
 
-// 실시간 이벤트 수신을 위한 SSE 엔드포인트
+// SSE 엔드포인트
 server.get("/events", async (req, res) => {
   const installedAppId = req.headers.installedappid;
   if (!installedAppId) {
@@ -149,7 +164,6 @@ server.get("/events", async (req, res) => {
   }
 
   try {
-    // 컨텍스트에서 locationId를 가져와 올바른 SSE 스트림에 연결
     const ctx = await smartApp.withContext(installedAppId);
     const userSSE = userSSEStreams.get(ctx.locationId);
 
