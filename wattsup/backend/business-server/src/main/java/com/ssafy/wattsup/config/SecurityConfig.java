@@ -2,6 +2,7 @@ package com.ssafy.wattsup.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,18 +16,22 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // SmartThings 웹훅은 세션/폼 없이 POST로 들어옴 → CSRF 예외
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/smartthings/**"))
-
-                .authorizeHttpRequests(authorize -> authorize
-                        // 웹훅은 무조건 열어둠
-                        .requestMatchers("/smartthings/**").permitAll()
-                        // (필요시) 헬스체크/정적 리소스 등 열어둘 경로 추가
-                        .requestMatchers("/health").permitAll()
-                        .anyRequest().authenticated() // 모든 요청에 대해 인증을 요구
+                // 웹훅/콜백/헬스 경로는 CSRF 제외
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        "/api/smartthings/**", "/smartthings/**",
+                        "/oauth/callback", "/actuator/**", "/health", "/api/health"
+                ))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.POST, "/api/smartthings/**", "/smartthings/**").permitAll()
+                        .requestMatchers("/oauth/callback", "/actuator/**", "/health", "/api/health").permitAll()
+                        .anyRequest().permitAll()
                 )
-                .oauth2Login(Customizer.withDefaults()); // OAuth2 로그인 기능 활성화, 기본 설정 사용
+                // 로그인 기능은 비활성(웹훅 서버이므로)
+                .formLogin(form -> form.disable())
+                .logout(logout -> logout.disable())
+                .httpBasic(Customizer.withDefaults());
 
+        // 절대 .oauth2Login() 추가하지 마세요 (추가하면 ClientRegistrationRepository가 필요해져서 또 죽음)
         return http.build();
     }
 }
