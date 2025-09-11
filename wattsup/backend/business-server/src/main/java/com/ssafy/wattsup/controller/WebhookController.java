@@ -28,6 +28,9 @@ public class WebhookController {
     @PostMapping("/smartthings")
     public ResponseEntity<String> receiveSmartThingsWebhook(@RequestBody String payload, HttpServletRequest request) {
 
+        String rawAuthHeader = request.getHeader("Authorization");
+        logger.info("수신된 원본 Authorization 헤더: {}", rawAuthHeader);
+
         // 1. 서명 검증 (가장 먼저 수행)
         if (!httpSignatureService.verify(request)) {
             logger.warn("HTTP 서명 검증에 실패하여 요청을 거부합니다.");
