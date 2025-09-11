@@ -1,18 +1,22 @@
 {
-  "name": "wattsup-st-server",
+  "name": "watts-up-smartthings-server",
   "version": "1.0.0",
-  "private": true,
-  "scripts": { "start": "node server.js" },
-  "dependencies": {
-    "@smartthings/smartapp": "^4.3.1",
-    "@smartthings/file-context-store": "^0.0.1",
-    "cookie-session": "^2.0.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.1",
-    "encodeurl": "^1.0.2",
-    "express": "^4.18.1",
-    "express-sse": "^0.5.3",
-    "morgan": "^1.10.0"
+  "description": "SmartThings integration server for Watts Up project",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js"
   },
-  "engines": { "node": ">=16" }
+  "dependencies": {
+    "@smartthings/smartapp": "^2.3.0",
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.0.0",
+    "dotenv": "^16.3.1",
+    "axios": "^1.4.0",
+    "express-rate-limit": "^6.8.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
 }

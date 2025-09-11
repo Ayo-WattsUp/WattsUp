@@ -63,5 +63,5 @@ typings/
 
 data/*.json
 
-#env
+# env
 .env

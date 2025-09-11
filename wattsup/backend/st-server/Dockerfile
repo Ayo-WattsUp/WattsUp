@@ -1,18 +1,19 @@
-# Node 20 (alpine) 권장
-FROM node:20-alpine
+FROM node:18-alpine
 
 WORKDIR /app
 
-# 의존성 설치
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# 패키지 파일 복사 및 의존성 설치
+COPY package*.json ./
+RUN npm ci --only=production && npm cache clean --force
 
-# 앱 복사
+# 소스 코드 복사
 COPY . .
 
-ENV NODE_ENV=production \
-    PORT=8083 \
-    TZ=Asia/Seoul
+# 비root 사용자로 실행
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S nodejs -u 1001
+USER nodejs
 
 EXPOSE 8083
-CMD ["node", "server.js"]
+
+CMD ["node", "app.js"]
