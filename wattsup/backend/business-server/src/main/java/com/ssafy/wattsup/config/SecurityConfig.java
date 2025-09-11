@@ -2,12 +2,10 @@ package com.ssafy.wattsup.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import static org.springframework.security.config.Customizer.withDefaults;
+import org.springframework.security.config.Customizer;
 
 @Configuration
 @EnableWebSecurity
@@ -16,22 +14,18 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // 웹훅/콜백/헬스 경로는 CSRF 제외
-                .csrf(csrf -> csrf.ignoringRequestMatchers(
-                        "/smartthings/**",
-                        "/oauth/callback", "/actuator/**", "/health"
-                ))
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/smartthings/**").permitAll()
-                        .requestMatchers("/oauth/callback", "/actuator/**", "/health").permitAll()
-                        .anyRequest().permitAll()
+                // CSRF(Cross-Site Request Forgery) 보호 기능을 비활성화합니다.
+                // 웹훅은 외부 서비스(SmartThings)로부터의 POST 요청이므로 CSRF 토큰 검증이 필요 없습니다.
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(authorize -> authorize
+                        // '/webhook/**' 경로로 오는 모든 요청은 인증 없이 허용합니다.
+                        .requestMatchers("/webhook/**").permitAll()
+                        // 그 외의 모든 요청은 인증된 사용자만 접근 가능하도록 설정합니다.
+                        .anyRequest().authenticated()
                 )
-                // 로그인 기능은 비활성(웹훅 서버이므로)
-                .formLogin(form -> form.disable())
-                .logout(logout -> logout.disable())
-                .httpBasic(Customizer.withDefaults());
+                // OAuth2 로그인을 활성화합니다. .yml 파일의 설정을 자동으로 사용합니다.
+                .oauth2Login(Customizer.withDefaults());
 
-        // 절대 .oauth2Login() 추가하지 마세요 (추가하면 ClientRegistrationRepository가 필요해져서 또 죽음)
         return http.build();
     }
 }
