@@ -94,7 +94,9 @@ public class HttpSignatureService {
     }
 
     private String createStringToSign(HttpServletRequest request, String[] headers) {
-        return java.util.Arrays.stream(headers)
+        logger.info("서명에 사용될 헤더 목록: {}", java.util.Arrays.toString(headers));
+
+        String result = java.util.Arrays.stream(headers)
                 .map(headerName -> {
                     String headerValue;
                     if ("(request-target)".equals(headerName)) {
@@ -102,9 +104,20 @@ public class HttpSignatureService {
                     } else {
                         headerValue = request.getHeader(headerName);
                     }
-                    return headerName + ": " + headerValue;
+
+                    if (headerValue == null) {
+                        logger.warn("요청에서 '{}' 헤더를 찾을 수 없습니다! Nginx 설정을 확인하세요.", headerName);
+                        // 서명 검증 실패를 유도하기 위해 고의로 잘못된 문자열 반환
+                        return "HEADER_NOT_FOUND";
+                    }
+
+                    String line = headerName + ": " + headerValue;
+                    logger.info("서명 문자열 구성 요소: {}", line);
+                    return line;
                 })
                 .collect(Collectors.joining("\n"));
+
+        return result;
     }
 
     private PublicKey getPublicKey(String keyId) throws Exception {
