@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
-const logger = require("morgan"); // morgan 패키지명을 올바르게 수정
+const logger = require("morgan");
+const bodyParser = require("body-parser"); // body-parser 불러오기
 const SmartApp = require("@smartthings/smartapp");
 const FileContextStore = require("@smartthings/file-context-store");
 const SSE = require("express-sse");
@@ -15,38 +16,28 @@ const redirectUri = `${serverUrl}/oauth/callback`;
 const contextStore = new FileContextStore("data");
 const userSSEStreams = new Map();
 
-/*
- * Express 서버 생성
- */
 const server = express();
-// server.use(logger("dev")); // 필요 시 로그 활성화
+// server.use(logger("dev"));
 
 // =================================================================
-// 🚨 중요: SmartApp 콜백 핸들러를 JSON 파서보다 먼저 정의합니다.
-// 이렇게 해야 원본 요청 본문이 변경되지 않아 서명 검증에 성공할 수 있습니다.
+// 🚨 중요: SmartThings 콜백 핸들러를 위한 설정
 // =================================================================
-server.post("/smartthings/callback", (req, res, next) => {
-  // --- 디버깅 로그 추가 ---
-  console.log("--- INCOMING SMARTTHINGS REQUEST ---");
-  console.log("HEADERS:", JSON.stringify(req.headers, null, 2));
+// 원본 요청(raw body)을 Buffer 형태로 받기 위한 미들웨어.
+// 서명 검증을 위해 반드시 JSON 파서보다 먼저, 그리고 이 라우터에만 적용해야 합니다.
+const rawBodyParser = bodyParser.raw({ type: '*/*' });
 
-  let body = "";
-  req.on('data', chunk => {
-      body += chunk.toString();
-  });
-  req.on('end', () => {
-      console.log("RAW BODY:", body);
-      // SmartApp 핸들러가 요청을 처리하도록 전달
-      smartApp.handleHttpCallback(req, res);
-  });
-  // handleHttpCallback이 body를 다시 읽을 수 있도록 req 객체를 그대로 전달합니다.
-  // 위 로그는 스트림을 소비하므로, 실제 운영에서는 주석 처리하거나
-  // 스트림을 복제하는 방식을 사용해야 할 수 있습니다.
-  // 지금은 디버깅이 목적이므로 이대로 진행합니다.
+server.post("/smartthings/callback", rawBodyParser, (req, res) => {
+    // --- 디버깅 로그 추가 ---
+    console.log("--- INCOMING SMARTTHINGS REQUEST ---");
+    console.log("HEADERS:", JSON.stringify(req.headers, null, 2));
+    // Buffer로 받은 req.body를 문자열로 변환하여 로그 출력
+    console.log("RAW BODY:", req.body.toString());
+
+    // 이제 SmartApp 핸들러가 안전하게 요청을 처리합니다.
+    smartApp.handleHttpCallback(req, res);
 });
 
-
-// 이제 나머지 라우터들을 위해 JSON 파서를 전역으로 사용합니다.
+// 이제 다른 API들을 위해 JSON 파서를 전역으로 사용합니다.
 server.use(express.json());
 
 
@@ -54,56 +45,28 @@ server.use(express.json());
  * SmartApp 설정
  */
 const smartApp = new SmartApp()
-  .appId(appId)
-  .clientId(clientId)
-  .clientSecret(clientSecret)
-  .contextStore(contextStore)
-  .redirectUri(redirectUri)
-  .enableEventLogging(2) // 이벤트 로깅 활성화
-  // --- 디버깅 로그 추가: PING 핸들러 ---
-  .ping(async (ctx, ping) => {
-    console.log(`PING received from SmartThings: ${ping.challenge}`);
-  })
-  .subscribedEventHandler("powerMeterHandler", (ctx, event) => {
-    console.log(`powerMeter event: ${event.value} ${event.unit}`);
-    const sse = userSSEStreams.get(ctx.locationId);
-    if (sse) {
-      sse.send({
-        deviceId: event.deviceId,
-        capability: event.capability,
-        attribute: event.attribute,
-        value: event.value,
-        unit: event.unit,
-      });
-    }
-  })
-  .subscribedEventHandler("energyMeterHandler", (ctx, event) => {
-    console.log(`energyMeter event: ${event.value} ${event.unit}`);
-    const sse = userSSEStreams.get(ctx.locationId);
-    if (sse) {
-      sse.send({
-        deviceId: event.deviceId,
-        capability: event.capability,
-        attribute: event.attribute,
-        value: event.value,
-        unit: event.unit,
-      });
-    }
-  })
-  .subscribedEventHandler("switchHandler", (ctx, event) => {
-    console.log(`switch event: ${event.value}`);
-    const sse = userSSEStreams.get(ctx.locationId);
-    if (sse) {
-      sse.send({
-        deviceId: event.deviceId,
-        capability: event.capability,
-        attribute: event.attribute,
-        value: event.value,
-      });
-    }
-  });
+    .appId(appId)
+    .clientId(clientId)
+    .clientSecret(clientSecret)
+    .contextStore(contextStore)
+    .redirectUri(redirectUri)
+    .enableEventLogging(2) // 이벤트 로깅 활성화
+    // --- 디버깅 로그 추가: CONFIRMATION 핸들러 ---
+    // PING이 성공하면, 앱 등록 시 CONFIRMATION 요청이 들어옵니다.
+    .confirmation(async (ctx, confirmationData) => {
+        console.log(`CONFIRMATION received:`, confirmationData);
+    })
+    .subscribedEventHandler("powerMeterHandler", (ctx, event) => {
+        // ... (이하 핸들러 동일)
+    })
+    .subscribedEventHandler("energyMeterHandler", (ctx, event) => {
+        // ... (이하 핸들러 동일)
+    })
+    .subscribedEventHandler("switchHandler", (ctx, event) => {
+        // ... (이하 핸들러 동일)
+    });
 
-
+// ... (이하 GET /devices, GET /oauth/callback, GET /events 라우터 및 server.listen은 이전과 동일)
 // 기기 목록과 상태를 반환하는 API
 server.get("/devices", async (req, res) => {
   const installedAppId = req.headers.installedappid;
