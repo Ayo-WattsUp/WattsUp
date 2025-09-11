@@ -16,11 +16,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 // SmartThings 웹훅은 세션/폼 없이 POST로 들어옴 → CSRF 예외
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/smartapp/**"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/smartthings/**"))
 
                 .authorizeHttpRequests(authorize -> authorize
                         // 웹훅은 무조건 열어둠
-                        .requestMatchers("/smartapp/**").permitAll()
+                        .requestMatchers("/smartthings/**").permitAll()
                         // (필요시) 헬스체크/정적 리소스 등 열어둘 경로 추가
                         .requestMatchers("/health").permitAll()
                         .anyRequest().authenticated() // 모든 요청에 대해 인증을 요구
