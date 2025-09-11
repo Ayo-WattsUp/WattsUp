@@ -8,7 +8,7 @@ COPY . .
 # 2) Runtime stage
 FROM node:20-alpine
 WORKDIR /app
-# timezone (옵션)
+# 타임존 (옵션)
 RUN apk add --no-cache tzdata && cp /usr/share/zoneinfo/Asia/Seoul /etc/localtime
 ENV NODE_ENV=production
 COPY --from=build /app /app
