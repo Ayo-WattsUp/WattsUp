@@ -1,0 +1,20 @@
+{
+  "appName": "power-monitoring-app",
+  "appType": "API_ONLY",
+  "classifications": ["AUTOMATION"],
+  "displayName": "Power Monitoring",
+  "description": "Real-time power consumption monitoring for home appliances",
+  "singleInstance": false,
+  "installMetadata": {},
+  "apiOnly": {
+    "targetUrl": "https://j13a201a.p.ssafy.io/smart"
+  },
+  "oauth": {
+    "clientName": "Power Monitor",
+    "scope": [
+      "r:locations:*",
+      "r:devices:*"
+    ],
+    "redirectUris": ["https://j13a201a.p.ssafy.io/smart/oauth/callback"]
+  }
+}

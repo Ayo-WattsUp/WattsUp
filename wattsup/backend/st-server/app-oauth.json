@@ -1,0 +1,10 @@
+{
+  "clientName": "Power Monitor OAuth",
+  "scope": [
+    "r:devices:*",
+    "r:locations:*"
+  ],
+  "redirectUris": [
+    "https://j13a201a.p.ssafy.io/smart/oauth/callback"
+  ]
+}
