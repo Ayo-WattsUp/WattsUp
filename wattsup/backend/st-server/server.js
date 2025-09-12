@@ -220,6 +220,11 @@ server.use(function (req, res, next) {
 
 // SmartThings 콜백 처리
 server.post("/smart", async (req, res) => {
+  console.log('=== SmartThings Request ===');
+  console.log('Headers:', req.headers);
+  console.log('Method:', req.method);
+  console.log('URL:', req.url);
+  
   req.url = req.originalUrl;
   smartApp.handleHttpCallback(req, res);
 });
