@@ -1,0 +1,96 @@
+"""
+데이터 모델 정의
+ERD 확정되면 수정!!!!!!!!
+"""
+from typing import List, Optional, Dict, Any
+from pydantic import BaseModel
+from datetime import datetime
+
+class UserInfo(BaseModel):
+    """사용자 정보 모델"""
+    user_id: str
+    name: str
+    family_size: int
+    house_type: str
+    region: str
+    created_at: datetime
+    updated_at: datetime
+
+class ProductInfo(BaseModel):
+    """제품 정보 모델"""
+    product_id: str
+    name: str
+    category: str
+    brand: str
+    power_consumption: float
+    energy_efficiency: float
+    price: float
+    features: Dict[str, Any]
+    created_at: datetime
+
+class FeatureImportance(BaseModel):
+    """피쳐 중요도 모델"""
+    user_id: str
+    feature_name: str
+    importance_score: float
+    time_importance: float
+    created_at: datetime
+
+class UserPreference(BaseModel):
+    """사용자 선호도 모델"""
+    user_id: str
+    preference_type: str
+    preference_value: str
+    weight: float
+    created_at: datetime
+
+
+
+class RecommendationRunRequest(BaseModel):
+    """
+    추천 생성 실행 요청 모델
+    user_id 추가해야할 듯!!!!!!!!!
+    """
+    device_id: str
+    price_range_percent: Optional[float] = None  # ±% 범위
+    custom_price_min: Optional[float] = None
+    custom_price_max: Optional[float] = None
+    criteria: str = "전력효율"  # 수명/전력효율/가격
+
+class ProductRecommendation(BaseModel):
+    """제품 추천 결과 모델"""
+    product_id: str
+    product_name: str
+    category: str
+    brand: str
+    predicted_power_consumption: float
+    predicted_energy_efficiency: float
+    recommendation_score: float
+    reasoning: str
+
+class RecommendationResponse(BaseModel):
+    """제품 추천 응답 모델"""
+    user_id: str
+    recommendations: List[ProductRecommendation]
+    generated_at: datetime
+    processing_time: float
+
+class RealTimeData(BaseModel):
+    """실시간 데이터 모델"""
+    user_id: str
+    device_id: str
+    timestamp: datetime
+    active_power: float
+    voltage: float
+    current: float
+    power_factor: float
+
+class ModelInferenceResult(BaseModel):
+    """모델 추론 결과 모델"""
+    user_id: str
+    device_id: str
+    timestamp: datetime
+    predicted_power: float
+    predicted_efficiency: float
+    confidence_score: float
+    feature_importance: Dict[str, float]

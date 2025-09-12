@@ -28,11 +28,15 @@ def process_csv_file_fast(csv_path, output_path, chunk_size=500000):
         csv_path (str): 처리할 CSV 파일 경로
         output_path (str): 처리된 파일을 저장할 경로
         chunk_size (int): 한 번에 처리할 행 수
+    
+    Returns:
+        tuple: (성공여부, 건너뛰기여부) - (True, True)이면 이미 존재해서 건너뛴 것
     """
     try:
         # 이미 처리된 파일이 있는지 확인
         if os.path.exists(output_path):
-            return True
+            logger.info(f"파일이 이미 존재하여 건너뛰기: {os.path.basename(output_path)}")
+            return True, True
         
         # 출력 디렉토리 생성
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -56,7 +60,7 @@ def process_csv_file_fast(csv_path, output_path, chunk_size=500000):
                     hour_data[hour] = (sum_val, count)
         
         if not hour_data:
-            return False
+            return False, False
         
         # 최종 데이터 생성 (평균값 계산)
         result_data = []
@@ -68,11 +72,11 @@ def process_csv_file_fast(csv_path, output_path, chunk_size=500000):
         result_df = pd.DataFrame(result_data)
         result_df.to_csv(output_path, index=False)
         
-        return True
+        return True, False
         
     except Exception as e:
         logger.error(f"CSV 파일 처리 실패: {csv_path} - {str(e)}")
-        return False
+        return False, False
 
 def get_zip_file_list(zip_path):
     """
@@ -80,12 +84,19 @@ def get_zip_file_list(zip_path):
     """
     try:
         # 7-Zip을 사용하여 파일 목록 가져오기
-        # macOS용 경로들
+        # Windows용 경로들 (주석처리)
         seven_zip_paths = [
-            "/usr/local/bin/7z",
-            "/opt/homebrew/bin/7z",
-            "7z"
+            r"C:\Program Files\7-Zip\7z.exe",
+            r"C:\Program Files (x86)\7-Zip\7z.exe",
+            "7z.exe"
         ]
+        
+        # macOS용 경로들
+        # seven_zip_paths = [
+        #     "/usr/local/bin/7z",
+        #     "/opt/homebrew/bin/7z",
+        #     "7z"
+        # ]
         
         seven_zip_cmd = None
         for path in seven_zip_paths:
@@ -134,9 +145,10 @@ def extract_and_process_zip_batch(zip_path, output_base_path, batch_size=50, tem
         logger.info(f"CSV 파일 수: {len(csv_file_list)}")
         
         if not csv_file_list:
-            return 0, 1
+            return 0, 0, 1
         
         processed_count = 0
+        skipped_count = 0
         error_count = 0
         
         # 배치 단위로 처리
@@ -155,18 +167,18 @@ def extract_and_process_zip_batch(zip_path, output_base_path, batch_size=50, tem
             try:
                 # 7-Zip을 사용하여 선택적 압축 해제
                 # Windows용 경로들 (주석처리)
-                # seven_zip_paths = [
-                #     r"C:\Program Files\7-Zip\7z.exe",
-                #     r"C:\Program Files (x86)\7-Zip\7z.exe",
-                #     "7z.exe"
-                # ]
+                seven_zip_paths = [
+                    r"C:\Program Files\7-Zip\7z.exe",
+                    r"C:\Program Files (x86)\7-Zip\7z.exe",
+                    "7z.exe"
+                ]
                 
                 # macOS용 경로들
-                seven_zip_paths = [
-                    "/usr/local/bin/7z",
-                    "/opt/homebrew/bin/7z",
-                    "7z"
-                ]
+                # seven_zip_paths = [
+                #     "/usr/local/bin/7z",
+                #     "/opt/homebrew/bin/7z",
+                #     "7z"
+                # ]
                 
                 seven_zip_cmd = None
                 for path in seven_zip_paths:
@@ -200,26 +212,29 @@ def extract_and_process_zip_batch(zip_path, output_base_path, batch_size=50, tem
                     extracted_file = os.path.join(temp_dir, csv_file)
                     if os.path.exists(extracted_file):
                         output_path = os.path.join(output_base_path, csv_file)
-                        if process_csv_file_fast(extracted_file, output_path):
+                        success, skipped = process_csv_file_fast(extracted_file, output_path)
+                        if success and skipped:
+                            skipped_count += 1
+                        elif success:
                             processed_count += 1
                         else:
                             error_count += 1
                     else:
                         error_count += 1
                 
-                logger.info(f"배치 {batch_num} 완료 - 성공: {processed_count}, 실패: {error_count}")
+                logger.info(f"배치 {batch_num} 완료 - 새로처리: {processed_count}, 건너뛴: {skipped_count}, 실패: {error_count}")
                 
             finally:
                 # 임시 디렉토리 정리
                 shutil.rmtree(temp_dir, ignore_errors=True)
         
-        logger.info(f"처리 완료 - 성공: {processed_count}, 실패: {error_count}")
-        return processed_count, error_count
+        logger.info(f"처리 완료 - 새로처리: {processed_count}, 건너뛴: {skipped_count}, 실패: {error_count}")
+        return processed_count, skipped_count, error_count
         
     except Exception as e:
         logger.error(f"ZIP 파일 처리 오류: {str(e)}")
         shutil.rmtree(temp_dir, ignore_errors=True)
-        return 0, 1
+        return 0, 0, 1
 
 def process_ts_data_streaming(ts_zip_path, output_path, batch_size=50):
     """
@@ -239,21 +254,21 @@ def process_ts_data_streaming(ts_zip_path, output_path, batch_size=50):
         return
     
     # ZIP 파일 배치 처리
-    processed_count, error_count = extract_and_process_zip_batch(ts_zip_path, output_path, batch_size)
+    processed_count, skipped_count, error_count = extract_and_process_zip_batch(ts_zip_path, output_path, batch_size)
     
     logger.info("TS 데이터 처리 완료")
-    logger.info(f"총 결과 - 성공: {processed_count}개, 실패: {error_count}개")
+    logger.info(f"총 결과 - 새로처리: {processed_count}개, 건너뛴: {skipped_count}개, 실패: {error_count}개")
 
 def main():
     """메인 실행 함수"""
     # 경로 설정
     # Windows용 경로 (주석처리)
-    # ts_zip_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Training\01.원천데이터\TS.zip"
-    # output_path = r"C:\Users\SSAFY\Desktop\time_series"
+    ts_zip_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Training\01.원천데이터\TS.zip"
+    output_path = r"C:\Users\SSAFY\Desktop\time_series_processed"
     
     # macOS용 경로
-    ts_zip_path = "/Volumes/00sy0h/129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터/3.개방데이터/1.데이터/Training/01.원천데이터/TS.zip"
-    output_path = os.path.expanduser("~/Desktop/time_series_processed")
+    # ts_zip_path = "/Volumes/00sy0h/129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터/3.개방데이터/1.데이터/Training/01.원천데이터/TS.zip"
+    # output_path = os.path.expanduser("~/Desktop/time_series_processed")
     
     # 배치 크기 설정 (한 번에 처리할 파일 수)
     batch_size = 50  # 최적화된 배치 크기
