@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const cookieSession = require("cookie-session");
 const logger = require("morgan");
+const axios = require('axios');
 const bodyParser = require("body-parser");
 const encodeUrl = require("encodeurl");
 const SSE = require("express-sse");
@@ -104,6 +105,19 @@ server.post("/smart", async (req, res) => {
   console.log('URL:', req.url);
   console.log('OriginalUrl:', req.originalUrl);
   console.log('Body:', req.body);  // 실제 lifecycle 값 확인
+
+  const body = req.body;
+  if (body && body.lifecycle === 'CONFIRMATION' && body.confirmationUrl) {
+    try {
+      await axios.get(body.confirmationUrl);   // 1) SmartThings에 확인 GET
+      res.status(200).json({});               // 2) SmartThings의 POST에 즉시 200 응답
+    } catch (e) {
+      console.error('confirmation GET failed:', e.message);
+      res.status(500).json({ error: 'confirmation failed' });
+    }
+    return;
+  }
+
 
   // req.url = req.originalUrl;
   smartApp.handleHttpCallback(req, res);
