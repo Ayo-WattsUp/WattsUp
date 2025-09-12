@@ -84,9 +84,9 @@ server.use(cookieSession({
   }));
 server.set("view engine", "ejs");
 server.use(logger("dev"));
-server.use(bodyParser.raw({ type: 'application/json' }));
+// server.use(bodyParser.raw({ type: 'application/json' }));
 server.use(bodyParser.json());
-server.use(express.json());
+// server.use(express.json());
 server.use(express.urlencoded({ extended: false }));
 server.use(express.static(path.join(__dirname, "public")));
 
@@ -102,8 +102,10 @@ server.post("/smart", async (req, res) => {
   console.log('Headers:', req.headers);
   console.log('Method:', req.method);
   console.log('URL:', req.url);
-  
-  req.url = req.originalUrl;
+  console.log('OriginalUrl:', req.originalUrl);
+  console.log('Body:', req.body);  // 실제 lifecycle 값 확인
+
+  // req.url = req.originalUrl;
   smartApp.handleHttpCallback(req, res);
 });
 
