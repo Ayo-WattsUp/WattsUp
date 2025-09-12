@@ -110,6 +110,7 @@ server.post("/smart", async (req, res) => {
   if (body && body.lifecycle === 'CONFIRMATION' && body.confirmationUrl) {
     try {
       await axios.get(body.confirmationUrl);   // 1) SmartThings에 확인 GET
+      console.log("axios get request to: ", body.confirmationUrl)
       res.status(200).json({});               // 2) SmartThings의 POST에 즉시 200 응답
     } catch (e) {
       console.error('confirmation GET failed:', e.message);
