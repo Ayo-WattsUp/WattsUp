@@ -84,7 +84,8 @@ server.use(cookieSession({
   }));
 server.set("view engine", "ejs");
 server.use(logger("dev"));
-server.use(bodyParser.raw({ type: '*/*' }));
+server.use(bodyParser.raw({ type: 'application/json' }));
+server.use(bodyParser.json());
 server.use(express.json());
 server.use(express.urlencoded({ extended: false }));
 server.use(express.static(path.join(__dirname, "public")));
@@ -200,7 +201,6 @@ server.get("/smart/events", (req, res) => {
 });
 
 // 서버 시작
-server.use(bodyParser.json());
 server.listen(port);
 console.log(`\nPower Monitoring Server started on port ${port}`);
 console.log(`Target URL: ${serverUrl}\n`);
