@@ -10,7 +10,7 @@ const SSE = require("express-sse");
 const FileContextStore = require("@smartthings/file-context-store");
 const SmartApp = require("@smartthings/smartapp");
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 8083;
 const appId = process.env.APP_ID;
 const clientId = process.env.CLIENT_ID;
 const clientSecret = process.env.CLIENT_SECRET;
@@ -46,154 +46,30 @@ const smartApp = new SmartApp()
   .clientSecret(clientSecret)
   .contextStore(contextStore)
   .redirectUri(redirectUri)
-  
-  // 전력 소비량 이벤트 핸들러
-  .subscribedEventHandler("powerMeterHandler", async (ctx, event) => {
-    console.log(`Power consumption change: ${event.deviceId} - ${event.value}W`);
+  .subscribedEventHandler("switchHandler", async (ctx, event) => {
+    console.log("switch change");
     if (event.componentId === "main") {
       const locationId = ctx.locationId;
       const sse = userSSEStreams.get(locationId);
       globalSSE = sse;
-      
+      console.log(55, globalSSE);
       if (sse && event.locationId == ctx.locationId) {
         try {
-          // 장치 정보 조회
-          const device = await ctx.api.devices.get(event.deviceId);
-          
           sse.send({
-            type: 'powerUpdate',
             event: event,
             deviceId: event.deviceId,
-            deviceLabel: device.label,
-            category: device.components[0].categories[0].name,
-            powerConsumption: event.value,
-            unit: event.unit || 'W',
-            timestamp: new Date().toISOString()
+            switchState: event.value,
           });
         } catch (e) {
-          console.log('Power event error:', e.message);
+          console.log(e.message);
         }
-        
-        console.log(`POWER EVENT ${event.deviceId}: ${event.value}W`);
-      }
-    }
-  })
-  
-  // 에너지 누적량 이벤트 핸들러
-  .subscribedEventHandler("energyMeterHandler", async (ctx, event) => {
-    console.log(`Energy consumption change: ${event.deviceId} - ${event.value}kWh`);
-    if (event.componentId === "main") {
-      const locationId = ctx.locationId;
-      const sse = userSSEStreams.get(locationId);
-      globalSSE = sse;
-      
-      if (sse && event.locationId == ctx.locationId) {
-        try {
-          const device = await ctx.api.devices.get(event.deviceId);
-          
-          sse.send({
-            type: 'energyUpdate', 
-            event: event,
-            deviceId: event.deviceId,
-            deviceLabel: device.label,
-            category: device.components[0].categories[0].name,
-            energyConsumption: event.value,
-            unit: event.unit || 'kWh',
-            timestamp: new Date().toISOString()
-          });
-        } catch (e) {
-          console.log('Energy event error:', e.message);
-        }
-        
-        console.log(`ENERGY EVENT ${event.deviceId}: ${event.value}kWh`);
-      }
-    }
-  })
-  
-  // 전압 측정 이벤트 핸들러
-  .subscribedEventHandler("voltageHandler", async (ctx, event) => {
-    console.log(`Voltage change: ${event.deviceId} - ${event.value}V`);
-    if (event.componentId === "main") {
-      const locationId = ctx.locationId;
-      const sse = userSSEStreams.get(locationId);
-      
-      if (sse && event.locationId == ctx.locationId) {
-        try {
-          const device = await ctx.api.devices.get(event.deviceId);
-          
-          sse.send({
-            type: 'voltageUpdate',
-            event: event,
-            deviceId: event.deviceId,
-            deviceLabel: device.label,
-            voltage: event.value,
-            unit: event.unit || 'V',
-            timestamp: new Date().toISOString()
-          });
-        } catch (e) {
-          console.log('Voltage event error:', e.message);
-        }
-      }
-    }
-  })
-  
-  // 전류 측정 이벤트 핸들러  
-  .subscribedEventHandler("currentHandler", async (ctx, event) => {
-    console.log(`Current change: ${event.deviceId} - ${event.value}A`);
-    if (event.componentId === "main") {
-      const locationId = ctx.locationId;
-      const sse = userSSEStreams.get(locationId);
-      
-      if (sse && event.locationId == ctx.locationId) {
-        try {
-          const device = await ctx.api.devices.get(event.deviceId);
-          
-          sse.send({
-            type: 'currentUpdate',
-            event: event, 
-            deviceId: event.deviceId,
-            deviceLabel: device.label,
-            current: event.value,
-            unit: event.unit || 'A',
-            timestamp: new Date().toISOString()
-          });
-        } catch (e) {
-          console.log('Current event error:', e.message);
-        }
-      }
-    }
-  })
-  
-  // 장치 상태 변경 이벤트 핸들러 (on/off 등)
-  .subscribedEventHandler("deviceStatusHandler", async (ctx, event) => {
-    console.log(`Device status change: ${event.deviceId} - ${event.value}`);
-    if (event.componentId === "main") {
-      const locationId = ctx.locationId;
-      const sse = userSSEStreams.get(locationId);
-      
-      if (sse && event.locationId == ctx.locationId) {
-        try {
-          const device = await ctx.api.devices.get(event.deviceId);
-          
-          sse.send({
-            type: 'statusUpdate',
-            event: event,
-            deviceId: event.deviceId,
-            deviceLabel: device.label,
-            category: device.components[0].categories[0].name,
-            status: event.value,
-            capability: event.capability,
-            attribute: event.attribute,
-            timestamp: new Date().toISOString()
-          });
-        } catch (e) {
-          console.log('Status event error:', e.message);
-        }
-        
-        console.log(`STATUS EVENT ${event.deviceId}.${event.capability}.${event.attribute}: ${event.value}`);
+        console.log(
+          `EVENT ${event.deviceId} ${event.componentId}.${event.capability}.${event.attribute}: ${event.value}`
+        );
       }
     }
   });
+
 
 /*
  * Webserver setup
@@ -229,214 +105,48 @@ server.post("/smart", async (req, res) => {
   smartApp.handleHttpCallback(req, res);
 });
 
-/**
- * 전력 모니터링 대상 장치 목록 조회
- */
-server.get("/smart/devices", async (req, res) => {
+server.get("/smart", async (req, res) => {
   const ctx = await smartApp.withContext(req.headers.installedappid);
   try {
     const deviceList = await ctx.api.devices.list();
-    
-    // 대상 장치만 필터링
-    const targetDevices = deviceList.filter(device => {
-      const category = device.components[0].categories[0].name;
-      return TARGET_DEVICE_CATEGORIES.includes(category);
-    });
-    
-    const ops = targetDevices.map(async (device) => {
-      try {
-        const health = await ctx.api.devices.getHealth(device.deviceId);
-        const status = await ctx.api.devices.getStatus(device.deviceId);
+    const ops = deviceList
+      .filter((it) => it.components[0].categories[0].name != "Charger")
+      .map(async (it) => {
+        const health = await ctx.api.devices.getHealth(it.deviceId);
+        const state = await ctx.api.devices.getStatus(it.deviceId);
         
-        let deviceInfo = {
-          deviceId: device.deviceId,
-          label: device.label,
-          category: device.components[0].categories[0].name,
-          manufacturer: device.manufacturerName || 'Unknown',
-          model: device.modelName || 'Unknown',
-          health: health.state,
-          img: DEVICE_IMAGES[device.components[0].categories[0].name] || '',
-          capabilities: [],
-          powerInfo: {
-            currentPower: null,
-            totalEnergy: null,
-            voltage: null,
-            current: null
-          },
-          lastUpdated: new Date().toISOString()
-        };
+        // 각 장치 타입별 상태 정보 추출
+        let status = health.state;
         
-        // 장치의 상태 정보에서 전력 관련 데이터 추출
-        if (status.components.main) {
-          const mainComponent = status.components.main;
-          
-          // 장치 기본 상태 (on/off 등)
-          if (mainComponent.switch) {
-            deviceInfo.status = mainComponent.switch.switch.value;
-          }
-          
-          // 실시간 전력 소비량
-          if (mainComponent.powerMeter) {
-            deviceInfo.powerInfo.currentPower = {
-              value: mainComponent.powerMeter.power.value,
-              unit: mainComponent.powerMeter.power.unit || 'W'
-            };
-            deviceInfo.capabilities.push('powerMeter');
-          }
-          
-          // 누적 에너지 소비량
-          if (mainComponent.energyMeter) {
-            deviceInfo.powerInfo.totalEnergy = {
-              value: mainComponent.energyMeter.energy.value,
-              unit: mainComponent.energyMeter.energy.unit || 'kWh'
-            };
-            deviceInfo.capabilities.push('energyMeter');
-          }
-          
-          // 전압
-          if (mainComponent.voltageMeasurement) {
-            deviceInfo.powerInfo.voltage = {
-              value: mainComponent.voltageMeasurement.voltage.value,
-              unit: mainComponent.voltageMeasurement.voltage.unit || 'V'
-            };
-            deviceInfo.capabilities.push('voltageMeasurement');
-          }
-          
-          // 전류
-          if (mainComponent.currentMeasurement) {
-            deviceInfo.powerInfo.current = {
-              value: mainComponent.currentMeasurement.current.value,
-              unit: mainComponent.currentMeasurement.current.unit || 'A'
-            };
-            deviceInfo.capabilities.push('currentMeasurement');
-          }
-          
-          // 기타 장치별 특수 정보
-          switch (deviceInfo.category) {
-            case 'AirConditioner':
-              if (mainComponent.temperatureMeasurement) {
-                deviceInfo.temperature = mainComponent.temperatureMeasurement.temperature.value;
-              }
-              if (mainComponent.thermostatCoolingSetpoint) {
-                deviceInfo.coolingSetpoint = mainComponent.thermostatCoolingSetpoint.coolingSetpoint.value;
-              }
-              break;
-              
-            case 'Refrigerator':
-              if (mainComponent.temperatureMeasurement) {
-                deviceInfo.temperature = mainComponent.temperatureMeasurement.temperature.value;
-              }
-              break;
-              
-            case 'WashingMachine':
-            case 'Dryer':
-              if (mainComponent.washerOperatingState) {
-                deviceInfo.operatingState = mainComponent.washerOperatingState.machineState.value;
-              }
-              if (mainComponent.dryerOperatingState) {
-                deviceInfo.operatingState = mainComponent.dryerOperatingState.machineState.value;
-              }
-              break;
-              
-            case 'Television':
-              if (mainComponent.audioVolume) {
-                deviceInfo.volume = mainComponent.audioVolume.volume.value;
-              }
-              if (mainComponent.tvChannel) {
-                deviceInfo.channel = mainComponent.tvChannel.tvChannel.value;
-              }
-              break;
+        // 장치 타입별 이미지 URL 설정
+        if (state.components.main) {
+          // 스위치 상태 확인
+          if (Object.keys(state.components.main).includes("switch")) {
+            status = state.components.main.switch.switch.value;
+            console.log('switch status: ', status);
           }
         }
         
-        return deviceInfo;
-        
-      } catch (error) {
-        console.error(`Error processing device ${device.deviceId}:`, error);
         return {
-          deviceId: device.deviceId,
-          label: device.label,
-          category: device.components[0].categories[0].name,
-          error: error.message
+          deviceId: it.deviceId,
+          category: it.components[0].categories[0].name,
+          label: it.label,
+          status: status.toUpperCase(),
         };
-      }
-    });
+      });
 
     const devices = await Promise.all(ops);
     
     res.send({
       installedAppId: req.headers.installedAppId,
       locationId: ctx.api.config.locationId,
-      deviceCount: devices.length,
+      errorMessage: devices.length > 0 ? "" : "No switch devices found in location",
       devices: devices.sort((a, b) => a.label.localeCompare(b.label)),
-      lastUpdated: new Date().toISOString()
     });
-    
   } catch (error) {
-    console.error('Device list error:', error);
-    res.status(500).send({
-      error: error.message || 'Failed to retrieve devices',
-      devices: []
-    });
-  }
-});
-
-/**
- * 특정 장치의 전력 정보 조회
- */
-server.get("/smart/devices/:deviceId/power", async (req, res) => {
-  const ctx = await smartApp.withContext(req.headers.installedappid);
-  try {
-    const deviceId = req.params.deviceId;
-    const device = await ctx.api.devices.get(deviceId);
-    const status = await ctx.api.devices.getStatus(deviceId);
-    
-    let powerData = {
-      deviceId: deviceId,
-      label: device.label,
-      category: device.components[0].categories[0].name,
-      timestamp: new Date().toISOString(),
-      powerInfo: {}
-    };
-    
-    if (status.components.main) {
-      const main = status.components.main;
-      
-      if (main.powerMeter) {
-        powerData.powerInfo.currentPower = {
-          value: main.powerMeter.power.value,
-          unit: main.powerMeter.power.unit || 'W'
-        };
-      }
-      
-      if (main.energyMeter) {
-        powerData.powerInfo.totalEnergy = {
-          value: main.energyMeter.energy.value,
-          unit: main.energyMeter.energy.unit || 'kWh'
-        };
-      }
-      
-      if (main.voltageMeasurement) {
-        powerData.powerInfo.voltage = {
-          value: main.voltageMeasurement.voltage.value,
-          unit: main.voltageMeasurement.voltage.unit || 'V'
-        };
-      }
-      
-      if (main.currentMeasurement) {
-        powerData.powerInfo.current = {
-          value: main.currentMeasurement.current.value,
-          unit: main.currentMeasurement.current.unit || 'A'
-        };
-      }
-    }
-    
-    res.send(powerData);
-    
-  } catch (error) {
-    console.error('Power info error:', error);
-    res.status(500).send({
-      error: error.message || 'Failed to retrieve power information'
+    res.send({
+      errorMessage: `${error.message || error}`,
+      devices: [],
     });
   }
 });
@@ -449,6 +159,7 @@ server.get("/smart/oauth/callback", async (req, res, next) => {
     const ctx = await smartApp.handleOAuthCallback(req);
     const location = await ctx.api.locations.get(ctx.locationId);
 
+    // 세션에 컨텍스트 정보 저장
     req.session.smartThings = {
       locationId: ctx.locationId,
       locationName: location.name,
@@ -462,19 +173,10 @@ server.get("/smart/oauth/callback", async (req, res, next) => {
     // 기존 구독 삭제
     await ctx.api.subscriptions.delete();
     
-    // 전력 관련 이벤트 구독
-    await ctx.api.subscriptions.subscribeToCapability("powerMeter", "*", "powerMeterHandler");
-    await ctx.api.subscriptions.subscribeToCapability("energyMeter", "*", "energyMeterHandler");
-    await ctx.api.subscriptions.subscribeToCapability("voltageMeasurement", "*", "voltageHandler");
-    await ctx.api.subscriptions.subscribeToCapability("currentMeasurement", "*", "currentHandler");
-    
     // 기본 장치 상태 구독 (on/off 등)
     await ctx.api.subscriptions.subscribeToCapability("switch", "*", "deviceStatusHandler");
-    await ctx.api.subscriptions.subscribeToCapability("washerOperatingState", "*", "deviceStatusHandler");
-    await ctx.api.subscriptions.subscribeToCapability("dryerOperatingState", "*", "deviceStatusHandler");
-    await ctx.api.subscriptions.subscribeToCapability("temperatureMeasurement", "*", "deviceStatusHandler");
     
-    const url = `${serverUrl}/dashboard?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
+    const url = `https://j13a201a.p.ssafy.io/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
     res.redirect(url);
     
   } catch (error) {
@@ -496,17 +198,7 @@ server.get("/smart/events", (req, res) => {
   }
 });
 
-/**
- * 전력 사용량 통계 조회 (예시 - 실제로는 데이터베이스 연동 필요)
- */
-server.get("/smart/power/statistics", async (req, res) => {
-  // 실제 구현에서는 시계열 데이터베이스에서 조회
-  res.send({
-    message: "Power statistics endpoint - requires database integration",
-    suggestion: "Implement with InfluxDB, TimescaleDB, or similar time-series database"
-  });
-});
-
+// 서버 시작
 server.use(bodyParser.json());
 server.listen(port);
 console.log(`\nPower Monitoring Server started on port ${port}`);
