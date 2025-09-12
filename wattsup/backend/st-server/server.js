@@ -84,6 +84,7 @@ server.use(cookieSession({
   }));
 server.set("view engine", "ejs");
 server.use(logger("dev"));
+server.use(bodyParser.raw({ type: '*/*' }));
 server.use(express.json());
 server.use(express.urlencoded({ extended: false }));
 server.use(express.static(path.join(__dirname, "public")));
