@@ -264,7 +264,9 @@ def main():
     # 경로 설정
     # Windows용 경로 (주석처리)
     ts_zip_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Training\01.원천데이터\TS.zip"
-    output_path = r"C:\Users\SSAFY\Desktop\time_series_processed"
+    # output_path = r"C:\Users\SSAFY\Desktop\time_series_processed"
+    # Windows desktop 경로
+    output_path = r"C:\Users\user\Desktop\time_series_processed"
     
     # macOS용 경로
     # ts_zip_path = "/Volumes/00sy0h/129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터/3.개방데이터/1.데이터/Training/01.원천데이터/TS.zip"
