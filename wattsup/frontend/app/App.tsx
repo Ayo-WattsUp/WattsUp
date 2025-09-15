@@ -156,7 +156,7 @@ function App() {
             fontWeight: "600",
           }}
         >
-          📊 가전제품별 전력 사용량
+          가전제품별 전력 사용량
         </h2>
         <ResponsiveContainer width="100%" height={250}>
           <BarChart
@@ -205,7 +205,7 @@ function App() {
             fontWeight: "600",
           }}
         >
-          🥧 전력 사용 비율
+          전력 사용 비율
         </h2>
         <ResponsiveContainer width="100%" height={320}>
           <PieChart>
