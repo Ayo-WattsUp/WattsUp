@@ -1,8 +1,8 @@
 {
-  "appName": "power-monitoring-app",
+  "appName": "Watts Up",
   "appType": "API_ONLY",
   "classifications": ["AUTOMATION"],
-  "displayName": "Power Monitoring",
+  "displayName": "Watts Up",
   "description": "Real-time power consumption monitoring for home appliances",
   "singleInstance": false,
   "installMetadata": {},
@@ -10,7 +10,7 @@
     "targetUrl": "https://j13a201a.p.ssafy.io/smart"
   },
   "oauth": {
-    "clientName": "Power Monitor",
+    "clientName": "ayo",
     "scope": [
       "r:locations:*",
       "r:devices:*"

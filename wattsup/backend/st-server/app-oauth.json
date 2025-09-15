@@ -1,5 +1,5 @@
 {
-  "clientName": "Power Monitor OAuth",
+  "clientName": "seungsu",
   "scope": [
     "r:devices:*",
     "r:locations:*"
