@@ -259,24 +259,84 @@ def process_ts_data_streaming(ts_zip_path, output_path, batch_size=50):
     logger.info("TS 데이터 처리 완료")
     logger.info(f"총 결과 - 새로처리: {processed_count}개, 건너뛴: {skipped_count}개, 실패: {error_count}개")
 
+def process_validation_set(validation_zip_path, output_path, batch_size=50):
+    """
+    Validation set ZIP 파일을 처리하는 함수
+    
+    Args:
+        validation_zip_path (str): Validation set ZIP 파일 경로
+        output_path (str): 처리된 파일을 저장할 경로
+        batch_size (int): 한 번에 처리할 파일 수
+    """
+    logger.info("Validation set 처리 시작")
+    logger.info(f"Validation ZIP 파일: {validation_zip_path}")
+    logger.info(f"출력 경로: {output_path}")
+    
+    # 출력 디렉토리 설정
+    setup_output_directory(output_path)
+    
+    # Validation ZIP 파일 존재 확인
+    if not os.path.exists(validation_zip_path):
+        logger.error(f"Validation ZIP 파일을 찾을 수 없습니다: {validation_zip_path}")
+        return
+    
+    # 파일 크기 확인
+    try:
+        file_size = os.path.getsize(validation_zip_path) / (1024 * 1024)  # MB 단위
+        logger.info(f"ZIP 파일 크기: {file_size:.1f} MB")
+    except Exception as e:
+        logger.warning(f"파일 크기 확인 실패: {str(e)}")
+    
+    try:
+        # ZIP 파일 처리
+        processed_count, skipped_count, error_count = extract_and_process_zip_batch(
+            validation_zip_path, output_path, batch_size
+        )
+        
+        logger.info("Validation set 처리 완료")
+        logger.info(f"전체 결과 - 새로처리: {processed_count}개, 건너뛴: {skipped_count}개, 실패: {error_count}개")
+        
+        # 처리 결과 요약
+        if error_count == 0:
+            logger.info("✅ 모든 파일이 성공적으로 처리되었습니다!")
+        elif error_count < 100:  # 임계값 조정
+            logger.warning(f"⚠️ 일부 파일 처리에 실패했습니다. ({error_count}개 실패)")
+        else:
+            logger.error(f"❌ 많은 파일 처리에 실패했습니다. ({error_count}개 실패)")
+            
+    except Exception as e:
+        logger.error(f"Validation set 처리 실패: {str(e)}")
+
 def main():
     """메인 실행 함수"""
-    # 경로 설정
-    # Windows용 경로 (주석처리)
-    ts_zip_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Training\01.원천데이터\TS.zip"
-    # output_path = r"C:\Users\SSAFY\Desktop\time_series_processed"
-    # Windows desktop 경로
-    output_path = r"C:\Users\user\Desktop\time_series_processed"
+    # ===== TRAINSET 처리 (주석처리) =====
+    # # 경로 설정
+    # # Windows용 경로 (주석처리)
+    # ts_zip_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Validation\01.원천데이터\VS.zip"
+    # output_path = r"C:\Users\SSAFY\Desktop\val_time_series_processed"
+    # # Windows desktop 경로
+    # # output_path = r"C:\Users\user\Desktop\time_series_processed"
     
-    # macOS용 경로
-    # ts_zip_path = "/Volumes/00sy0h/129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터/3.개방데이터/1.데이터/Training/01.원천데이터/TS.zip"
-    # output_path = os.path.expanduser("~/Desktop/time_series_processed")
+    # # macOS용 경로
+    # # ts_zip_path = "/Volumes/00sy0h/129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터/3.개방데이터/1.데이터/Training/01.원천데이터/TS.zip"
+    # # output_path = os.path.expanduser("~/Desktop/time_series_processed")
     
-    # 배치 크기 설정 (한 번에 처리할 파일 수)
-    batch_size = 50  # 최적화된 배치 크기
+    # # 배치 크기 설정 (한 번에 처리할 파일 수)
+    # batch_size = 50  # 최적화된 배치 크기
     
-    # TS 데이터 스트리밍 처리 실행
-    process_ts_data_streaming(ts_zip_path, output_path, batch_size)
+    # # TS 데이터 스트리밍 처리 실행
+    # process_ts_data_streaming(ts_zip_path, output_path, batch_size)
+    
+    # ===== VALIDATION SET 처리 =====
+    # Validation set 경로 설정
+    validation_base_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Validation\01.원천데이터\VS.zip"
+    output_path = r"C:\Users\SSAFY\Desktop\val_time_series_processed"
+    
+    # 배치 크기 설정 (메모리 효율성을 위해 작게 설정)
+    batch_size = 30  # Validation set은 용량이 크므로 배치 크기를 줄임
+    
+    # Validation set ZIP 파일들 처리
+    process_validation_set(validation_base_path, output_path, batch_size)
 
 if __name__ == "__main__":
     main()
