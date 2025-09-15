@@ -19,7 +19,8 @@ const clientSecret = process.env.CLIENT_SECRET;
 const serverUrl = process.env.SERVER_URL;
 const apiUrl = process.env.API_URL || "https://api.smartthings.com";
 const redirectUri = `${serverUrl}/oauth/callback`;
-const scope = encodeUrl("r:locations:* r:devices:*"); // 제어 권한 제거
+// const scope = encodeUrl("r:locations:* r:devices:*"); // 제어 권한 제거
+const scope = 'r:locations:* r:devices:*'; // 제어 권한 제거
 const contextStore = new FileContextStore("data");
 const userSSEStreams = new Map();
 let globalSSE;
