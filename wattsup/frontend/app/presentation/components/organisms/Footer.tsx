@@ -70,7 +70,7 @@ export default function Footer({
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                padding: "12px 16px",
+                padding: "8px 16px",
                 backgroundColor: "transparent",
                 border: "none",
                 borderRadius: "12px",
@@ -94,7 +94,7 @@ export default function Footer({
               }}
             >
               <Icon
-                size={24}
+                size={20}
                 strokeWidth={isActive ? 2.5 : 2}
                 style={{
                   marginBottom: "4px",

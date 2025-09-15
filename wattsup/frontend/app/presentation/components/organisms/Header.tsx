@@ -57,7 +57,7 @@ export default function Header({
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        padding: "16px",
+        padding: "8px 20px",
         paddingTop: "calc(16px + env(safe-area-inset-top))", // iOS 안전 영역 고려
         backgroundColor: "white",
         boxShadow: "0 1px 4px rgba(0, 0, 0, 0.1)",
@@ -70,7 +70,7 @@ export default function Header({
           src="/logo/WattsupLogo-M.svg"
           alt="Watt's Up Logo"
           style={{
-            height: "32px",
+            height: "24px",
             width: "auto",
           }}
         />
@@ -107,7 +107,7 @@ export default function Header({
           }}
         >
           <Badge count={notificationCount}>
-            <Bell size={24} strokeWidth={2} color="#6c757d" />
+            <Bell size={20} strokeWidth={2} color="#6c757d" />
           </Badge>
         </button>
       </div>

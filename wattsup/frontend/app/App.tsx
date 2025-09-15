@@ -101,7 +101,7 @@ function App() {
             fontWeight: "600",
           }}
         >
-          📈 월별 전력 사용량
+          월별 전력 사용량
         </h2>
         <ResponsiveContainer width="100%" height={250}>
           <LineChart
