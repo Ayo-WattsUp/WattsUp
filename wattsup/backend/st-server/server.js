@@ -171,6 +171,25 @@ server.get("/smart", async (req, res) => {
 });
 
 /*
+ * 로그인 처리 
+ */
+server.get('/smart/login', (req, res) => {
+  // CSRF 방지를 위한 state 생성 및 세션에 저장
+  const state = crypto.randomBytes(16).toString('hex');
+  req.session.oauth_state = state;
+
+  const authorizationUrl = new URL('https://api.smartthings.com/oauth/authorize');
+  authorizationUrl.searchParams.append('client_id', clientId);
+  authorizationUrl.searchParams.append('response_type', 'code');
+  authorizationUrl.searchParams.append('scope', scope);
+  authorizationUrl.searchParams.append('redirect_uri', redirectUri);
+  authorizationUrl.searchParams.append('state', state);
+
+  console.log(`Redirecting to: ${authorizationUrl.toString()}`);
+  res.redirect(authorizationUrl.toString());
+});
+
+/*
  * OAuth 콜백 처리
  */
 server.get("/smart/oauth/callback", async (req, res, next) => {
@@ -193,8 +212,10 @@ server.get("/smart/oauth/callback", async (req, res, next) => {
     await ctx.api.subscriptions.delete();
     
     // 기본 장치 상태 구독 (on/off 등)
-    await ctx.api.subscriptions.subscribeToCapability("switch", "*", "deviceStatusHandler");
+    await ctx.api.subscriptions.subscribeToCapability("switch", "*", "switchHandler");
     
+    console.log("authToken: ", ctx.authToken);
+    console.log("installedAppId: ", ctx.installedAppId);
     const url = `https://j13a201a.p.ssafy.io/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
     res.redirect(url);
     
