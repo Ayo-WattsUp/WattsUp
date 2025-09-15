@@ -13,12 +13,14 @@ import com.ssafy.wattsup.user.dto.request.UserUpdateRequest;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.service.UserService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
+@Tag(name = "Users", description = "사용자 API")
 public class UserController {
 
     private final UserService userService;
