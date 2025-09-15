@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const cookieSession = require("cookie-session");
 const logger = require("morgan");
+const crypto = require('crypto');
 const axios = require('axios');
 const bodyParser = require("body-parser");
 const encodeUrl = require("encodeurl");
