@@ -218,7 +218,7 @@ server.get("/smart/oauth/callback", async (req, res, next) => {
     
     console.log("authToken: ", ctx.authToken);
     console.log("installedAppId: ", ctx.installedAppId);
-    const url = `https://j13a201a.p.ssafy.io/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
+    const url = `https://j13a201a.p.ssafy.io/smart/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
     res.redirect(url);
     
   } catch (error) {
