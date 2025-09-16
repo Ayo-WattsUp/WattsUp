@@ -32,6 +32,8 @@ public class SecurityConfig {
 			"/actuator/info",
 			"/login/**",
 			"/oauth2/**", // OAuth2 시작/콜백
+			"/smart/login", // 새 로그인 시작 URL
+			"/smart/oauth/**", // 콜백 포함
 			"/dev/**"
 			// "/smartthings/webhook/**" // 웹훅 수신 시 공개 필요하면 추가
 	};
