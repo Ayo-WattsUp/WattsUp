@@ -1,4 +1,4 @@
-import { Zap, ChartColumn, TruckElectric, UserRound } from "lucide-react";
+import { Zap, ChartColumn, House, UserRound } from "lucide-react";
 
 interface FooterProps {
   activeTab?: string;
@@ -13,17 +13,17 @@ export default function Footer({
     {
       id: "home",
       label: "홈",
+      icon: House,
+    },
+    {
+      id: "device",
+      label: "기기",
       icon: Zap,
     },
     {
-      id: "analytics",
-      label: "분석",
+      id: "pattern",
+      label: "패턴",
       icon: ChartColumn,
-    },
-    {
-      id: "recommendations",
-      label: "추천",
-      icon: TruckElectric,
     },
     {
       id: "profile",
