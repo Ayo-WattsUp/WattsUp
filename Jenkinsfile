@@ -200,7 +200,7 @@ pipeline {
                     when { expression { env.CHANGED_FILES.contains('wattsup/backend/business-server/') } }
                     steps {
                         echo "Deploying Spring Boot [business-server]..."
-                        sshagent(credentials: ['jenkins-ssh-key']) {
+                        sshagent(credentials: ['SSH-Key']) {
                             sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh business-server'"
                         }
                     }
@@ -210,7 +210,7 @@ pipeline {
                     when { expression { env.CHANGED_FILES.contains('wattsup/frontend/') } }
                     steps {
                         echo "Deploying React [frontend]..."
-                        sshagent(credentials: ['jenkins-ssh-key']) {
+                        sshagent(credentials: ['SSH-Key']) {
                             sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh frontend'"
                         }
                     }
@@ -220,7 +220,7 @@ pipeline {
                     when { expression { env.CHANGED_FILES.contains('wattsup/backend/smartthings-server/') } }
                     steps {
                         echo "Deploying Node.js [smartthings-server]..."
-                        sshagent(credentials: ['jenkins-ssh-key']) {
+                        sshagent(credentials: ['SSH-Key']) {
                             sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull smartthings-server && docker-compose up -d --force-recreate smartthings-server'"
                         }
                     }
@@ -230,7 +230,7 @@ pipeline {
                     when { expression { env.CHANGED_FILES.contains('wattsup/backend/batch-server/') } }
                     steps {
                         echo "Deploying Python [batch-server]..."
-                        sshagent(credentials: ['jenkins-ssh-key']) {
+                        sshagent(credentials: ['SSH-Key']) {
                             sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
                         }
                     }
@@ -240,7 +240,7 @@ pipeline {
                     when { expression { env.CHANGED_FILES.contains('wattsup/backend/ai-server/') } }
                     steps {
                         echo "Deploying FastAPI [AI-server]..."
-                        sshagent(credentials: ['jenkins-ssh-key']) {
+                        sshagent(credentials: ['SSH-Key']) {
                             sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
                         }
                     }
