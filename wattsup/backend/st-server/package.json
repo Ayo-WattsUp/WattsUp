@@ -8,6 +8,7 @@
     "dev": "nodemon app.js"
   },
   "dependencies": {
+    "@smartthings/file-context-store": "^0.0.1",
     "@smartthings/smartapp": "^4.3.6",
     "axios": "^1.12.2",
     "cookie-session": "^2.1.1",
