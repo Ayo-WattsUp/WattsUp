@@ -5,8 +5,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +43,11 @@ public class FavoriteController {
      */
     @GetMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> list(
-            @AuthenticationPrincipal OAuth2User principal,
+            Authentication authentication,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
             @RequestParam(name = "limit", defaultValue = "20") @Min(1) @Max(100) int limit) {
         
-        Long userId = extractUserId(principal);
+        Long userId = extractUserId(authentication);
         Page<Favorite> result = favoriteService.listFavorites(userId, page, limit);
         
         Map<String, Object> payload = Map.of(
@@ -73,10 +72,10 @@ public class FavoriteController {
      */
     @PostMapping
     public ResponseEntity<ApiResponse<FavoriteResponse>> create(
-            @AuthenticationPrincipal OAuth2User principal,
+            Authentication authentication,
             @RequestBody @Validated FavoriteCreateRequest request) {
         
-        Long userId = extractUserId(principal);
+        Long userId = extractUserId(authentication);
         Favorite saved = favoriteService.addFavorite(userId, request.getProductId());
         
         return ApiResponse.created(FavoriteResponse.from(saved));
@@ -87,10 +86,10 @@ public class FavoriteController {
      */
     @DeleteMapping("/{favoriteId}")
     public ResponseEntity<ApiResponse<Void>> delete(
-            @AuthenticationPrincipal OAuth2User principal,
+            Authentication authentication,
             @PathVariable Long favoriteId) {
         
-        Long userId = extractUserId(principal);
+        Long userId = extractUserId(authentication);
         favoriteService.removeFavorite(userId, favoriteId);
         
         return ApiResponse.noContent();
@@ -102,9 +101,9 @@ public class FavoriteController {
     
     @GetMapping("/count")
     public ResponseEntity<ApiResponse<Map<String, Object>>> count(
-            @AuthenticationPrincipal OAuth2User principal) {
+            Authentication authentication) {
         
-        Long userId = extractUserId(principal);
+        Long userId = extractUserId(authentication);
         long count = favoriteService.countByUserId(userId);
         
         return ApiResponse.okEntity(Map.of("count", count));
@@ -112,35 +111,40 @@ public class FavoriteController {
 
     @GetMapping("/check/{productId}")
     public ResponseEntity<ApiResponse<Map<String, Object>>> checkFavorite(
-            @AuthenticationPrincipal OAuth2User principal,
+            Authentication authentication,
             @PathVariable Long productId) {
         
-        Long userId = extractUserId(principal);
+        Long userId = extractUserId(authentication);
         boolean isFavorite = favoriteService.isFavorite(userId, productId);
         
         return ApiResponse.okEntity(Map.of("isFavorite", isFavorite));
     }
 
-    private Long extractUserId(OAuth2User principal) {
-        if (principal == null) {
+    private Long extractUserId(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             throw new ApiException(ErrorCode.UNAUTHORIZED, "로그인이 필요합니다.");
         }
         
-        Object id = principal.getAttributes().getOrDefault("user_id",
-                principal.getAttributes().getOrDefault("id",
-                        principal.getAttributes().getOrDefault("sub", null)));
-        
-        if (id == null) {
-            throw new ApiException(ErrorCode.UNAUTHORIZED, "사용자 ID를 찾을 수 없습니다.");
-        }
-        
-        try {
-            if (id instanceof Number) {
-                return ((Number) id).longValue();
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> principalMap = (Map<String, Object>) principal;
+            Object userId = principalMap.get("userId");
+            
+            if (userId == null) {
+                throw new ApiException(ErrorCode.UNAUTHORIZED, "사용자 ID를 찾을 수 없습니다.");
             }
-            return Long.valueOf(id.toString());
-        } catch (NumberFormatException e) {
-            throw new ApiException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자 ID입니다: " + id);
+            
+            try {
+                if (userId instanceof Number) {
+                    return ((Number) userId).longValue();
+                }
+                return Long.valueOf(userId.toString());
+            } catch (NumberFormatException e) {
+                throw new ApiException(ErrorCode.UNAUTHORIZED, "유효하지 않은 사용자 ID입니다: " + userId);
+            }
         }
+        
+        throw new ApiException(ErrorCode.UNAUTHORIZED, "인증 정보가 올바르지 않습니다.");
     }
 }

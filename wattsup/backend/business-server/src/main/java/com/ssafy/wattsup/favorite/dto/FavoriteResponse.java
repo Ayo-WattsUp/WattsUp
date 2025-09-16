@@ -11,7 +11,7 @@ public class FavoriteResponse {
     private final Instant createdAt;
 
     public FavoriteResponse(Long id, Long productId, Instant createdAt) {
-        this.id = id;
+        this.favoriteId = id;
         this.productId = productId;
         this.createdAt = createdAt;
     }
@@ -20,7 +20,7 @@ public class FavoriteResponse {
         return new FavoriteResponse(f.getFavoriteId(), f.getProductId(), f.getCreatedAt());
     }
 
-    public Long getId() {
+    public Long favoriteId() {
         return favoriteId;
     }
 
