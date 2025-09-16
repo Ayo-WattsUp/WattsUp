@@ -264,17 +264,9 @@ pipeline {
         }
         success {
             echo "빌드 성공!"
-            mattermostSend(
-                color: 'good',
-                message: "✅ **빌드 성공!**\n- **Job:** `${env.JOB_NAME}`\n- **Build:** `${env.BUILD_NUMBER}`\n- **URL:** `${env.BUILD_URL}`"
-            )
         }
         failure {
             echo "빌드 실패!"
-            mattermostSend(
-                color: 'danger',
-                message: "🚨 **빌드 실패!**\n- **Job:** `${env.JOB_NAME}`\n- **Build:** `${env.BUILD_NUMBER}`\n- **URL:** `${env.BUILD_URL}`"
-            )
         }
     }
 }
