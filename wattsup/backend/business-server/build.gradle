@@ -45,6 +45,8 @@ dependencies {
     // === 테스트 ===
     testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 통합 테스트
     testImplementation 'org.springframework.security:spring-security-test' // Spring Security 테스트 지원
+
+    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 }
 
 tasks.named('test') {
