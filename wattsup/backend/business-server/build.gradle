@@ -20,33 +20,39 @@ repositories {
 
 dependencies {
     // === Spring Boot 기본 ===
-    implementation 'org.springframework.boot:spring-boot-starter-web'       // 기본 웹 서버 기능 (Tomcat, MVC)
-    implementation 'org.springframework.boot:spring-boot-starter-security'  // Spring Security 보안 설정
+    implementation 'org.springframework.boot:spring-boot-starter-web' // 기본 웹 서버 기능 (Tomcat, MVC)
+    implementation 'org.springframework.boot:spring-boot-starter-security' // Spring Security 보안 설정
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-client' // OAuth2 클라이언트 (소셜 로그인 등)
-    implementation 'org.springframework.boot:spring-boot-starter-webflux'   // 비동기/리액티브 웹 지원
+
+    // JJWT
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+
+    // === Swagger / OpenAPI ===
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13' // Spring MVC 기반 Swagger UI (http://localhost:8081/swagger-ui/index.html)
 
     // === 데이터베이스 ===
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'  // JPA/Hibernate 데이터 접근 계층
-    runtimeOnly 'com.h2database:h2'                                         // 인메모리 H2 데이터베이스 (테스트용)
-    runtimeOnly 'com.mysql:mysql-connector-j'                               // MySQL 데이터베이스 커넥터
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa' // JPA/Hibernate 데이터 접근 계층
+    runtimeOnly 'com.h2database:h2' // 인메모리 H2 데이터베이스 (테스트용)
+    runtimeOnly 'com.mysql:mysql-connector-j' // MySQL 데이터베이스 커넥터
 
     // === 개발 편의성 ===
-    compileOnly 'org.projectlombok:lombok'      // Lombok (코드 간소화용)
+    compileOnly 'org.projectlombok:lombok' // Lombok (코드 간소화용)
     annotationProcessor 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools' // 코드 수정 시 자동 재시작
 
-    // === SmartThings SDK ===
-    implementation 'com.smartthings.sdk:smartapp-core:0.0.4-PREVIEW'
-    implementation 'com.smartthings.sdk:smartapp-spring:0.0.4-PREVIEW'
-    implementation 'com.smartthings.sdk:smartthings-client:0.0.4-PREVIEW'
-
     // === 테스트 ===
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'  // Spring Boot 통합 테스트
-    testImplementation 'org.springframework.security:spring-security-test'  // Spring Security 테스트 지원
-    testImplementation 'io.projectreactor:reactor-test'                     // WebFlux 테스트용
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'            // JUnit 플랫폼 실행기
+    testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 통합 테스트
+    testImplementation 'org.springframework.security:spring-security-test' // Spring Security 테스트 지원
+
+    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile) {
+    options.compilerArgs += ['-parameters']
 }
