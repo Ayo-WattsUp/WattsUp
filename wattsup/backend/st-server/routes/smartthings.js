@@ -3,6 +3,7 @@ const express = require("express");
 const crypto = require('crypto');
 const axios = require('axios');
 const SSE = require("express-sse");
+const FileContextStore = require("@smartthings/file-context-store");
 const SmartApp = require("@smartthings/smartapp");
 
 const { User, Household, HouseholdMember, StConnection } = require('../config/database');
