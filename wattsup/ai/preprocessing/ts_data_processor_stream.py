@@ -10,8 +10,8 @@ import subprocess
 import tempfile
 import time
 
-# 로깅 설정
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+# 로깅 설정 (로그 레벨을 WARNING으로 설정하여 INFO 로그 줄이기)
+logging.basicConfig(level=logging.WARNING, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 def setup_output_directory(output_path):
@@ -35,7 +35,6 @@ def process_csv_file_fast(csv_path, output_path, chunk_size=500000):
     try:
         # 이미 처리된 파일이 있는지 확인
         if os.path.exists(output_path):
-            logger.info(f"파일이 이미 존재하여 건너뛰기: {os.path.basename(output_path)}")
             return True, True
         
         # 출력 디렉토리 생성

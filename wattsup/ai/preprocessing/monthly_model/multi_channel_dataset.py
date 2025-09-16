@@ -22,24 +22,30 @@ class MultiChannelTFTDataset(Dataset):
                  sequence_length: int = 14,
                  prediction_length: int = 30,
                  target_column: str = 'total_consumption',
-                 scaler: Optional[StandardScaler] = None):
+                 scaler: Optional[StandardScaler] = None,
+                 target_scaler: Optional[StandardScaler] = None,
+                 channel_scalers: Optional[Dict[int, StandardScaler]] = None):
         """
         Args:
             processed_data: multi_channel_processor.py에서 처리된 데이터
             sequence_length: 입력 시퀀스 길이 (일 단위)
             prediction_length: 예측 길이 (일 단위)
             target_column: 예측할 타겟 컬럼
-            scaler: 데이터 정규화를 위한 스케일러
+            scaler: 입력 특성 정규화를 위한 스케일러
+            target_scaler: 타겟 정규화를 위한 스케일러 (전체)
+            channel_scalers: 채널별 타겟 정규화를 위한 스케일러 딕셔너리
         """
         self.sequence_length = sequence_length
         self.prediction_length = prediction_length
         self.target_column = target_column
         self.scaler = scaler
+        self.target_scaler = target_scaler
+        self.channel_scalers = channel_scalers
         
         # 데이터 전처리
         self.features, self.targets, self.static_features = self._prepare_data(processed_data)
         
-        # 데이터 정규화
+        # 입력 특성 정규화
         if self.scaler is None:
             self.scaler = StandardScaler()
             # 다중 채널 데이터를 정규화하기 위해 reshape
@@ -53,9 +59,50 @@ class MultiChannelTFTDataset(Dataset):
             self.features = self.scaler.transform(reshaped_features)
             self.features = self.features.reshape(original_shape)
         
+        # 타겟 정규화 (채널별 또는 전체)
+        if self.channel_scalers is None:
+            # 채널별 스케일러가 없는 경우 전체 스케일러 사용
+            if self.target_scaler is None:
+                self.target_scaler = StandardScaler()
+                # 타겟 데이터를 정규화하기 위해 reshape
+                original_target_shape = self.targets.shape
+                reshaped_targets = self.targets.reshape(-1, self.targets.shape[-1])
+                self.targets = self.target_scaler.fit_transform(reshaped_targets)
+                self.targets = self.targets.reshape(original_target_shape)
+            else:
+                original_target_shape = self.targets.shape
+                reshaped_targets = self.targets.reshape(-1, self.targets.shape[-1])
+                self.targets = self.target_scaler.transform(reshaped_targets)
+                self.targets = self.targets.reshape(original_target_shape)
+        else:
+            # 채널별 스케일러 사용
+            self._normalize_targets_by_channel()
+        
         # 시퀀스 데이터 생성
         self.sequences = self._create_sequences()
+    
+    def _normalize_targets_by_channel(self):
+        """채널별로 타겟 데이터를 정규화"""
+        if self.channel_scalers is None:
+            # 채널별 스케일러 초기화
+            self.channel_scalers = {}
+            for channel in range(24):  # 24개 채널
+                self.channel_scalers[channel] = StandardScaler()
         
+        # 각 채널별로 정규화
+        for channel in range(24):
+            if channel in self.channel_scalers:
+                # 해당 채널의 데이터 추출 (num_windows, prediction_length)
+                channel_data = self.targets[:, channel, :]
+                
+                # 2D로 reshape하여 스케일러 적용
+                original_shape = channel_data.shape
+                reshaped_data = channel_data.reshape(-1, 1)
+                
+                # 정규화 적용
+                normalized_data = self.channel_scalers[channel].fit_transform(reshaped_data)
+                self.targets[:, channel, :] = normalized_data.reshape(original_shape)
+    
     def _prepare_data(self, processed_data: Dict) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """
         처리된 데이터를 다중 채널 TFT 모델에 맞게 변환
@@ -291,6 +338,62 @@ class MultiChannelTFTDataset(Dataset):
             'targets': torch.FloatTensor(sequence['targets']),
             'static_features': torch.FloatTensor(sequence['static_features'])
         }
+    
+    def inverse_transform_targets(self, normalized_targets):
+        """
+        정규화된 타겟을 원본 스케일로 역정규화
+        
+        Args:
+            normalized_targets: 정규화된 타겟 데이터 (numpy array 또는 torch tensor)
+            
+        Returns:
+            original_targets: 원본 스케일의 타겟 데이터
+        """
+        if torch.is_tensor(normalized_targets):
+            # PyTorch tensor인 경우 numpy로 변환
+            targets_np = normalized_targets.detach().cpu().numpy()
+            is_tensor = True
+        else:
+            targets_np = normalized_targets
+            is_tensor = False
+        
+        # 원본 shape 저장
+        original_shape = targets_np.shape
+        
+        if self.channel_scalers is not None:
+            # 채널별 역정규화
+            original_targets = self._inverse_transform_by_channel(targets_np)
+        else:
+            # 전체 스케일러를 사용한 역정규화
+            reshaped_targets = targets_np.reshape(-1, targets_np.shape[-1])
+            original_targets = self.target_scaler.inverse_transform(reshaped_targets)
+            original_targets = original_targets.reshape(original_shape)
+        
+        # 원래 타입으로 변환
+        if is_tensor:
+            return torch.FloatTensor(original_targets)
+        else:
+            return original_targets
+    
+    def _inverse_transform_by_channel(self, normalized_targets):
+        """채널별로 역정규화 수행"""
+        original_targets = np.zeros_like(normalized_targets)
+        
+        # 각 채널별로 역정규화
+        for channel in range(24):
+            if channel in self.channel_scalers:
+                # 해당 채널의 데이터 추출
+                channel_data = normalized_targets[:, channel, :]
+                
+                # 2D로 reshape하여 스케일러 적용
+                original_shape = channel_data.shape
+                reshaped_data = channel_data.reshape(-1, 1)
+                
+                # 역정규화 적용
+                denormalized_data = self.channel_scalers[channel].inverse_transform(reshaped_data)
+                original_targets[:, channel, :] = denormalized_data.reshape(original_shape)
+        
+        return original_targets
 
 
 class MultiChannelTFTDataModule:
@@ -374,9 +477,13 @@ class MultiChannelTFTDataModule:
         # 데이터셋 생성
         train_dataset = MultiChannelTFTDataset(train_data, self.sequence_length, self.prediction_length)
         val_dataset = MultiChannelTFTDataset(val_data, self.sequence_length, self.prediction_length, 
-                                           scaler=train_dataset.scaler)
+                                           scaler=train_dataset.scaler, 
+                                           target_scaler=train_dataset.target_scaler,
+                                           channel_scalers=train_dataset.channel_scalers)
         test_dataset = MultiChannelTFTDataset(test_data, self.sequence_length, self.prediction_length,
-                                            scaler=train_dataset.scaler)
+                                            scaler=train_dataset.scaler, 
+                                            target_scaler=train_dataset.target_scaler,
+                                            channel_scalers=train_dataset.channel_scalers)
         
         return train_dataset, val_dataset, test_dataset
     

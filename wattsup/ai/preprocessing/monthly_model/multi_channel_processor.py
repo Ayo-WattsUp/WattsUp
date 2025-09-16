@@ -306,7 +306,6 @@ class MultiChannelDataProcessor:
                 continue
                 
             channel_id = channel_dir
-            print(f"  채널 {channel_id} 처리 중...")
             
             channel_data = {
                 'channel_id': channel_id,
@@ -319,7 +318,6 @@ class MultiChannelDataProcessor:
             channel_ts_path = os.path.join(house_ts_path, channel_dir)
             
             if not os.path.exists(channel_ts_path):
-                print(f"    시계열 데이터 폴더가 없습니다: {channel_ts_path}")
                 continue
             
             # 날짜별로 데이터 매핑 및 처리
@@ -363,17 +361,13 @@ class MultiChannelDataProcessor:
         
         # 공통 날짜만 사용하여 다중 채널 윈도우 생성
         common_dates = sorted(available_dates)
-        print(f"  공통 날짜 수: {len(common_dates)}")
         
         # 윈도우 생성 조건: window_size + prediction_length 필요
         min_required_days = self.window_size + self.prediction_length
         if len(common_dates) >= min_required_days:
-            print(f"  윈도우 생성 가능: {len(common_dates)}일 >= {min_required_days}일")
             multi_channel_windows = self.create_multi_channel_windows(all_channel_data, common_dates)
             house_data['multi_channel_windows'] = multi_channel_windows
-            print(f"  생성된 윈도우 수: {len(multi_channel_windows)}")
         else:
-            print(f"  윈도우 생성 불가: {len(common_dates)}일 < {min_required_days}일 (필요)")
             house_data['multi_channel_windows'] = []
         
         return house_data
@@ -405,12 +399,6 @@ class MultiChannelDataProcessor:
             
         windows = []
         max_start_idx = len(common_dates) - window_size - prediction_length + 1
-        
-        print(f"    윈도우 생성 파라미터:")
-        print(f"      총 날짜 수: {len(common_dates)}")
-        print(f"      윈도우 크기: {window_size}")
-        print(f"      예측 길이: {prediction_length}")
-        print(f"      최대 시작 인덱스: {max_start_idx}")
         
         for i in range(0, max_start_idx, step_size):
             window_dates = common_dates[i:i + window_size]
@@ -540,8 +528,9 @@ class MultiChannelDataProcessor:
         
         print(f"총 {len(house_dirs)}개 가정 처리 예정")
         
-        for house_dir in house_dirs:
+        for i, house_dir in enumerate(house_dirs):
             house_id = house_dir
+            print(f"가정 {i+1}/{len(house_dirs)} 처리 중: {house_id}")
             house_data = self.process_house_multi_channel_data(house_id)
             all_data['houses'][house_id] = house_data
             all_data['total_windows'] += len(house_data['multi_channel_windows'])

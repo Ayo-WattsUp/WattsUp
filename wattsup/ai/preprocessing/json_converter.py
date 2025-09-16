@@ -117,12 +117,12 @@ def process_tl_folder(tl_folder_path, output_folder_path=None):
 
 def main():
     # TL 폴더 경로 설정
-    tl_folder_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Training\02.라벨링데이터\TL"
+    tl_folder_path = r"D:\129.전기 인프라 지능화를 위한 가전기기 전력 사용량 데이터\3.개방데이터\1.데이터\Validation\02.라벨링데이터\VL"
     
     # 출력 폴더 경로 (None이면 원본 파일 덮어쓰기)
     # 백업을 원한다면 다른 경로를 지정하세요
-    output_folder_path = None  # 원본 덮어쓰기
-    # output_folder_path = r"D:\converted_TL"  # 새 폴더에 저장
+    # output_folder_path = None  # 원본 덮어쓰기
+    output_folder_path = r"D:\val_converted_VL"  # 새 폴더에 저장
     
     # TL 폴더 존재 확인
     if not os.path.exists(tl_folder_path):

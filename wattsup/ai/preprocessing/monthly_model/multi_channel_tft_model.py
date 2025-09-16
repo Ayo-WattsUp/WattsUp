@@ -5,6 +5,7 @@ import torch.nn.functional as F
 import numpy as np
 from typing import Dict, List, Tuple, Optional
 import math
+import time
 
 # GPU device 4 설정 (공용 서버용)
 os.environ['CUDA_VISIBLE_DEVICES'] = '4'
@@ -35,8 +36,10 @@ class PositionalEncoding(nn.Module):
         else:
             pe[:, 1::2] = torch.cos(position * div_term[:-1])
         
-        # 배치 차원 추가하여 브로드캐스팅
-        pe = pe.unsqueeze(1)  # (seq_len, 1, d_model)
+        # 입력 텐서의 차원에 맞게 위치 인코딩을 확장
+        # x shape: (seq_len, batch_size, num_channels, d_model)
+        # pe shape: (seq_len, d_model) -> (seq_len, 1, 1, d_model)
+        pe = pe.unsqueeze(1).unsqueeze(2)  # (seq_len, 1, 1, d_model)
         
         return x + pe
 
@@ -281,13 +284,16 @@ class MultiChannelTFTTrainer:
         self.val_losses = []
         self.best_val_loss = float('inf')
     
-    def train_epoch(self) -> float:
+    def train_epoch(self, epoch: int = 0, total_epochs: int = 0) -> float:
         """한 에포크 훈련"""
         self.model.train()
         total_loss = 0.0
         num_batches = 0
+        total_batches = len(self.train_loader)
         
-        for batch in self.train_loader:
+        print(f"  에포크 {epoch+1}/{total_epochs} 훈련 시작 (총 {total_batches} 배치)")
+        
+        for batch_idx, batch in enumerate(self.train_loader):
             features = batch['features'].to(self.device)
             targets = batch['targets'].to(self.device)
             static_features = batch['static_features'].to(self.device)
@@ -306,17 +312,29 @@ class MultiChannelTFTTrainer:
             
             total_loss += loss.item()
             num_batches += 1
+            
+            # 배치별 진행 상황 출력 (10% 간격)
+            if (batch_idx + 1) % max(1, total_batches // 10) == 0 or (batch_idx + 1) == total_batches:
+                progress = (batch_idx + 1) / total_batches * 100
+                avg_loss = total_loss / num_batches
+                print(f"    배치 {batch_idx+1}/{total_batches} ({progress:.1f}%) - 평균 손실: {avg_loss:.6f}")
         
-        return total_loss / num_batches
+        avg_epoch_loss = total_loss / num_batches
+        print(f"  에포크 {epoch+1} 훈련 완료 - 평균 손실: {avg_epoch_loss:.6f}")
+        
+        return avg_epoch_loss
     
-    def validate(self) -> float:
+    def validate(self, epoch: int = 0) -> float:
         """검증"""
         self.model.eval()
         total_loss = 0.0
         num_batches = 0
+        total_batches = len(self.val_loader)
+        
+        print(f"  에포크 {epoch+1} 검증 시작 (총 {total_batches} 배치)")
         
         with torch.no_grad():
-            for batch in self.val_loader:
+            for batch_idx, batch in enumerate(self.val_loader):
                 features = batch['features'].to(self.device)
                 targets = batch['targets'].to(self.device)
                 static_features = batch['static_features'].to(self.device)
@@ -326,60 +344,104 @@ class MultiChannelTFTTrainer:
                 
                 total_loss += loss.item()
                 num_batches += 1
+                
+                # 검증 진행 상황 출력 (25% 간격)
+                if (batch_idx + 1) % max(1, total_batches // 4) == 0 or (batch_idx + 1) == total_batches:
+                    progress = (batch_idx + 1) / total_batches * 100
+                    avg_loss = total_loss / num_batches
+                    print(f"    검증 배치 {batch_idx+1}/{total_batches} ({progress:.1f}%) - 평균 손실: {avg_loss:.6f}")
         
-        return total_loss / num_batches
+        avg_val_loss = total_loss / num_batches
+        print(f"  에포크 {epoch+1} 검증 완료 - 평균 손실: {avg_val_loss:.6f}")
+        
+        return avg_val_loss
     
     def train(self, num_epochs: int = 100, patience: int = 20) -> Dict:
         """모델 훈련"""
         print(f"다중 채널 TFT 모델 훈련 시작 (장치: {self.device})")
         print(f"총 에포크: {num_epochs}, 조기 종료 인내심: {patience}")
+        print(f"훈련 배치 수: {len(self.train_loader)}, 검증 배치 수: {len(self.val_loader)}")
+        print(f"현재 학습률: {self.optimizer.param_groups[0]['lr']:.6f}")
+        print("=" * 80)
         
         best_model_state = None
         patience_counter = 0
+        start_time = time.time()
         
         for epoch in range(num_epochs):
+            epoch_start_time = time.time()
+            
             # 훈련
-            train_loss = self.train_epoch()
+            train_loss = self.train_epoch(epoch, num_epochs)
             self.train_losses.append(train_loss)
             
             # 검증
-            val_loss = self.validate()
+            val_loss = self.validate(epoch)
             self.val_losses.append(val_loss)
             
             # 학습률 스케줄링
+            old_lr = self.optimizer.param_groups[0]['lr']
             self.scheduler.step(val_loss)
+            new_lr = self.optimizer.param_groups[0]['lr']
             
             # 최고 모델 저장
+            improved = False
             if val_loss < self.best_val_loss:
                 self.best_val_loss = val_loss
                 best_model_state = self.model.state_dict().copy()
                 patience_counter = 0
+                improved = True
             else:
                 patience_counter += 1
             
-            # 진행 상황 출력
-            if (epoch + 1) % 10 == 0:
-                print(f"에포크 {epoch+1}/{num_epochs}: "
-                      f"훈련 손실: {train_loss:.6f}, "
-                      f"검증 손실: {val_loss:.6f}, "
-                      f"최고 검증 손실: {self.best_val_loss:.6f}")
+            # 에포크 시간 계산
+            epoch_time = time.time() - epoch_start_time
+            total_time = time.time() - start_time
+            
+            # 상세한 진행 상황 출력
+            print(f"\n📊 에포크 {epoch+1}/{num_epochs} 완료:")
+            print(f"  훈련 손실: {train_loss:.6f}")
+            print(f"  검증 손실: {val_loss:.6f}")
+            print(f"  최고 검증 손실: {self.best_val_loss:.6f}")
+            print(f"  학습률: {old_lr:.6f} → {new_lr:.6f}")
+            print(f"  개선: {'✅' if improved else '❌'}")
+            print(f"  인내심 카운터: {patience_counter}/{patience}")
+            print(f"  에포크 시간: {epoch_time:.2f}초")
+            print(f"  총 경과 시간: {total_time:.2f}초")
+            
+            # 예상 남은 시간 계산
+            if epoch > 0:
+                avg_epoch_time = total_time / (epoch + 1)
+                remaining_epochs = num_epochs - (epoch + 1)
+                estimated_remaining_time = avg_epoch_time * remaining_epochs
+                print(f"  예상 남은 시간: {estimated_remaining_time:.2f}초")
+            
+            print("=" * 80)
             
             # 조기 종료
             if patience_counter >= patience:
-                print(f"조기 종료: {patience} 에포크 동안 개선되지 않음")
+                print(f"🛑 조기 종료: {patience} 에포크 동안 개선되지 않음")
                 break
         
         # 최고 모델 복원
         if best_model_state is not None:
             self.model.load_state_dict(best_model_state)
+            print("✅ 최고 모델로 복원 완료")
         
-        print(f"훈련 완료! 최고 검증 손실: {self.best_val_loss:.6f}")
+        total_training_time = time.time() - start_time
+        print(f"\n🎉 훈련 완료!")
+        print(f"  총 훈련 시간: {total_training_time:.2f}초 ({total_training_time/60:.2f}분)")
+        print(f"  완료된 에포크: {epoch + 1}/{num_epochs}")
+        print(f"  최고 검증 손실: {self.best_val_loss:.6f}")
+        print(f"  최종 훈련 손실: {self.train_losses[-1]:.6f}")
+        print(f"  최종 검증 손실: {self.val_losses[-1]:.6f}")
         
         return {
             'train_losses': self.train_losses,
             'val_losses': self.val_losses,
             'best_val_loss': self.best_val_loss,
-            'total_epochs': epoch + 1
+            'total_epochs': epoch + 1,
+            'training_time': total_training_time
         }
     
     def predict(self, test_loader) -> Tuple[np.ndarray, np.ndarray]:
