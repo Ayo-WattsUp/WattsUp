@@ -191,36 +191,17 @@ server.get('/smart/login', (req, res) => {
   res.redirect(authorizationUrl.toString());
 });
 
+const localBase = process.env.LOCAL_BASE || "http://localhost:8081";
 /*
  * OAuth 콜백 처리
  */
 server.get("/smart/oauth/callback", async (req, res, next) => {
   try {
-    const ctx = await smartApp.handleOAuthCallback(req);
-    const location = await ctx.api.locations.get(ctx.locationId);
-
-    // 세션에 컨텍스트 정보 저장
-    req.session.smartThings = {
-      locationId: ctx.locationId,
-      locationName: location.name,
-      installedAppId: ctx.installedAppId,
-    };
-    
-    // SSE 스트림 생성
-    const sse = new SSE();
-    userSSEStreams.set(ctx.locationId, sse);
-    
-    // 기존 구독 삭제
-    await ctx.api.subscriptions.delete();
-    
-    // 기본 장치 상태 구독 (on/off 등)
-    await ctx.api.subscriptions.subscribeToCapability("switch", "*", "switchHandler");
-    
-    console.log("authToken: ", ctx.authToken);
-    console.log("installedAppId: ", ctx.installedAppId);
-    const url = `https://j13a201a.p.ssafy.io/smart/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
-    res.redirect(url);
-    
+    // 절대 여기서 토큰 교환하지 않는다!
+    const params = new URLSearchParams(req.query); // code, state 등 원본 그대로
+    const toLocal = `${localBase}/smart/oauth/callback?${params.toString()}`;
+    console.log("[BRIDGE] redirecting code to local:", toLocal);
+    res.redirect(toLocal);
   } catch (error) {
     next(error);
   }
