@@ -15,7 +15,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        .anyRequest().authenticated() // 모든 요청에 대해 인증을 요구.
+                        .anyRequest().authenticated() // 모든 요청에 대해 인증을 요구
                 )
                 .oauth2Login(withDefaults()); // OAuth2 로그인 기능 활성화, 기본 설정 사용
 
