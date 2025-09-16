@@ -70,13 +70,13 @@ pipeline {
                     }
                 }
 
-                // FastAPI (Recommend-Server)
-                stage('[Build] Recommend-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/recommend-server/') } }
+                // FastAPI (ai-Server)
+                stage('[Build] AI-Server') {
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/ai-server/') } }
                     agent { docker { image 'python:3.11-slim' } }
                     steps {
-                        dir('wattsup/backend/recommend-server') {
-                            echo "Building FastAPI Recommend-Server..."
+                        dir('wattsup/backend/ai-server') {
+                            echo "Building FastAPI AI-Server..."
                             sh 'pip install --no-cache-dir -r requirements.txt'
                             sh 'python -m py_compile *.py || echo "No Python files to compile"'
                         }
@@ -155,14 +155,14 @@ pipeline {
                     }
                 }
 
-                stage('[Package] Recommend-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/recommend-server/') } }
+                stage('[Package] AI-Server') {
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/ai-server/') } }
                     agent any
                     steps {
-                        dir('wattsup/backend/recommend-server') {
-                            echo "Packaging FastAPI Recommend-Server Docker image..."
+                        dir('wattsup/backend/ai-server') {
+                            echo "Packaging FastAPI AI-Server Docker image..."
                             script {
-                                def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-recommend-server"
+                                def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-ai-server"
                                 def customImage = docker.build(imageName)
                                 docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
                                     customImage.push("${env.GIT_HASH}")
@@ -201,7 +201,7 @@ pipeline {
                     steps {
                         echo "Deploying Spring Boot [business-server] via Blue/Green..."
                         sshagent(credentials: ['jenkins-ssh-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@i13a402.p.ssafy.io '~/app/deploy.sh business-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh business-server'"
                         }
                     }
                 }
@@ -211,7 +211,7 @@ pipeline {
                     steps {
                         echo "Deploying React [frontend] via Blue/Green..."
                         sshagent(credentials: ['jenkins-ssh-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@i13a402.p.ssafy.io '~/app/deploy.sh frontend'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh frontend'"
                         }
                     }
                 }
@@ -221,7 +221,7 @@ pipeline {
                     steps {
                         echo "Deploying Node.js [smartthings-server] via recreate..."
                         sshagent(credentials: ['jenkins-ssh-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@i13a402.p.ssafy.io 'cd ~/app && docker-compose pull smartthings-server && docker-compose up -d --force-recreate smartthings-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull smartthings-server && docker-compose up -d --force-recreate smartthings-server'"
                         }
                     }
                 }
@@ -231,17 +231,17 @@ pipeline {
                     steps {
                         echo "Deploying Python [batch-server] via recreate..."
                         sshagent(credentials: ['jenkins-ssh-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@i13a402.p.ssafy.io 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
                         }
                     }
                 }
 
-                stage('[Deploy] Recommend-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/recommend-server/') } }
+                stage('[Deploy] AI-Server') {
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/ai-server/') } }
                     steps {
-                        echo "Deploying FastAPI [recommend-server] via recreate..."
+                        echo "Deploying FastAPI [AI-server] via recreate..."
                         sshagent(credentials: ['jenkins-ssh-key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@i13a402.p.ssafy.io 'cd ~/app && docker-compose pull recommend-server && docker-compose up -d --force-recreate recommend-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
                         }
                     }
                 }
