@@ -24,17 +24,14 @@ const HouseMember = require('../models/house-member')(sequelize);
 const StConnection = require('../models/st-connection')(sequelize);
 
 // 관계 설정 (Associations)
-// 1. User와 StConnection (1:N) - 한 명의 유저가 여러 ST 연결을 생성할 수 있음 (소유자)
-User.hasMany(StConnection, { foreignKey: 'user_id' });
-StConnection.belongsTo(User, { foreignKey: 'user_id' });
-
-// 2. Household와 StConnection (1:1) - 한 가구는 하나의 ST 연결(토큰)을 가짐
-StConnection.hasOne(House, { foreignKey: 'st_connection_id' });
-House.belongsTo(StConnection, { foreignKey: 'st_connection_id' });
-
-// 3. User와 Household (N:M, through HouseholdMember) - 여러 유저가 여러 가구에 속함
+// 1. User와 House (N:M, through HouseMember) - 여러 유저가 여러 가구에 속함
 User.belongsToMany(House, { through: HouseMember, foreignKey: 'user_id' });
 House.belongsToMany(User, { through: HouseMember, foreignKey: 'house_id' });
+
+// 2. Household와 StConnection (1:1) - 한 가구는 하나의 ST 연결(토큰)을 가짐
+//    StConnection이 House에 종속되도록 변경합니다. StConnection 테이블에 'house_id' FK가 생성됩니다.
+House.hasOne(StConnection, { foreignKey: 'house_id' });
+StConnection.belongsTo(House, { foreignKey: 'house_id' });
 
 module.exports = {
     sequelize,

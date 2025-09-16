@@ -138,6 +138,11 @@ router.get('/login', (req, res) => {
 router.get("/oauth/callback", async (req, res, next) => {
     try {
         const ctx = await smartApp.handleOAuthCallback(req);
+        const userId = req.session.user_id; // 로그인 시 세션에 저장된 사용자 ID
+
+        console.log("ctx: ", ctx);
+        console.log("ctx: ", ctx.locationId);
+                
 
         const sse = new SSE();
         userSSEStreams.set(ctx.locationId, sse);
