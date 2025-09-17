@@ -46,10 +46,10 @@ pipeline {
 
                 // Node.js (SmartThings-Server)
                 stage('[Build] SmartThings-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/smartthings-server/') } }
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/st-server/') } }
                     agent { docker { image 'node:20-alpine' } }
                     steps {
-                        dir('wattsup/backend/smartthings-server') {
+                        dir('wattsup/backend/st-server') {
                             echo "Building Node.js SmartThings-Server..."
                             sh 'npm ci'
                             sh 'npm run build || echo "No build script found"'
@@ -120,13 +120,13 @@ pipeline {
                 }
 
                 stage('[Package] SmartThings-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/smartthings-server/') } }
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/st-server/') } }
                     agent any // 오타 수정: anydk -> any
                     steps {
-                        dir('wattsup/backend/smartthings-server') {
+                        dir('wattsup/backend/st-server') {
                             echo "Packaging Node.js SmartThings-Server Docker image..."
                             script {
-                                def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-smartthings-server"
+                                def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-st-server"
                                 def customImage = docker.build(imageName)
                                 docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
                                     customImage.push("${env.GIT_HASH}")
@@ -217,11 +217,11 @@ pipeline {
                 }
 
                 stage('[Deploy] SmartThings-Server') {
-                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/smartthings-server/') } }
+                    when { expression { env.CHANGED_FILES.contains('wattsup/backend/st-server/') } }
                     steps {
                         echo "Deploying Node.js [smartthings-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull smartthings-server && docker-compose up -d --force-recreate smartthings-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull st-server && docker-compose up -d --force-recreate st-server'"
                         }
                     }
                 }
