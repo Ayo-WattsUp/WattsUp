@@ -25,9 +25,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-client' // OAuth2 클라이언트 (소셜 로그인 등)
 
     // JJWT
-    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
-    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    implementation 'io.jsonwebtoken:jjwt-api:0.11.5' // JWT 토큰 생성 및 파싱을 위한 API
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5' // JWT 구현체 (실제 로직 처리)
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5' // JWT 직렬화/역직렬화를 위한 Jackson 연동
 
     // === Swagger / OpenAPI ===
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13' // Spring MVC 기반 Swagger UI (http://localhost:8081/swagger-ui/index.html)
@@ -42,11 +42,15 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
     developmentOnly 'org.springframework.boot:spring-boot-devtools' // 코드 수정 시 자동 재시작
 
+    // === 모니터링/운영 ===
+    implementation 'org.springframework.boot:spring-boot-starter-actuator' // 애플리케이션 모니터링 및 헬스체크 제공
+
+    // === 환경 변수 관리 ===
+    implementation 'me.paulschwarz:spring-dotenv:4.0.0' // .env 파일을 통한 환경변수 설정 지원
+    
     // === 테스트 ===
     testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 통합 테스트
     testImplementation 'org.springframework.security:spring-security-test' // Spring Security 테스트 지원
-
-    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
 }
 
 tasks.named('test') {
