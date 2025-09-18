@@ -24,10 +24,9 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
         style={{
           width: "320px",
           height: "700px",
-          padding: "20px",
           position: "absolute",
-          top: 0,
-          left: 0,
+          top: "20px",
+          left: "20px",
           display: "flex",
           flexDirection: "column",
         }}
@@ -37,16 +36,36 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
           style={{
             width: "100%",
             height: "60px",
-            backgroundColor: "white",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-            padding: "10px",
-            boxSizing: "border-box",
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
+            position: "relative",
           }}
         >
+          {/* 헤더 배경 - 전체 360px 너비, 상단까지 확장 */}
+          <div
+            style={{
+              position: "absolute",
+              top: "-20px",
+              left: "-20px",
+              width: "360px",
+              height: "80px",
+              backgroundColor: "white",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+            }}
+          />
+          {/* 헤더 콘텐츠 */}
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              padding: "10px",
+              boxSizing: "border-box",
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
           {/* 좌측 영역 */}
           <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
             {/* 사용자 아이콘 - 40x40 영역에 10px 패딩 */}
@@ -94,6 +113,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
           >
             <Bell size={20} strokeWidth={1.5} color="#6c757d" />
           </button>
+          </div>
         </div>
 
         {/* 컨텐츠 영역 - W: 320px, H: 580px */}
@@ -115,15 +135,35 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
           style={{
             width: "100%",
             height: "60px",
-            backgroundColor: "white",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
-            padding: "10px",
-            boxSizing: "border-box",
+            position: "relative",
           }}
         >
+          {/* 푸터 배경 - 전체 360px 너비, 하단까지 확장 */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: "-20px",
+              left: "-20px",
+              width: "360px",
+              height: "80px",
+              backgroundColor: "white",
+              boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
+            }}
+          />
+          {/* 푸터 콘텐츠 */}
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "10px",
+              boxSizing: "border-box",
+              position: "relative",
+              zIndex: 1,
+            }}
+          >
           {/* 홈 탭 */}
           <button
             style={{
@@ -231,6 +271,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
               프로필
             </span>
           </button>
+          </div>
         </div>
       </div>
     </div>
