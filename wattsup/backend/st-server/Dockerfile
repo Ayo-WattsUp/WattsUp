@@ -7,6 +7,6 @@ RUN npm install --production
 
 COPY . .
 
-EXPOSE 8083
+EXPOSE 8080
 
 CMD ["npm", "start"]

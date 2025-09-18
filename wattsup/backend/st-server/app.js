@@ -9,7 +9,7 @@ const logger = require("morgan");
 const { sequelize } = require('./config/database');
 const smartThingsRouter = require('./routes/smartthings');
 
-const port = process.env.PORT || 8083;
+const port = process.env.PORT || 8080;
 const server = express();
 
 // Middleware 설정

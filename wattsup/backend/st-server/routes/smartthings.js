@@ -6,9 +6,6 @@ const SSE = require("express-sse");
 const FileContextStore = require("@smartthings/file-context-store");
 const SmartApp = require("@smartthings/smartapp");
 
-const { User, Household, HouseholdMember, StConnection } = require('../config/database');
-const DbContextStore = require('../storage/db-context-store');
-
 const router = express.Router();
 
 const appId = process.env.APP_ID;
@@ -16,12 +13,12 @@ const clientId = process.env.CLIENT_ID;
 const clientSecret = process.env.CLIENT_SECRET;
 const serverUrl = process.env.SERVER_URL;
 const redirectUri = `${serverUrl}/oauth/callback`;
-const scope = 'r:locations:* r:devices:*';
+const scope = 'r:locations:* r:devices:* x:devices:*';
 
-// const contextStore = new DbContextStore(StConnection);
 const contextStore = new FileContextStore("data");
 const userSSEStreams = new Map();
 let globalSSE;
+
 
 const smartApp = new SmartApp()
     .appId(appId)
@@ -52,19 +49,8 @@ const smartApp = new SmartApp()
 
 // SmartThings Lifecycle Events
 router.post("/", async (req, res) => {
-    const body = req.body;
-    // SmartThings는 이제 confirmationUrl을 confirmationData 객체 안에 보냅니다.
-    if (body && body.lifecycle === 'CONFIRMATION' && body.confirmationData && body.confirmationData.confirmationUrl) {
-        try {
-            console.log("Confirmation request received, sending GET to: ", body.confirmationData.confirmationUrl)
-            await axios.get(body.confirmationData.confirmationUrl);
-            res.status(200).json({statusCode: 200, message: "Confirmation successful"});
-        } catch (e) {
-            console.error('Confirmation GET failed:', e.message);
-            res.status(500).json({ error: 'Confirmation failed' });
-        }
-        return;
-    }
+    req.url = req.originalUrl;
+    console.log("url: ", url);
     smartApp.handleHttpCallback(req, res);
 });
 
@@ -111,15 +97,6 @@ router.get("/", async (req, res) => {
 
 // Login Endpoint
 router.get('/login', (req, res) => {
-    // 실제 서비스에서는 이 라우터를 호출하기 전에
-    // 반드시 사용자가 서비스에 로그인하여 세션에 user_id가 있어야 함
-    // 여기서는 테스트를 위해 임의의 user_id를 쿼리로 받곘음
-    const { userId } = req.query;
-    if (!userId) {
-        return res.status(400).send('A logged-in userId is required. (e.g., /smart/login?userId=1)');
-    }
-    req.session.user_id = userId; // 세션에 사용자 ID 저장
-
     const state = crypto.randomBytes(16).toString('hex');
     req.session.oauth_state = state;
 
@@ -138,12 +115,13 @@ router.get('/login', (req, res) => {
 router.get("/oauth/callback", async (req, res, next) => {
     try {
         const ctx = await smartApp.handleOAuthCallback(req);
-        const userId = req.session.user_id; // 로그인 시 세션에 저장된 사용자 ID
 
-        console.log("ctx: ", ctx);
-        console.log("ctx: ", ctx.locationId);
-                
+        console.log("accessToken: ", ctx.authToken);
+        console.log("refreshToken: ", ctx.refreshToken);
+        console.log("installedAppId: ", ctx.installedAppId);
+        console.log("locationId: ", ctx.locationId);
 
+        // SSE 연결을 설정
         const sse = new SSE();
         userSSEStreams.set(ctx.locationId, sse);
 
@@ -152,7 +130,7 @@ router.get("/oauth/callback", async (req, res, next) => {
 
         console.log("OAuth successful. authToken and installedAppId generated.");
         
-        const redirectUrl = `https://j13a201a.p.ssafy.io/smart/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
+        const redirectUrl = `${serverUrl}/oauth/redirect?authToken=${ctx.authToken}&installedAppId=${ctx.installedAppId}`;
         res.redirect(redirectUrl);
 
     } catch (error) {
@@ -161,7 +139,54 @@ router.get("/oauth/callback", async (req, res, next) => {
     }
 });
 
+/*
+oaut redirect 임시 확인용
+*/
+router.get("/oauth/redirect", (req, res) => {
+    // 쿼리 매개변수에서 인증 토큰과 설치된 앱 ID를 가져옵니다.
+    const { authToken, refreshToken, installedAppId } = req.query;
+
+    console.log("authToken: ", authToken);
+    console.log("refreshToken: ", refreshToken);
+    console.log("installedAppId: ", installedAppId);
+
+    // 간단한 HTML 응답을 보냅니다.
+    const htmlResponse = `
+        <!DOCTYPE html>
+        <html lang="ko">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>인증 성공</title>
+            <style>
+                body { font-family: sans-serif; text-align: center; padding-top: 50px; }
+                .container { max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+                h1 { color: #4CAF50; }
+                pre { background: #f4f4f4; padding: 10px; border-radius: 4px; overflow-x: auto; text-align: left; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1>인증이 완료되었습니다!</h1>
+                <p>이제 SmartThings와의 연동이 완료되었으며, 백엔드 서버에서 데이터를 수신할 수 있습니다.</p>
+                <p>앱을 닫고 백엔드 콘솔 로그를 확인하세요.</p>
+                
+                <h2>전달된 정보</h2>
+                <pre>
+authToken: ${authToken}
+installedAppId: ${installedAppId}
+                </pre>
+            </div>
+        </body>
+        </html>
+    `;
+    
+    res.send(htmlResponse);
+});
+
+
 // SSE Event Stream Endpoint
+//클라이언트가 서버로부터 실시간 알림이나 데이터를 받아볼 수 있는 "구독 채널" 역할
 router.get("/events", (req, res) => {
     const { locationId } = req.query;
     if (!locationId) {
