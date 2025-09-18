@@ -2,12 +2,18 @@ package com.ssafy.wattsup.device.entity;
 
 import java.time.OffsetDateTime;
 
+import com.ssafy.wattsup.product.entity.ProductEntity;
+import com.ssafy.wattsup.user.entity.UserEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -36,12 +42,12 @@ public class DeviceEntity {
     @Column(name = "device_id")
     private Long deviceId;
 
-    /** 소유 사용자 ID (FK: users.user_id). 간단히 숫자 필드로 매핑 */
-    @Column(name = "user_id", nullable = false)
+    /** 소유 사용자 ID (FK: users.user_id). */
+    @Column(name = "user_id", nullable = false, insertable = false, updatable = false)
     private Long userId;
 
     /** 매핑된 제품 ID (nullable) */
-    @Column(name = "product_id")
+    @Column(name = "product_id", insertable = false, updatable = false)
     private Long productId;
 
     /** SmartThings 측 device id */
@@ -59,6 +65,16 @@ public class DeviceEntity {
 
     @Column(name = "created_at", nullable = false, columnDefinition = "timestamp default current_timestamp")
     private OffsetDateTime createdAt;
+
+    /** ===================== 연관관계 매핑 (읽기 전용) ===================== */
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", referencedColumnName = "user_id", insertable = false, updatable = false)
+    private UserEntity user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", referencedColumnName = "product_id", insertable = false, updatable = false)
+    private ProductEntity product;
 
     @PrePersist
     void onCreate() {
