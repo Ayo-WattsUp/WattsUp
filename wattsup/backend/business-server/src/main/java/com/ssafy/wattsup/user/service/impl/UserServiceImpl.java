@@ -6,6 +6,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ssafy.wattsup.device.repository.DeviceRepository;
+import com.ssafy.wattsup.favorite.repository.FavoriteRepository;
+import com.ssafy.wattsup.global.exception.ApiException;
+import com.ssafy.wattsup.global.exception.ErrorCode;
+import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.entity.UserEntity;
 import com.ssafy.wattsup.user.repository.UserRepository;
@@ -18,7 +23,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
+    private final RecommendationRepository recommendationRepository;
     private final UserRepository userRepository;
+    private final FavoriteRepository favoriteRepository;
+    private final DeviceRepository deviceRepository;
 
     @Transactional
     @Override
@@ -74,4 +82,29 @@ public class UserServiceImpl implements UserService {
                 user.getCreatedAt(),
                 user.getUpdatedAt());
     }
+
+    @Transactional
+    @Override
+    public void deleteMe(Long userId) {
+        if (userId == null) {
+            throw new ApiException(ErrorCode.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+
+        // 존재 확인 + 엔티티 로드 (마지막에 delete(entity) 쓰려면 필요)
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+
+        // 1) favorites (리포지토리 메서드명: deleteByUserId 로 맞추세요)
+        favoriteRepository.deleteAllByUserId(userId);
+
+        // 2) recommendations (device 종속)
+        recommendationRepository.deleteByUserIdViaDevice(userId);
+
+        // 3) devices
+        deviceRepository.deleteByUserId(userId);
+
+        // 4) user
+        userRepository.delete(user);
+    }
+
 }
