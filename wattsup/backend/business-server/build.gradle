@@ -22,7 +22,7 @@ dependencies {
     // === Spring Boot 기본 ===
     implementation 'org.springframework.boot:spring-boot-starter-web' // 기본 웹 서버 기능 (Tomcat, MVC)
     implementation 'org.springframework.boot:spring-boot-starter-security' // Spring Security 보안 설정
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client' // OAuth2 클라이언트 (소셜 로그인 등)
+    // implementation 'org.springframework.boot:spring-boot-starter-oauth2-client' // OAuth2 클라이언트 (소셜 로그인 등)
 
     // JJWT
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5' // JWT 토큰 생성 및 파싱을 위한 API
