@@ -1,11 +1,13 @@
 import { Zap, ChartColumn, House, UserRound } from "lucide-react";
 
 interface FooterProps {
+  isHome?: boolean;
   activeTab?: string;
   onTabChange?: (tab: string) => void;
 }
 
 export default function Footer({
+  isHome = false,
   activeTab = "home",
   onTabChange,
 }: FooterProps) {
@@ -33,28 +35,38 @@ export default function Footer({
   ];
 
   return (
-    <footer
+    <div
       style={{
-        position: "fixed",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: "white",
-        borderTop: "1px solid #e0e0e0",
-        borderTopLeftRadius: "15px",
-        borderTopRightRadius: "15px",
-        boxShadow: "0 -1px 4px rgba(0, 0, 0, 0.1)",
-        zIndex: 1000,
-        paddingBottom: "env(safe-area-inset-bottom)", // iOS 안전 영역 고려
+        width: "100%",
+        height: "60px",
+        position: "relative",
       }}
     >
-      <nav
+      {/* 푸터 배경 */}
+      <div
         style={{
+          position: "absolute",
+          bottom: "-20px",
+          left: isHome ? "0px" : "-20px",
+          width: "360px",
+          height: "80px",
+          backgroundColor: "white",
+          boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
+        }}
+      />
+      {/* 푸터 콘텐츠 */}
+      <div
+        style={{
+          width: isHome ? "320px" : "100%",
+          height: "100%",
           display: "flex",
-          justifyContent: "space-around",
           alignItems: "center",
-          padding: "8px 0",
-          maxWidth: "100%",
+          justifyContent: "space-between",
+          padding: "10px",
+          boxSizing: "border-box",
+          position: "relative",
+          zIndex: 1,
+          margin: isHome ? "0 20px" : "0",
         }}
       >
         {tabs.map((tab) => {
@@ -66,55 +78,36 @@ export default function Footer({
               key={tab.id}
               onClick={() => onTabChange?.(tab.id)}
               style={{
+                flex: "1",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                padding: "8px 16px",
                 backgroundColor: "transparent",
                 border: "none",
-                borderRadius: "12px",
                 cursor: "pointer",
-                transition: "all 0.2s ease",
-                minWidth: "64px",
+                padding: "0",
                 color: isActive ? "#0088FE" : "#6c757d",
-                fontFamily:
-                  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-              }}
-              onTouchStart={(e) => {
-                // 터치 피드백을 위한 스타일 변경
-                e.currentTarget.style.backgroundColor =
-                  "rgba(0, 136, 254, 0.1)";
-              }}
-              onTouchEnd={(e) => {
-                // 터치 종료시 원래 스타일로 복원
-                setTimeout(() => {
-                  e.currentTarget.style.backgroundColor = "transparent";
-                }, 150);
               }}
             >
               <Icon
-                size={20}
+                size={16}
                 strokeWidth={isActive ? 2.5 : 2}
-                style={{
-                  marginBottom: "4px",
-                  color: isActive ? "#0088FE" : "#6c757d",
-                }}
+                color={isActive ? "#0088FE" : "#6c757d"}
               />
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: isActive ? "600" : "400",
-                  color: isActive ? "#0088FE" : "#6c757d",
-                  lineHeight: "1",
-                }}
-              >
+              <span style={{
+                fontSize: "10px",
+                fontFamily: "Paperlogy-5Medium, sans-serif",
+                fontWeight: isActive ? "600" : "400",
+                color: isActive ? "#0088FE" : "#6c757d",
+                marginTop: "2px",
+              }}>
                 {tab.label}
               </span>
             </button>
           );
         })}
-      </nav>
-    </footer>
+      </div>
+    </div>
   );
 }
