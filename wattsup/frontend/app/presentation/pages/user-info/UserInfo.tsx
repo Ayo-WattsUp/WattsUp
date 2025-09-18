@@ -391,91 +391,96 @@ export default function UserInfo() {
                 }}
               >
                 {/* 기기 정보 상단 */}
-                <div style={{ display: "flex", alignItems: "center", marginBottom: "15px" }}>
-                  {/* 기기 아이콘 */}
-                  <div
-                    style={{
-                      width: "60px",
-                      height: "60px",
-                      backgroundColor: "#E0EAFC",
-                      borderRadius: "10px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginRight: "15px",
-                    }}
-                  >
-                    <span style={{ fontSize: "24px" }}>📱</span>
-                  </div>
-                  
-                  {/* 기기명 */}
-                  <div>
-                    <div style={{ fontSize: "18px", fontFamily: "Paperlogy-5Medium, sans-serif", marginBottom: "5px" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "15px" }}>
+                  <div style={{ display: "flex", alignItems: "center" }}>
+                    {/* 기기 아이콘 */}
+                    <div
+                      style={{
+                        width: "60px",
+                        height: "60px",
+                        backgroundColor: "#E0EAFC",
+                        borderRadius: "10px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        marginRight: "15px",
+                      }}
+                    >
+                      <span style={{ fontSize: "24px" }}>📱</span>
+                    </div>
+
+                    {/* 기기명 */}
+                    <div style={{ fontSize: "18px", fontFamily: "Paperlogy-5Medium, sans-serif" }}>
                       기기명
                     </div>
-                    <div style={{ fontSize: "14px", color: "#595959", fontFamily: "Paperlogy-4Regular, sans-serif" }}>
-                      구매 년월
-                    </div>
+                  </div>
+
+                  {/* 구매 년월 */}
+                  <div style={{ fontSize: "14px", color: "#595959", fontFamily: "Paperlogy-4Regular, sans-serif" }}>
+                    구매 년월
                   </div>
                 </div>
 
                 {/* 입력 필드들 */}
                 <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
                   {/* 년도 입력 */}
-                  <div>
-                    <select
-                      style={{
-                        width: "100px",
-                        height: "40px",
-                        backgroundColor: "#F3F3F5",
-                        border: "none",
-                        borderRadius: "10px",
-                        padding: "0 10px",
-                        fontSize: "16px",
-                        fontFamily: "Paperlogy-4Regular, sans-serif",
-                        color: "#8A8A8A",
-                      }}
-                    >
-                      <option>2020</option>
-                      <option>2021</option>
-                      <option>2022</option>
-                      <option>2023</option>
-                      <option>2024</option>
-                    </select>
-                    <div style={{ fontSize: "14px", color: "#595959", textAlign: "center", marginTop: "5px" }}>
-                      년
-                    </div>
+                  <select
+                    style={{
+                      width: "100px",
+                      height: "40px",
+                      backgroundColor: "#F3F3F5",
+                      border: "none",
+                      borderRadius: "10px",
+                      padding: "0 10px",
+                      fontSize: "16px",
+                      fontFamily: "Paperlogy-4Regular, sans-serif",
+                      color: "#8A8A8A",
+                    }}
+                  >
+                    <option>2020</option>
+                    <option>2021</option>
+                    <option>2022</option>
+                    <option>2023</option>
+                    <option>2024</option>
+                  </select>
+
+                  {/* 년 텍스트 */}
+                  <div style={{
+                    fontSize: "16px",
+                    color: "#595959",
+                    fontFamily: "Paperlogy-5Medium, sans-serif",
+                    margin: "0 5px"
+                  }}>
+                    년
                   </div>
 
                   {/* 월 선택 */}
-                  <div>
-                    <select
-                      style={{
-                        width: "130px",
-                        height: "40px",
-                        backgroundColor: "#F3F3F5",
-                        border: "none",
-                        borderRadius: "10px",
-                        padding: "0 10px",
-                        fontSize: "16px",
-                        fontFamily: "Paperlogy-4Regular, sans-serif",
-                      }}
-                    >
-                      <option>알 수 없음</option>
-                      <option>1월</option>
-                      <option>2월</option>
-                      <option>3월</option>
-                      <option>4월</option>
-                      <option>5월</option>
-                      <option>6월</option>
-                      <option>7월</option>
-                      <option>8월</option>
-                      <option>9월</option>
-                      <option>10월</option>
-                      <option>11월</option>
-                      <option>12월</option>
-                    </select>
-                  </div>
+                  <select
+                    style={{
+                      width: "130px",
+                      height: "40px",
+                      backgroundColor: "#F3F3F5",
+                      border: "none",
+                      borderRadius: "10px",
+                      padding: "0 10px",
+                      fontSize: "16px",
+                      fontFamily: "Paperlogy-4Regular, sans-serif",
+                    }}
+                  >
+                    <option>알 수 없음</option>
+                    <option>1월</option>
+                    <option>2월</option>
+                    <option>3월</option>
+                    <option>4월</option>
+                    <option>5월</option>
+                    <option>6월</option>
+                    <option>7월</option>
+                    <option>8월</option>
+                    <option>9월</option>
+                    <option>10월</option>
+                    <option>11월</option>
+                    <option>12월</option>
+                  </select>
                 </div>
               </div>
             ))}
