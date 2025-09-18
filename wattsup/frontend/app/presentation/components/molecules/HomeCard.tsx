@@ -11,8 +11,9 @@ export default function HomeCard({ children }: HomeCardProps) {
         width: "360px",
         height: "270px",
         backgroundColor: "black",
-        padding: "10px 30px",
+        padding: "10px 40px",
         boxSizing: "border-box",
+        marginTop: "-10px",
       }}
     >
       {children}

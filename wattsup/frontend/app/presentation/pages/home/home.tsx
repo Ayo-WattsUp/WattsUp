@@ -1,13 +1,303 @@
+import { useState } from "react";
+import { PiggyBank, TrendingUpDown, HousePlug, Pin } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
+import CardTitle from "../../components/atoms/CardTitle";
+import DeviceCard from "../../components/molecules/DeviceCard";
+import { homeDeviceData, homeCardData, dailyUsageData } from "../../../shared/data/mockData";
+import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 
 export default function Home() {
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const totalSlides = 3;
+
+  const cardData = [
+    {
+      id: 1,
+      icon: <PiggyBank size={22} color="white" />,
+      title: "9월 예상 요금",
+      content: "첫 번째 카드 내용",
+    },
+    {
+      id: 2,
+      icon: <TrendingUpDown size={22} color="white" />,
+      title: "사용 패턴",
+      content: "두 번째 카드 내용",
+    },
+    {
+      id: 3,
+      icon: <HousePlug size={22} color="white" />,
+      title: "기기 별 사용량",
+      content: "세 번째 카드 내용",
+    },
+  ];
+
+  // 터치 이벤트 처리
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > 50;
+    const isRightSwipe = distance < -50;
+
+    if (isLeftSwipe) {
+      setCurrentSlide((prev) => (prev + 1) % totalSlides);
+    }
+    if (isRightSwipe) {
+      setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
+    }
+  };
+
   return (
     <div style={{ padding: "10px 0" }}>
-      <HomeCard>
-        <div style={{ color: "white", fontSize: "16px" }}>
-          홈 카드 내용
+      {/* 캐러셀 카드 영역 */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        style={{ cursor: "grab" }}
+      >
+        <HomeCard>
+          {currentSlide === 0 ? (
+            <>
+              {/* 첫 번째 카드: 상단 영역 - 높이 95px */}
+              <div
+                style={{
+                  height: "95px",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  paddingTop: "10px",
+                }}
+              >
+                {/* CardTitle */}
+                <CardTitle
+                  icon={cardData[currentSlide].icon}
+                  title={cardData[currentSlide].title}
+                />
+
+                {/* 금액 */}
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "flex-end",
+                    paddingTop: "10px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "baseline",
+                      gap: "4px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontFamily: "Paperlogy-7Bold, sans-serif",
+                        fontSize: "48px",
+                        color: "white",
+                        lineHeight: "1",
+                      }}
+                    >
+                      {homeCardData.monthlyExpectedBill.toLocaleString()}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: "Paperlogy-5Medium, sans-serif",
+                        fontSize: "24px",
+                        color: "white",
+                        lineHeight: "1",
+                      }}
+                    >
+                      {homeCardData.currency}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 첫 번째 카드: 하단 영역 - 높이 155px */}
+              <div
+                style={{
+                  height: "155px",
+                  padding: "10px",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {/* 비교 이미지 */}
+                <img
+                  src={homeCardData.getComparisonImage()}
+                  alt="절약 비교 이미지"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                  }}
+                />
+
+                {/* 절약/낭비 메시지 */}
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "10px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    fontFamily: "Paperlogy-5Medium, sans-serif",
+                    fontSize: "16px",
+                    color: "white",
+                    textAlign: "center",
+                    zIndex: 10,
+                  }}
+                >
+                  {homeCardData.getSavingsInfo().message}
+                </span>
+              </div>
+            </>
+          ) : (
+            /* 두 번째, 세 번째 카드: 기존 방식 */
+            <div
+              style={{
+                height: "250px",
+                padding: "10px",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              <CardTitle
+                icon={cardData[currentSlide].icon}
+                title={cardData[currentSlide].title}
+              />
+              {currentSlide === 1 ? (
+                // 두 번째 카드: 사용 패턴 그래프
+                <div style={{ flex: 1, marginTop: "10px" }}>
+                  <DailyComparisonChart
+                    currentMonth={dailyUsageData.currentMonth}
+                    previousMonth={dailyUsageData.previousMonth}
+                  />
+                </div>
+              ) : (
+                // 세 번째 카드: 기본 내용
+                <div style={{ color: "white", fontSize: "16px", marginTop: "20px" }}>
+                  {cardData[currentSlide].content}
+                </div>
+              )}
+            </div>
+          )}
+        </HomeCard>
+      </div>
+
+      {/* 캐러셀 인디케이터 영역 - 높이 30px */}
+      <div
+        style={{
+          height: "30px",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "4px",
+          paddingTop: "10px",
+          paddingBottom: "10px",
+        }}
+      >
+        {Array.from({ length: totalSlides }).map((_, index) => (
+          <button
+            key={index}
+            onClick={() => setCurrentSlide(index)}
+            style={{
+              width: "20px",
+              height: "4px",
+              border: "none",
+              backgroundColor: currentSlide === index ? "#000000" : "#d1d5db",
+              cursor: "pointer",
+              transition: "background-color 0.2s ease",
+            }}
+          />
+        ))}
+      </div>
+
+      {/* 추가 타이틀 영역 - 높이 58px */}
+      <div
+        style={{
+          height: "58px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-start",
+          paddingTop: "10px",
+          paddingLeft: "40px",
+          paddingRight: "40px",
+          paddingBottom: "10px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+          }}
+        >
+          <div
+            style={{
+              width: "22px",
+              height: "22px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Pin size={22} color="black" />
+          </div>
+          <span
+            style={{
+              fontFamily: "Paperlogy-6SemiBold, sans-serif",
+              fontSize: "24px",
+              color: "black",
+              lineHeight: "1",
+            }}
+          >
+            PIN
+          </span>
         </div>
-      </HomeCard>
+      </div>
+
+      {/* 디바이스 그리드 컨테이너 */}
+      <div
+        style={{
+          paddingLeft: "40px",
+          paddingRight: "40px",
+          paddingBottom: "20px",
+        }}
+      >
+        {/* 디바이스 그리드 */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, 1fr)",
+            gap: "10px",
+            justifyItems: "center",
+          }}
+        >
+          {homeDeviceData.map((device) => (
+            <DeviceCard
+              key={device.id}
+              name={device.name}
+              isOn={device.isOn}
+              onClick={() => console.log(`${device.name} clicked`)}
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -90,3 +90,61 @@ export const peakOffPeakData = {
   totalCost: 18750,
   averageDailyUsage: 125.3,
 };
+
+// 홈 디바이스 데이터
+export const homeDeviceData = [
+  { id: 1, name: "에어컨", isOn: true },
+  { id: 2, name: "냉장고", isOn: true },
+  { id: 3, name: "세탁기", isOn: false },
+  { id: 4, name: "TV", isOn: true },
+  { id: 5, name: "전자레인지", isOn: false },
+  { id: 6, name: "청소기", isOn: false },
+];
+
+// 홈 카드 데이터
+export const homeCardData = {
+  monthlyExpectedBill: 76300, // 9월 예상 요금 (원)
+  previousMonthBill: 85500, // 8월 요금 (원)
+  currency: "원",
+  getSavingsInfo: function() {
+    const difference = this.previousMonthBill - this.monthlyExpectedBill;
+    const isSaving = difference > 0;
+    const amount = Math.abs(difference);
+
+    return {
+      isSaving,
+      amount,
+      message: isSaving ? `${amount.toLocaleString()}원 절약` : `${amount.toLocaleString()}원 낭비`
+    };
+  },
+  getComparisonImage: function() {
+    const { amount } = this.getSavingsInfo();
+
+    // 금액 대역별 이미지 매핑
+    if (amount >= 9000 && amount < 10000) {
+      return "/images/bulgogi-burger-set.png"; // 불고기 버거 세트
+    }
+    // 추후 다른 대역 추가 가능
+    return "/images/default-comparison.png";
+  }
+};
+
+// 일별 사용 패턴 데이터 (1일~18일)
+export const dailyUsageData = {
+  currentMonth: [
+    3200, 2800, 3100, 2900, 3300, 3500, 2700, // 1-7일
+    3000, 3400, 2600, 3200, 3100, 2900, 3300, // 8-14일
+    3400, 2800, 3000, 3200 // 15-18일
+  ],
+  previousMonth: [
+    3800, 3400, 3600, 3300, 3900, 4100, 3200, // 1-7일 (지난달)
+    3500, 3700, 3100, 3600, 3800, 3400, 3900, // 8-14일 (지난달)
+    4000, 3300, 3500, 3700 // 15-18일 (지난달)
+  ],
+  getCurrentMonthTotal: function() {
+    return this.currentMonth.reduce((sum, value) => sum + value, 0);
+  },
+  getPreviousMonthTotal: function() {
+    return this.previousMonth.reduce((sum, value) => sum + value, 0);
+  }
+};

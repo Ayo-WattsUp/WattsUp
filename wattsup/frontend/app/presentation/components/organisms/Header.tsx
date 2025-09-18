@@ -59,14 +59,14 @@ export default function Header({
             padding: "10px",
             boxSizing: "border-box"
           }}>
-            <CircleUserRound size={20} strokeWidth={1.5} color="#6c757d" />
+            <CircleUserRound size={22} strokeWidth={1.5} color="#6c757d" />
           </div>
 
           {/* 10px 간격 */}
           <div style={{ width: "10px" }} />
 
           {/* 우리집 텍스트 */}
-          <span style={{ fontFamily: "Paperlogy-5Medium, sans-serif", fontSize: "16px", color: "#374151" }}>
+          <span style={{ fontFamily: "Paperlogy-5Medium, sans-serif", fontSize: "20px", color: "#374151" }}>
             우리집
           </span>
 
@@ -94,7 +94,7 @@ export default function Header({
             position: "relative",
           }}
         >
-          <Bell size={20} strokeWidth={1.5} color="#6c757d" />
+          <Bell size={22} strokeWidth={1.5} color="#6c757d" />
           {notificationCount > 0 && (
             <span
               style={{
