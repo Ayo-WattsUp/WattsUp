@@ -11,7 +11,7 @@ export default function ConsumptionPattern() {
   const maxUsage = Math.max(...hourlyPowerData.map((d) => d.usage));
 
   return (
-    <div>
+    <div>   
       {/* 전력 사용량 요약 */}
       <PowerUsageSummary
         currentUsage={powerUsageSummary.currentUsage}
