@@ -34,8 +34,8 @@ export default function DailyComparisonChart({ currentMonth, previousMonth }: Da
             }}
           />
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: "12px", color: "white", marginBottom: "2px" }}>지난달</div>
-            <div style={{ fontSize: "14px", color: "white", fontWeight: "bold" }}>
+            <div style={{ fontSize: "12px", color: "white", marginBottom: "2px", fontFamily: "Paperlogy-3Light, sans-serif" }}>지난달</div>
+            <div style={{ fontSize: "14px", color: "white", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
               {previousTotal.toLocaleString()}원
             </div>
           </div>
@@ -53,8 +53,8 @@ export default function DailyComparisonChart({ currentMonth, previousMonth }: Da
             }}
           />
           <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: "12px", color: "white", marginBottom: "2px" }}>이번달</div>
-            <div style={{ fontSize: "14px", color: "white", fontWeight: "bold" }}>
+            <div style={{ fontSize: "12px", color: "white", marginBottom: "2px", fontFamily: "Paperlogy-3Light, sans-serif" }}>이번달</div>
+            <div style={{ fontSize: "14px", color: "white", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
               {currentTotal.toLocaleString()}원
             </div>
           </div>
