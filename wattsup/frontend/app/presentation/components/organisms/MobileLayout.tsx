@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Bell, CircleUserRound, ChevronDown } from "lucide-react";
+import { Bell, CircleUserRound, ChevronDown, Zap, ChartColumn, House, UserRound } from "lucide-react";
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -118,13 +118,119 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
             backgroundColor: "white",
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "space-between",
             boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
             padding: "10px",
             boxSizing: "border-box",
           }}
         >
-          <span style={{ color: "#6c757d", fontSize: "14px" }}>푸터 영역</span>
+          {/* 홈 탭 */}
+          <button
+            style={{
+              flex: "1",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "0",
+              color: "#0088FE",
+            }}
+          >
+            <House size={16} strokeWidth={2.5} color="#0088FE" />
+            <span style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: "600",
+              color: "#0088FE",
+              marginTop: "2px",
+            }}>
+              홈
+            </span>
+          </button>
+
+          {/* 기기 탭 */}
+          <button
+            style={{
+              flex: "1",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "0",
+              color: "#6c757d",
+            }}
+          >
+            <Zap size={16} strokeWidth={2} color="#6c757d" />
+            <span style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: "400",
+              color: "#6c757d",
+              marginTop: "2px",
+            }}>
+              기기
+            </span>
+          </button>
+
+          {/* 패턴 탭 */}
+          <button
+            style={{
+              flex: "1",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "0",
+              color: "#6c757d",
+            }}
+          >
+            <ChartColumn size={16} strokeWidth={2} color="#6c757d" />
+            <span style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: "400",
+              color: "#6c757d",
+              marginTop: "2px",
+            }}>
+              패턴
+            </span>
+          </button>
+
+          {/* 프로필 탭 */}
+          <button
+            style={{
+              flex: "1",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "0",
+              color: "#6c757d",
+            }}
+          >
+            <UserRound size={16} strokeWidth={2} color="#6c757d" />
+            <span style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: "400",
+              color: "#6c757d",
+              marginTop: "2px",
+            }}>
+              프로필
+            </span>
+          </button>
         </div>
       </div>
     </div>
