@@ -1,4 +1,4 @@
-package com.ssafy.wattsup.favorite.dto;
+package com.ssafy.wattsup.favorite.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 

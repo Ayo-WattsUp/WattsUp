@@ -1,6 +1,8 @@
 package com.ssafy.wattsup.user.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -44,5 +46,18 @@ public class UserController {
         }
         userService.completeOnboarding(userId, req.getEmail(), req.getNickname());
         return ApiResponse.noContent();
+    }
+
+    // 내 계정 삭제
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> deleteMe() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        if (userId == null) {
+            return ApiResponse.fail(
+                    HttpStatus.UNAUTHORIZED,
+                    "AUTH_401", "Unauthorized", "로그인이 필요합니다.");
+        }
+        userService.deleteMe(userId);
+        return ApiResponse.noContent(); // 204
     }
 }
