@@ -1,39 +1,33 @@
-import PowerUsageSummary from "../../components/organisms/PowerUsageSummary";
-import HourlyPowerChart from "../../components/organisms/HourlyPowerChart";
-import PowerUsageDetails from "../../components/organisms/PowerUsageDetails";
+import UsageTitle from "../../components/molecules/UsageTitle";
+import UsageButtons from "../../components/molecules/UsageButtons";
+import HourlyChart from "../../components/molecules/HourlyChart";
 import {
-  hourlyPowerData,
-  powerUsageSummary,
-  peakOffPeakData,
+  monthlyDailyCumulativeData,
+  currentMonthInfo,
 } from "../../../shared/data/mockData";
 
 export default function ConsumptionPattern() {
-  const maxUsage = Math.max(...hourlyPowerData.map((d) => d.usage));
+  // 최대 사용량 계산 (실제 + 예측 중 최대값)
+  const maxUsage = Math.max(
+    ...monthlyDailyCumulativeData.map((d) =>
+      Math.max(d.actualUsage || 0, d.predictedUsage || 0)
+    )
+  );
 
   return (
-    <div>   
-      {/* 전력 사용량 요약 */}
-      <PowerUsageSummary
-        currentUsage={powerUsageSummary.currentUsage}
-        previousUsage={powerUsageSummary.previousUsage}
-        unit={powerUsageSummary.unit}
-        period={powerUsageSummary.period}
-      />
+    <div>
+      {/* 1. 사용자 칭호 */}
+      <UsageTitle />
 
-      {/* 시간대별 전력 사용량 차트 */}
-      <HourlyPowerChart
-        data={hourlyPowerData}
-        unit={powerUsageSummary.unit}
+      {/* 2. 사용량 통계 버튼들 */}
+      <UsageButtons />
+
+      {/* 3. 월별 누적 전력 사용량 차트 */}
+      <HourlyChart
+        data={monthlyDailyCumulativeData}
         maxUsage={maxUsage}
-      />
-
-      {/* 전력 사용량 상세 정보 */}
-      <PowerUsageDetails
-        peakHours={peakOffPeakData.peakHours}
-        offPeakHours={peakOffPeakData.offPeakHours}
-        totalCost={peakOffPeakData.totalCost}
-        averageDailyUsage={peakOffPeakData.averageDailyUsage}
-        unit={powerUsageSummary.unit}
+        monthName={currentMonthInfo.monthName}
+        today={currentMonthInfo.today}
       />
     </div>
   );
