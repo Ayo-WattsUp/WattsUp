@@ -3,9 +3,10 @@ import { Bell, CircleUserRound, ChevronDown, Zap, ChartColumn, House, UserRound 
 
 interface MobileLayoutProps {
   children: ReactNode;
+  isHome?: boolean;
 }
 
-export default function MobileLayout({ children }: MobileLayoutProps) {
+export default function MobileLayout({ children, isHome = false }: MobileLayoutProps) {
   return (
     <div
       style={{
@@ -16,22 +17,24 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         position: "relative",
-        overflow: "hidden",
+        overflowY: "hidden",
+        overflowX: "visible",
       }}
     >
       {/* 전체 컨테이너 - 패딩 20px */}
       <div
         style={{
-          width: "320px",
+          width: isHome ? "360px" : "320px",
           height: "700px",
           position: "absolute",
           top: "20px",
-          left: "20px",
+          left: isHome ? "0px" : "20px",
           display: "flex",
           flexDirection: "column",
+          overflow: "visible",
         }}
       >
-        {/* 헤더 영역 - W: 320px, H: 60px */}
+        {/* 헤더 영역 */}
         <div
           style={{
             width: "100%",
@@ -39,12 +42,12 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
             position: "relative",
           }}
         >
-          {/* 헤더 배경 - 전체 360px 너비, 상단까지 확장 */}
+          {/* 헤더 배경 */}
           <div
             style={{
               position: "absolute",
               top: "-20px",
-              left: "-20px",
+              left: isHome ? "0px" : "-20px",
               width: "360px",
               height: "80px",
               backgroundColor: "white",
@@ -54,7 +57,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
           {/* 헤더 콘텐츠 */}
           <div
             style={{
-              width: "100%",
+              width: isHome ? "320px" : "100%",
               height: "100%",
               padding: "10px",
               boxSizing: "border-box",
@@ -64,6 +67,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
               justifyContent: "space-between",
               position: "relative",
               zIndex: 1,
+              margin: isHome ? "0 20px" : "0",
             }}
           >
           {/* 좌측 영역 */}
@@ -123,14 +127,13 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
             height: "580px",
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
-            padding: "10px",
-            boxSizing: "border-box",
+            overflowX: "visible",
           }}
         >
           {children}
         </div>
 
-        {/* 푸터 영역 - W: 320px, H: 60px */}
+        {/* 푸터 영역 */}
         <div
           style={{
             width: "100%",
@@ -138,12 +141,12 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
             position: "relative",
           }}
         >
-          {/* 푸터 배경 - 전체 360px 너비, 하단까지 확장 */}
+          {/* 푸터 배경 */}
           <div
             style={{
               position: "absolute",
               bottom: "-20px",
-              left: "-20px",
+              left: isHome ? "0px" : "-20px",
               width: "360px",
               height: "80px",
               backgroundColor: "white",
@@ -153,7 +156,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
           {/* 푸터 콘텐츠 */}
           <div
             style={{
-              width: "100%",
+              width: isHome ? "320px" : "100%",
               height: "100%",
               display: "flex",
               alignItems: "center",
@@ -162,6 +165,7 @@ export default function MobileLayout({ children }: MobileLayoutProps) {
               boxSizing: "border-box",
               position: "relative",
               zIndex: 1,
+              margin: isHome ? "0 20px" : "0",
             }}
           >
           {/* 홈 탭 */}
