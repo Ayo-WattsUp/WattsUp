@@ -111,6 +111,14 @@ export const applianceDeviceData = [
   { id: 6, name: "캐리어 에어컨", category: "에어컨", isOn: false, power: "1800W" },
 ];
 
+// 찜한 기기 데이터
+export const wishlistDeviceData = [
+  { id: 1, name: "삼성 비스포크 냉장고", category: "냉장고" },
+  { id: 2, name: "삼성 무풍에어컨 2024", category: "에어컨" },
+  { id: 3, name: "삼성 워블 세탁기", category: "세탁기" },
+  { id: 4, name: "삼성 Neo QLED TV", category: "TV" },
+];
+
 // 홈 카드 데이터
 export const homeCardData = {
   monthlyExpectedBill: 76300, // 9월 예상 요금 (원)
