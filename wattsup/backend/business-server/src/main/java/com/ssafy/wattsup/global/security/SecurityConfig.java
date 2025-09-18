@@ -2,14 +2,12 @@ package com.ssafy.wattsup.global.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import com.ssafy.wattsup.auth.service.TokenIssuer;
 import com.ssafy.wattsup.global.security.oauth.JwtAuthenticationFilter;
-import com.ssafy.wattsup.global.security.oauth.OAuth2LoginSuccessHandler;
 import com.ssafy.wattsup.user.service.UserService;
 
 import jakarta.servlet.Filter;
@@ -30,21 +28,15 @@ public class SecurityConfig {
 			"/favicon.ico",
 			"/actuator/**",
 			"/login/**",
-			"/oauth2/**", // OAuth2 시작/콜백
-			"/smart/login", // 새 로그인 시작 URL
-			"/smart/oauth/**", // 콜백 포함
 			"/dev/**"
-			// "/smartthings/webhook/**" // 웹훅 수신 시 공개 필요하면 추가
 	};
 
-	private final OAuth2LoginSuccessHandler successHandler;
 	private final TokenIssuer tokenIssuer;
 	private final UserService userService;
 
-	public SecurityConfig(OAuth2LoginSuccessHandler successHandler,
+	public SecurityConfig(
 			TokenIssuer tokenIssuer,
 			UserService userService) {
-		this.successHandler = successHandler;
 		this.tokenIssuer = tokenIssuer;
 		this.userService = userService;
 	}
@@ -60,9 +52,6 @@ public class SecurityConfig {
 						.requestMatchers(SWAGGER_WHITELIST).permitAll()
 						.requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 						.anyRequest().authenticated())
-				.oauth2Login(oauth -> oauth
-						.authorizationEndpoint(Customizer.withDefaults())
-						.successHandler(successHandler)) // ✅ 성공 핸들러 연결
 				.logout(logout -> logout
 						.logoutUrl("/logout")
 						.logoutSuccessUrl("/"));
