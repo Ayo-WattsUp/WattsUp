@@ -46,6 +46,15 @@ public class JwtAuthenticationFilter implements Filter {
 
         try {
             HttpServletRequest req = (HttpServletRequest) request;
+            String path = req.getRequestURI();
+
+            // ✅ actuator, swagger 같은 공개 경로는 바로 통과
+            if (path.startsWith("/actuator/") ||
+                    path.startsWith("/swagger-ui") ||
+                    path.startsWith("/v3/api-docs")) {
+                chain.doFilter(request, response);
+                return;
+            }
 
             // 1) 쿠키에서 토큰 추출
             String token = extractCookie(req, cookieName);
