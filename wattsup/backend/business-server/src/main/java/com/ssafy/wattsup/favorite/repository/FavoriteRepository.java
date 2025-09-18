@@ -23,4 +23,8 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     boolean existsByFavoriteId(Long favoriteId);
 
     long countByUserId(Long userId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM Favorite f WHERE f.userId = :userId")
+    int deleteAllByUserId(@Param("userId") Long userId);
 }
