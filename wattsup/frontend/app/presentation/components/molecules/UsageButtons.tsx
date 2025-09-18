@@ -71,14 +71,14 @@ export default function UsageButtons() {
       backgroundColor: "#8b5cf6", // 보라
     },
     {
-      label: "최다 이용 기기",
-      value: "세탁기",
-      backgroundColor: "#06b6d4", // 시안
-    },
-    {
       label: "주 이용 시간",
       value: "오후",
       backgroundColor: "#10b981", // 에메랄드
+    },
+    {
+      label: "최다 이용 기기",
+      value: "세탁기",
+      backgroundColor: "#06b6d4", // 시안
     },
   ];
 

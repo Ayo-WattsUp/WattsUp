@@ -4,6 +4,7 @@ export { default as Badge } from "./Badge";
 // export { Input } from "./Input";
 // export { Modal } from "./Modal";
 export { default as ToggleSwitch } from "./ToggleSwitch";
+export { default as TitleText } from "./TitleText";
 
 // export { default as Select } from "./Select";
 // export type { CardProps } from "./Card";
