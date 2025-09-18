@@ -1,8 +1,9 @@
-// export { default as Badge } from "./Badge";
+export { default as Badge } from "./Badge";
 // export { Button } from "./Button";
 // export { Card } from "./Card";
 // export { Input } from "./Input";
 // export { Modal } from "./Modal";
+export { default as ToggleSwitch } from "./ToggleSwitch";
 
 // export { default as Select } from "./Select";
 // export type { CardProps } from "./Card";
