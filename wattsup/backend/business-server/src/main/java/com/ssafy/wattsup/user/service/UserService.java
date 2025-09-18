@@ -15,4 +15,6 @@ public interface UserService {
     Optional<UserEntity> findByEmail(String email);
 
     UserMeResponse getMe(Long userId, String emailFromPrincipal);
+
+    void deleteMe(Long userId);
 }

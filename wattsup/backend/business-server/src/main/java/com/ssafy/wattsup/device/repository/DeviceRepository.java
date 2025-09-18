@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,4 +24,9 @@ public interface DeviceRepository extends JpaRepository<DeviceEntity, Long> {
      */
     @Query("SELECT d FROM DeviceEntity d LEFT JOIN FETCH d.product p WHERE d.user.userId = :userId")
     List<DeviceEntity> findByUserIdWithProduct(@Param("userId") Long userId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @org.springframework.transaction.annotation.Transactional
+    @Query("DELETE FROM DeviceEntity d WHERE d.userId = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
 }

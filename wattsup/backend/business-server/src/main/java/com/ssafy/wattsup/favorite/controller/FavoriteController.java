@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.wattsup.common.response.ApiResponse;
 import com.ssafy.wattsup.favorite.domain.Favorite;
-import com.ssafy.wattsup.favorite.dto.FavoriteCreateRequest;
-import com.ssafy.wattsup.favorite.dto.FavoriteResponse;
+import com.ssafy.wattsup.favorite.dto.request.FavoriteCreateRequest;
+import com.ssafy.wattsup.favorite.dto.response.FavoriteResponse;
 import com.ssafy.wattsup.favorite.service.FavoriteService;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
