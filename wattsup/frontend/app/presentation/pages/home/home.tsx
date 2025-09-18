@@ -309,8 +309,8 @@ export default function Home() {
       {/* 디바이스 그리드 컨테이너 */}
       <div
         style={{
-          paddingLeft: "40px",
-          paddingRight: "40px",
+          paddingLeft: "30px",
+          paddingRight: "30px",
           paddingBottom: "20px",
         }}
       >

@@ -9,7 +9,7 @@ export default function DeviceCard({ name, isOn, onClick }: DeviceCardProps) {
     <button
       onClick={onClick}
       style={{
-        width: "135px",
+        width: "145px",
         height: "100px",
         backgroundColor: isOn ? "#0088FE" : "#ffffff",
         border: "1px solid #e0e0e0",

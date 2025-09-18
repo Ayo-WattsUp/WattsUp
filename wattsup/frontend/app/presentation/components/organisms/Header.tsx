@@ -49,15 +49,13 @@ export default function Header({
       >
         {/* 좌측 영역 */}
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
-          {/* 사용자 아이콘 - 40x40 영역에 10px 패딩 */}
+          {/* 사용자 아이콘 - 22x22 영역 */}
           <div style={{
-            width: "40px",
-            height: "40px",
+            width: "22px",
+            height: "22px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "10px",
-            boxSizing: "border-box"
           }}>
             <CircleUserRound size={22} strokeWidth={1.5} color="#6c757d" />
           </div>

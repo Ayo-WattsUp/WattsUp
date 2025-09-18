@@ -101,6 +101,16 @@ export const homeDeviceData = [
   { id: 6, name: "청소기", isOn: false },
 ];
 
+// 기기 관리 페이지용 기기 데이터
+export const applianceDeviceData = [
+  { id: 1, name: "LG 디오스 냉장고", category: "냉장고", isOn: true, power: "150W" },
+  { id: 2, name: "삼성 무풍에어컨", category: "에어컨", isOn: false, power: "2200W" },
+  { id: 3, name: "LG 트롬 세탁기", category: "세탁기", isOn: false, power: "500W" },
+  { id: 4, name: "삼성 QLED TV", category: "TV", isOn: true, power: "120W" },
+  { id: 5, name: "위니아 김치냉장고", category: "냉장고", isOn: true, power: "80W" },
+  { id: 6, name: "캐리어 에어컨", category: "에어컨", isOn: false, power: "1800W" },
+];
+
 // 홈 카드 데이터
 export const homeCardData = {
   monthlyExpectedBill: 76300, // 9월 예상 요금 (원)

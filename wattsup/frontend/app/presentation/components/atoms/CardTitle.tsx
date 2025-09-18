@@ -4,9 +4,10 @@ interface CardTitleProps {
   icon: ReactNode;
   title: string;
   rightText?: string;
+  textColor?: string;
 }
 
-export default function CardTitle({ icon, title, rightText }: CardTitleProps) {
+export default function CardTitle({ icon, title, rightText, textColor = "white" }: CardTitleProps) {
   return (
     <div
       style={{
@@ -41,7 +42,7 @@ export default function CardTitle({ icon, title, rightText }: CardTitleProps) {
           style={{
             fontFamily: "Paperlogy-6SemiBold, sans-serif",
             fontSize: "24px",
-            color: "white",
+            color: textColor,
             lineHeight: "1",
           }}
         >
