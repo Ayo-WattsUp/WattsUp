@@ -28,8 +28,7 @@ public class SecurityConfig {
 			"/",
 			"/error",
 			"/favicon.ico",
-			"/actuator/health",
-			"/actuator/info",
+			"/actuator/**",
 			"/login/**",
 			"/oauth2/**", // OAuth2 시작/콜백
 			"/smart/login", // 새 로그인 시작 URL
