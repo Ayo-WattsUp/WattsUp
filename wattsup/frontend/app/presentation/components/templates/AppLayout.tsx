@@ -40,27 +40,61 @@ export default function AppLayout() {
     return "home";
   };
 
+  // 홈 페이지 여부 확인
+  const isHome = location.pathname === "/";
+
   return (
     <div
       style={{
-        padding: "16px",
-        paddingTop: "80px", // Header 높이만큼 상단 여백 추가
-        paddingBottom: "100px", // Footer 높이만큼 하단 여백 추가
-        maxWidth: "100vw",
-        minHeight: "100vh",
+        width: "360px",
+        height: "740px",
+        margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        position: "relative",
+        overflowY: "hidden",
+        overflowX: "visible",
       }}
     >
-      <Header
-        notificationCount={5}
-        onNotificationClick={handleNotificationClick}
-      />
+      {/* 전체 컨테이너 - 패딩 20px */}
+      <div
+        style={{
+          width: isHome ? "360px" : "320px",
+          height: "700px",
+          position: "absolute",
+          top: "20px",
+          left: isHome ? "0px" : "20px",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "visible",
+        }}
+      >
+        <Header
+          isHome={isHome}
+          notificationCount={5}
+          onNotificationClick={handleNotificationClick}
+        />
 
-      <Outlet />
+        {/* 컨텐츠 영역 - W: 320px, H: 580px */}
+        <div
+          style={{
+            width: "100%",
+            height: "580px",
+            backgroundColor: "#f8f9fa",
+            overflowY: "auto",
+            overflowX: "visible",
+          }}
+        >
+          <Outlet />
+        </div>
 
-      <Footer activeTab={getActiveTab()} onTabChange={handleTabChange} />
+        <Footer
+          isHome={isHome}
+          activeTab={getActiveTab()}
+          onTabChange={handleTabChange}
+        />
+      </div>
     </div>
   );
 }
