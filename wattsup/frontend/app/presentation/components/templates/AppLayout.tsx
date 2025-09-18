@@ -18,13 +18,13 @@ export default function AppLayout() {
         navigate("/");
         break;
       case "device":
-        navigate("/device");
+        navigate("/appliances");
         break;
       case "pattern":
-        navigate("/pattern");
+        navigate("/consumption-pattern");
         break;
       case "profile":
-        navigate("/profile");
+        navigate("/user-info");
         break;
       default:
         navigate("/");
@@ -34,24 +34,14 @@ export default function AppLayout() {
   // 현재 경로에 따라 활성 탭 결정
   const getActiveTab = () => {
     if (location.pathname === "/") return "home";
-    if (location.pathname === "/device") return "device";
-    if (location.pathname === "/pattern") return "pattern";
-    if (location.pathname === "/profile") return "profile";
+    if (location.pathname === "/appliances") return "device";
+    if (location.pathname === "/consumption-pattern") return "pattern";
+    if (location.pathname === "/user-info") return "profile";
     return "home";
   };
 
   return (
     <div
-      style={{
-        padding: "16px",
-        paddingTop: "80px", // Header 높이만큼 상단 여백 추가
-        paddingBottom: "100px", // Footer 높이만큼 하단 여백 추가
-        maxWidth: "100vw",
-        minHeight: "100vh",
-        backgroundColor: "#f8f9fa",
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-      }}
     >
       <Header
         notificationCount={5}
