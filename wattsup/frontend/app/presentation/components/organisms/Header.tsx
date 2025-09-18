@@ -49,24 +49,22 @@ export default function Header({
       >
         {/* 좌측 영역 */}
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
-          {/* 사용자 아이콘 - 40x40 영역에 10px 패딩 */}
+          {/* 사용자 아이콘 - 22x22 영역 */}
           <div style={{
-            width: "40px",
-            height: "40px",
+            width: "22px",
+            height: "22px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "10px",
-            boxSizing: "border-box"
           }}>
-            <CircleUserRound size={20} strokeWidth={1.5} color="#6c757d" />
+            <CircleUserRound size={22} strokeWidth={1.5} color="#6c757d" />
           </div>
 
           {/* 10px 간격 */}
           <div style={{ width: "10px" }} />
 
           {/* 우리집 텍스트 */}
-          <span style={{ fontFamily: "Paperlogy-5Medium, sans-serif", fontSize: "16px", color: "#374151" }}>
+          <span style={{ fontFamily: "Paperlogy-5Medium, sans-serif", fontSize: "20px", color: "#374151" }}>
             우리집
           </span>
 
@@ -94,7 +92,7 @@ export default function Header({
             position: "relative",
           }}
         >
-          <Bell size={20} strokeWidth={1.5} color="#6c757d" />
+          <Bell size={22} strokeWidth={1.5} color="#6c757d" />
           {notificationCount > 0 && (
             <span
               style={{
