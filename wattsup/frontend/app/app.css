@@ -1,3 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Paperlogy Font Family */
+@font-face {
+  font-family: 'Paperlogy-3Light';
+  src: url('/font/Paperlogy-3Light.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Paperlogy-4Regular';
+  src: url('/font/Paperlogy-4Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Paperlogy-5Medium';
+  src: url('/font/Paperlogy-5Medium.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Paperlogy-6SemiBold';
+  src: url('/font/Paperlogy-6SemiBold.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Paperlogy-7Bold';
+  src: url('/font/Paperlogy-7Bold.ttf') format('truetype');
+  font-display: swap;
+}
+
 #root {
   margin: 0;
   padding: 0;
