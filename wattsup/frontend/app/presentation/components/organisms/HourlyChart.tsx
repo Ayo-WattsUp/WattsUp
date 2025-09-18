@@ -44,7 +44,8 @@ export default function HourlyPowerChart({
           fontWeight: "600",
           color: "#333",
           margin: "0 0 20px 0",
-          fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontFamily:
+            "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         }}
       >
         시간대별 전력 사용량
@@ -86,7 +87,7 @@ export default function HourlyPowerChart({
               }}
               title={`${item.hour}시: ${item.usage} ${unit}`}
             />
-            
+
             {/* 시간 라벨 */}
             <span
               style={{
