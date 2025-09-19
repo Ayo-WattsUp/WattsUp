@@ -1,27 +1,41 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, TrendingUp, AlertTriangle, Trash2 } from 'lucide-react';
-import { mockNotifications, NotificationItem } from '../../../shared/data/mockData';
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  Bell,
+  TrendingUp,
+  AlertTriangle,
+  Trash2,
+} from "lucide-react";
+import {
+  mockNotifications,
+  type NotificationItem,
+} from "../../../shared/data/mockData";
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState<NotificationItem[]>(mockNotifications);
+  const [notifications, setNotifications] =
+    useState<NotificationItem[]>(mockNotifications);
   const [swipedItemId, setSwipedItemId] = useState<number | null>(null);
-  const [swipeTranslate, setSwipeTranslate] = useState<{[key: number]: number}>({});
+  const [swipeTranslate, setSwipeTranslate] = useState<{
+    [key: number]: number;
+  }>({});
 
   const handleBack = () => {
     navigate(-1);
   };
 
   const handleMarkAsRead = (id: number) => {
-    setNotifications(prev => prev.filter(notification => notification.id !== id));
+    setNotifications((prev) =>
+      prev.filter((notification) => notification.id !== id)
+    );
   };
 
   const handleMarkAllAsRead = () => {
     setNotifications([]);
   };
 
-  const handleTouchStart = (e: React.TouchEvent, notificationId: number) => {
+  const handleTouchStart = (e: React.TouchEvent, _notificationId: number) => {
     const touch = e.touches[0];
     (e.currentTarget as HTMLElement).dataset.startX = touch.clientX.toString();
     (e.currentTarget as HTMLElement).dataset.startY = touch.clientY.toString();
@@ -30,8 +44,12 @@ export default function Notifications() {
 
   const handleTouchMove = (e: React.TouchEvent, notificationId: number) => {
     const touch = e.touches[0];
-    const startX = parseFloat((e.currentTarget as HTMLElement).dataset.startX || '0');
-    const startY = parseFloat((e.currentTarget as HTMLElement).dataset.startY || '0');
+    const startX = parseFloat(
+      (e.currentTarget as HTMLElement).dataset.startX || "0"
+    );
+    const startY = parseFloat(
+      (e.currentTarget as HTMLElement).dataset.startY || "0"
+    );
     const deltaX = touch.clientX - startX;
     const deltaY = touch.clientY - startY;
 
@@ -39,12 +57,14 @@ export default function Notifications() {
     if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
       e.preventDefault(); // 세로 스크롤 방지
       const translateX = Math.max(-120, Math.min(0, deltaX));
-      setSwipeTranslate(prev => ({ ...prev, [notificationId]: translateX }));
+      setSwipeTranslate((prev) => ({ ...prev, [notificationId]: translateX }));
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent, notificationId: number) => {
-    const startX = parseFloat((e.currentTarget as HTMLElement).dataset.startX || '0');
+    const startX = parseFloat(
+      (e.currentTarget as HTMLElement).dataset.startX || "0"
+    );
     const endX = e.changedTouches[0].clientX;
     const deltaX = endX - startX;
 
@@ -53,27 +73,17 @@ export default function Notifications() {
       handleMarkAsRead(notificationId);
     } else {
       // 스와이프를 놓으면 원래 위치로 복귀
-      setSwipeTranslate(prev => ({ ...prev, [notificationId]: 0 }));
+      setSwipeTranslate((prev) => ({ ...prev, [notificationId]: 0 }));
     }
-  };
-
-  const handleDeleteClick = (notificationId: number) => {
-    handleMarkAsRead(notificationId);
-    setSwipedItemId(null);
-    setSwipeTranslate(prev => {
-      const newState = { ...prev };
-      delete newState[notificationId];
-      return newState;
-    });
   };
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'warning':
+      case "warning":
         return <AlertTriangle size={20} color="#f59e0b" />;
-      case 'success':
+      case "success":
         return <TrendingUp size={20} color="#10b981" />;
-      case 'error':
+      case "error":
         return <AlertTriangle size={20} color="#ef4444" />;
       default:
         return <Bell size={20} color="#3b82f6" />;
@@ -82,14 +92,14 @@ export default function Notifications() {
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case 'warning':
-        return '#fef3c7';
-      case 'success':
-        return '#d1fae5';
-      case 'error':
-        return '#fee2e2';
+      case "warning":
+        return "#fef3c7";
+      case "success":
+        return "#d1fae5";
+      case "error":
+        return "#fee2e2";
       default:
-        return '#dbeafe';
+        return "#dbeafe";
     }
   };
 
@@ -100,7 +110,7 @@ export default function Notifications() {
 
     let maxHeight = baseHeight;
 
-    notifications.forEach(notification => {
+    notifications.forEach((notification) => {
       // 메시지 길이에 따른 줄 수 계산 (대략적으로 카드 너비 280px 기준)
       const messageLines = Math.ceil(notification.message.length / 35);
       const cardHeight = baseHeight + (messageLines - 1) * lineHeight;
@@ -117,178 +127,184 @@ export default function Notifications() {
         height: "800px",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        fontFamily:
+          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         position: "relative",
         overflow: "hidden",
         display: "flex",
-        flexDirection: "column"
+        flexDirection: "column",
       }}
     >
-        {/* 헤더 */}
-        <div
+      {/* 헤더 */}
+      <div
+        style={{
+          height: "60px",
+          padding: "0 20px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          backgroundColor: "white",
+        }}
+      >
+        <button
+          onClick={handleBack}
           style={{
-            height: "60px",
-            padding: "0 20px",
+            width: "32px",
+            height: "32px",
+            backgroundColor: "transparent",
+            border: "none",
+            borderRadius: "8px",
+            cursor: "pointer",
             display: "flex",
             alignItems: "center",
-            justifyContent: "space-between",
-            backgroundColor: "white"
+            justifyContent: "center",
+          }}
+        >
+          <ArrowLeft size={20} color="#6b7280" />
+        </button>
+
+        <h1
+          style={{
+            fontSize: "18px",
+            fontFamily: "Paperlogy-6SemiBold, sans-serif",
+            color: "#1f2937",
+            margin: 0,
+          }}
+        >
+          알림
+        </h1>
+
+        <div style={{ width: "32px" }} />
+      </div>
+
+      {/* 모든 읽음으로 표시 */}
+      {notifications.length > 0 && (
+        <div
+          style={{
+            padding: "16px 20px",
+            backgroundColor: "#f8f9fa",
           }}
         >
           <button
-            onClick={handleBack}
+            onClick={handleMarkAllAsRead}
             style={{
-              width: "32px",
-              height: "32px",
-              backgroundColor: "transparent",
+              width: "100%",
+              height: "40px",
+              backgroundColor: "white",
               border: "none",
-              borderRadius: "8px",
+              color: "#3b82f6",
+              fontSize: "14px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
               cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
+              borderRadius: "20px",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "#f1f5f9";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "white";
             }}
           >
-            <ArrowLeft size={20} color="#6b7280" />
+            모든 알림 읽음으로 표시
           </button>
-
-          <h1
-            style={{
-              fontSize: "18px",
-              fontFamily: "Paperlogy-6SemiBold, sans-serif",
-              color: "#1f2937",
-              margin: 0
-            }}
-          >
-            알림
-          </h1>
-
-          <div style={{ width: "32px" }} />
         </div>
+      )}
 
-        {/* 모든 읽음으로 표시 */}
-        {notifications.length > 0 && (
+      {/* 알림 목록 */}
+      <div
+        style={{
+          flex: 1,
+          overflowY: "auto",
+          padding: "0 20px",
+          backgroundColor: "#f8f9fa",
+        }}
+      >
+        {notifications.length === 0 ? (
           <div
             style={{
-              padding: "16px 20px",
-              backgroundColor: "#f8f9fa"
+              padding: "60px 20px",
+              textAlign: "center",
+              color: "#6b7280",
             }}
           >
-            <button
-              onClick={handleMarkAllAsRead}
+            <Bell size={48} color="#d1d5db" style={{ marginBottom: "16px" }} />
+            <p
               style={{
-                width: "100%",
-                height: "40px",
-                backgroundColor: "white",
-                border: "none",
-                color: "#3b82f6",
-                fontSize: "14px",
-                fontFamily: "Paperlogy-5Medium, sans-serif",
-                cursor: "pointer",
-                borderRadius: "20px"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "#f1f5f9";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "white";
+                fontSize: "16px",
+                fontFamily: "Paperlogy-4Regular, sans-serif",
+                margin: 0,
               }}
             >
-              모든 알림 읽음으로 표시
-            </button>
+              새로운 알림이 없습니다
+            </p>
           </div>
-        )}
-
-        {/* 알림 목록 */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "0 20px",
-            backgroundColor: "#f8f9fa"
-          }}
-        >
-          {notifications.length === 0 ? (
+        ) : (
+          notifications.map((notification, index) => (
             <div
+              key={notification.id}
               style={{
-                padding: "60px 20px",
-                textAlign: "center",
-                color: "#6b7280"
+                position: "relative",
+                overflow: "hidden",
               }}
             >
-              <Bell size={48} color="#d1d5db" style={{ marginBottom: "16px" }} />
-              <p
-                style={{
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-4Regular, sans-serif",
-                  margin: 0
-                }}
-              >
-                새로운 알림이 없습니다
-              </p>
-            </div>
-          ) : (
-            notifications.map((notification, index) => (
+              {/* 삭제 버튼 배경 */}
               <div
-                key={notification.id}
                 style={{
-                  position: "relative",
-                  overflow: "hidden"
+                  position: "absolute",
+                  right: 0,
+                  top: "4px",
+                  bottom: "4px",
+                  width: "120px",
+                  backgroundColor: "#ef4444",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                {/* 삭제 버튼 배경 */}
-                <div
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: "4px",
-                    bottom: "4px",
-                    width: "120px",
-                    backgroundColor: "#ef4444",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center"
-                  }}
-                >
-                  <Trash2 size={20} color="white" />
-                </div>
+                <Trash2 size={20} color="white" />
+              </div>
 
-                {/* 알림 내용 */}
-                <div
-                  onClick={() => handleMarkAsRead(notification.id)}
-                  onTouchStart={(e) => handleTouchStart(e, notification.id)}
-                  onTouchMove={(e) => handleTouchMove(e, notification.id)}
-                  onTouchEnd={(e) => handleTouchEnd(e, notification.id)}
-                  style={{
-                    padding: "16px 20px",
-                    cursor: "pointer",
-                    transition: "background-color 0.2s ease, transform 0.2s ease",
-                    touchAction: "pan-y",
-                    backgroundColor: "#f8f9fa",
-                    transform: `translateX(${swipeTranslate[notification.id] || 0}px)`,
-                    position: "relative",
-                    zIndex: 1,
-                    borderBottom: index < notifications.length - 1 ? "1px solid #e5e7eb" : "none",
-                    minHeight: `${getUniformCardHeight()}px`,
-                    display: "flex",
-                    alignItems: "center"
-                  }}
-                  onMouseEnter={(e) => {
-                    if (swipedItemId !== notification.id) {
-                      e.currentTarget.style.backgroundColor = "#f1f5f9";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (swipedItemId !== notification.id) {
-                      e.currentTarget.style.backgroundColor = "#f8f9fa";
-                    }
-                  }}
-                >
+              {/* 알림 내용 */}
+              <div
+                onClick={() => handleMarkAsRead(notification.id)}
+                onTouchStart={(e) => handleTouchStart(e, notification.id)}
+                onTouchMove={(e) => handleTouchMove(e, notification.id)}
+                onTouchEnd={(e) => handleTouchEnd(e, notification.id)}
+                style={{
+                  padding: "16px 20px",
+                  cursor: "pointer",
+                  transition: "background-color 0.2s ease, transform 0.2s ease",
+                  touchAction: "pan-y",
+                  backgroundColor: "#f8f9fa",
+                  transform: `translateX(${
+                    swipeTranslate[notification.id] || 0
+                  }px)`,
+                  position: "relative",
+                  zIndex: 1,
+                  borderBottom:
+                    index < notifications.length - 1
+                      ? "1px solid #e5e7eb"
+                      : "none",
+                  minHeight: `${getUniformCardHeight()}px`,
+                  display: "flex",
+                  alignItems: "center",
+                }}
+                onMouseEnter={(e) => {
+                  if (swipedItemId !== notification.id) {
+                    e.currentTarget.style.backgroundColor = "#f1f5f9";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (swipedItemId !== notification.id) {
+                    e.currentTarget.style.backgroundColor = "#f8f9fa";
+                  }
+                }}
+              >
                 <div
                   style={{
                     display: "flex",
                     alignItems: "flex-start",
-                    gap: "12px"
+                    gap: "12px",
                   }}
                 >
                   {/* 아이콘 */}
@@ -301,7 +317,7 @@ export default function Notifications() {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      flexShrink: 0
+                      flexShrink: 0,
                     }}
                   >
                     {getIcon(notification.type)}
@@ -314,7 +330,7 @@ export default function Notifications() {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        marginBottom: "4px"
+                        marginBottom: "4px",
                       }}
                     >
                       <h3
@@ -322,7 +338,7 @@ export default function Notifications() {
                           fontSize: "14px",
                           fontFamily: "Paperlogy-5Medium, sans-serif",
                           color: "#1f2937",
-                          margin: 0
+                          margin: 0,
                         }}
                       >
                         {notification.title}
@@ -338,7 +354,7 @@ export default function Notifications() {
                         wordWrap: "break-word",
                         wordBreak: "keep-all",
                         overflowWrap: "break-word",
-                        whiteSpace: "normal"
+                        whiteSpace: "normal",
                       }}
                     >
                       {notification.message}
@@ -347,19 +363,18 @@ export default function Notifications() {
                       style={{
                         fontSize: "12px",
                         fontFamily: "Paperlogy-4Regular, sans-serif",
-                        color: "#9ca3af"
+                        color: "#9ca3af",
                       }}
                     >
                       {notification.time}
                     </span>
                   </div>
                 </div>
-                </div>
-
               </div>
-            ))
-          )}
-        </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }

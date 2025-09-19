@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import wattsLogo from "../../../shared/assets/icons/watts.svg";
 
 export default function Login() {
