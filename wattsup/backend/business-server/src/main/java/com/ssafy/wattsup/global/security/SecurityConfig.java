@@ -34,7 +34,6 @@ public class SecurityConfig {
 			"/favicon.ico",
 			"/actuator/**",
 			"/login/**",
-			"/api/v1/dev/**",
 			"/v1/dev/**"
 	};
 
