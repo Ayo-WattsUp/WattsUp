@@ -3,7 +3,7 @@ import { PiggyBank, TrendingUpDown, HousePlug, Pin } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
 import DeviceCard from "../../components/molecules/DeviceCard";
-import { homeDeviceData, homeCardData, dailyUsageData } from "../../../shared/data/mockData";
+import { homeDeviceData, homeCardData, dailyUsageData, applianceUsageData } from "../../../shared/data/mockData";
 import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DonutChart from "../../components/atoms/DonutChart";
 import DeviceLegend from "../../components/atoms/DeviceLegend";
@@ -11,6 +11,20 @@ import DeviceLegend from "../../components/atoms/DeviceLegend";
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
+
+  // 사용량 기준으로 상위 2개 기기 선택
+  const getTopUsageDevices = () => {
+    // 사용량 기준으로 정렬 (내림차순)
+    const sortedDevices = [...applianceUsageData].sort((a, b) => b.사용량 - a.사용량);
+
+    // 상위 2개 기기 이름 추출
+    const topDeviceNames = sortedDevices.slice(0, 2).map(device => device.name);
+
+    // homeDeviceData에서 해당 기기들 찾아서 반환
+    return homeDeviceData.filter(device => topDeviceNames.includes(device.name));
+  };
+
+  const pinnedDevices = getTopUsageDevices();
 
   // 기기별 사용량 데이터
   const deviceUsageData = [
@@ -323,7 +337,7 @@ export default function Home() {
             justifyItems: "center",
           }}
         >
-          {homeDeviceData.map((device) => (
+          {pinnedDevices.map((device) => (
             <DeviceCard
               key={device.id}
               name={device.name}
