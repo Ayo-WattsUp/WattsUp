@@ -6,7 +6,7 @@ const cors = require("cors");
 const cookieSession = require("cookie-session");
 const logger = require("morgan");
 
-const { sequelize } = require('./config/database');
+const { connectDatabases } = require('./config/database');
 const smartThingsRouter = require('./routes/smartthings');
 
 const port = process.env.PORT || 8080;
@@ -35,7 +35,7 @@ server.use(function (req, res, next) {
 server.use('/smart', smartThingsRouter);
 
 // 데이터베이스 연결 및 서버 시작
-sequelize.sync()
+connectDatabases()
     .then(() => {
         console.log('Database connected successfully.');
         server.listen(port, () => {
