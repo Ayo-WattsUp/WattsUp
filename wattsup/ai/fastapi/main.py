@@ -35,6 +35,8 @@ async def lifespan(app: FastAPI):
     """애플리케이션 생명주기 관리"""
     # 시작 시 실행
     logger.info("WattsUp AI Server 시작")
+    # mongo db 연결
+    await init_mongo()
     
     # 모델 로드
     if not power_model.load_model():
@@ -61,6 +63,7 @@ async def lifespan(app: FastAPI):
     await user_metadata_scheduler.stop()
     data_collector.stop_simulation()
     realtime_processor.stop()
+    await close_mongo()
 
 # FastAPI 앱 생성
 app = FastAPI(

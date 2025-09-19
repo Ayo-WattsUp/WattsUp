@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     # 로깅
     log_level: str = Field(None, env="LOG_LEVEL")
 
+    #  mongo db, ST 서버
+    mongo_uri: Optional[str] = Field(None, env="MONGO_URI")
+    mongo_db_name: Optional[str] = Field(None, env="MONGO_DB_NAME")
+    st_daily_endpoint: Optional[str] = Field(None, env="ST_DAILY_ENDPOINT")
+    ingestion_run_hour: Optional[int] = Field(None, env="INGESTION_RUN_HOUR")
+    ingestion_run_minute: Optional[int] = Field(None, env="INGESTION_RUN_MINUTE")
+    ingetion_tz: Optional[str] = Field(None, env="INGETION_TZ")
 
 # 전역 설정 인스턴스
 settings = Settings()

@@ -145,3 +145,30 @@ class AllUsersMetadataResponse(BaseModel):
 class AllUsersMetadataRequest(BaseModel):
     """모든 사용자 메타데이터 요청 모델 (외부 API에서 받는 형태)"""
     users: List[UserMetadata]
+
+class DailySmartThingsPayload(BaseModel):
+    device_id: str
+    date: date
+    hourly_wh: List[float] = Field(..., min_length=24, max_length=24)
+
+class DailyMetadata(BaseModel):
+    houseId: str
+    houseType: int
+    temperature: float
+    windchill: float
+    humidity: float
+    appliances: Optional[List[Dict[str, Any]]] = None  # 유연성 유지
+
+class SlidingWindowItem(BaseModel):
+    date: date
+    hourly_wh: List[float] = Field(..., min_length=24, max_length=24)
+    metadata: Optional[DailyMetadata] = None
+
+class ForecastResult(BaseModel):
+    device_id: str
+    date: date                       # 예측 기준일(다음날 예측이면 기준일 = 윈도우 마지막날)
+    horizon_days: int = 1            # 기본 1일 예측
+    yhat_hourly: List[float]         # 길이 24
+    yhat_total_wh: float
+    model_version: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
