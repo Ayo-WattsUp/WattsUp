@@ -134,7 +134,7 @@ export default function Login() {
         onClick={() => alert("가족계정 연결 기능은 아직 준비중입니다.")}
         style={{
           position: "absolute",
-          bottom: "40px",
+          bottom: "max(40px, env(safe-area-inset-bottom))",
           left: "50%",
           transform: "translateX(-50%)",
           background: "transparent",
@@ -146,6 +146,7 @@ export default function Login() {
           zIndex: 3,
           textDecoration: "underline",
           whiteSpace: "nowrap",
+          paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
         이미 계정이 있나요? 가족계정 연결하기
