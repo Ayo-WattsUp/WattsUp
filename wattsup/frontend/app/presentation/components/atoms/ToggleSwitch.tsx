@@ -1,5 +1,3 @@
-import React from "react";
-
 interface ToggleSwitchProps {
   leftLabel: string;
   rightLabel: string;

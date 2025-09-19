@@ -1,5 +1,3 @@
-import React from "react";
-
 interface TitleTextProps {
   text: string;
   className?: string;

@@ -1,8 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  analyticsApi,
-  UserTitleResponse,
-} from "../../infrastructure/api/analyticsApi";
+import type { UserTitleResponse } from "../../infrastructure/api/analyticsApi";
 import { getUserTitle } from "../../../../shared/utils/userTitleUtils";
 import {
   applianceUsageData,
