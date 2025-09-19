@@ -21,7 +21,7 @@ public class SwaggerConfig {
             @Value("${swagger.server.url:}") String serverUrl) {
         final String schemeName = "bearerAuth";
 
-        Server server = new Server().url("/api");
+//        Server server = new Server().url("/api");
 
         OpenAPI api = new OpenAPI()
                 .info(new Info().title("WattsUp API").version("v1"))
@@ -29,8 +29,8 @@ public class SwaggerConfig {
                         schemeName,
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")
                                 .bearerFormat("JWT")))
-                .addSecurityItem(new SecurityRequirement().addList(schemeName))
-                .servers(List.of(server));
+                .addSecurityItem(new SecurityRequirement().addList(schemeName));
+//                .servers(List.of(server));
 
         // ✅ Swagger가 http로 가지 않게 서버 URL을 명시적으로 고정
         if (serverUrl != null && !serverUrl.isBlank()) {
