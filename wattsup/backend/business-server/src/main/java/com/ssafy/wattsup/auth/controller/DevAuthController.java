@@ -2,7 +2,6 @@ package com.ssafy.wattsup.auth.controller;
 
 import java.util.Map;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +27,7 @@ import lombok.RequiredArgsConstructor;
  * - setCookie=false : {"token": "<JWT>", "userId": ...}
  */
 @RestController
-@RequestMapping("/dev/auth")
+@RequestMapping("/api/v1/dev/auth")
 @RequiredArgsConstructor
 @Tag(name = "Dev Users", description = "개발 사용자 API")
 // @Profile({ "local", "dev" }) // 로컬/개발 프로파일에서만 활성화
