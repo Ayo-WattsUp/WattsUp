@@ -7,8 +7,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
 
   const handleNotificationClick = () => {
-    console.log("Notification clicked");
-    // 알림 페이지로 이동하거나 알림 목록을 표시하는 로직
+    navigate("/notifications");
   };
 
   const handleTabChange = (tab: string) => {
