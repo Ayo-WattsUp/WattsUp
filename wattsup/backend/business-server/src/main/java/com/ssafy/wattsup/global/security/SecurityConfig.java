@@ -34,7 +34,7 @@ public class SecurityConfig {
 			"/favicon.ico",
 			"/actuator/**",
 			"/login/**",
-			"/v1/dev/**"
+			"/**/dev/**"
 	};
 
 	private final TokenIssuer tokenIssuer;
