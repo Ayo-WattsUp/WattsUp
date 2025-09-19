@@ -62,7 +62,7 @@ export default function NotificationModal({
     >
       <div
         style={{
-          width: '360px',
+          width: '400px',
           maxHeight: '500px',
           backgroundColor: 'white',
           borderTopLeftRadius: '20px',

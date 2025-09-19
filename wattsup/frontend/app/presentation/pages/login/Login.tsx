@@ -7,8 +7,8 @@ export default function Login() {
   return (
     <div
       style={{
-        width: "360px",
-        height: "740px",
+        width: "400px",
+        height: "800px",
         position: "relative",
         overflow: "hidden",
         margin: "0 auto",
@@ -41,8 +41,8 @@ export default function Login() {
           src={wattsLogo}
           alt="와츠업 로고"
           style={{
-            width: "360px !important",
-            maxWidth: "360px",
+            width: "400px !important",
+            maxWidth: "400px",
             height: "auto",
             opacity: 1,
             filter: "drop-shadow(0 4px 15px rgba(0,0,0,0.2))",
@@ -53,7 +53,7 @@ export default function Login() {
       {/* 메인 타이틀 */}
       <div
         style={{
-          width: "310px",
+          width: "350px",
           left: "25px",
           top: "430px",
           position: "absolute",
@@ -73,7 +73,7 @@ export default function Login() {
       {/* 설명 텍스트 */}
       <div
         style={{
-          width: "310px",
+          width: "350px",
           left: "25px",
           top: "550px",
           position: "absolute",
@@ -92,10 +92,10 @@ export default function Login() {
       {/* 새로 연결하기 버튼 배경 */}
       <div
         style={{
-          width: "250px",
+          width: "280px",
           height: "55px",
-          left: "55px",
-          top: "620px",
+          left: "60px",
+          top: "660px",
           position: "absolute",
           background: "white",
           borderRadius: "15px",
@@ -109,10 +109,10 @@ export default function Login() {
           alert("API 연결 준비중입니다. 곧 외부 로그인 페이지로 연결됩니다.")
         }
         style={{
-          width: "250px",
+          width: "280px",
           height: "55px",
-          left: "55px",
-          top: "620px",
+          left: "60px",
+          top: "660px",
           position: "absolute",
           background: "transparent",
           border: "none",

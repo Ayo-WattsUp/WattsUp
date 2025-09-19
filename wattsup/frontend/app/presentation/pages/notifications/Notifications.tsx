@@ -113,8 +113,8 @@ export default function Notifications() {
   return (
     <div
       style={{
-        width: "360px",
-        height: "740px",
+        width: "400px",
+        height: "800px",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
