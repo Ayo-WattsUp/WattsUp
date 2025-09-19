@@ -388,3 +388,48 @@ export const dailyUsageData = {
     return this.previousMonth.reduce((sum, value) => sum + value, 0);
   }
 };
+
+// 알림 데이터
+export interface NotificationItem {
+  id: number;
+  type: 'info' | 'warning' | 'success' | 'error';
+  title: string;
+  message: string;
+  time: string;
+  isRead: boolean;
+}
+
+export const mockNotifications: NotificationItem[] = [
+  {
+    id: 1,
+    type: 'warning',
+    title: '전력 사용량 초과',
+    message: '안방 TV의 전력 사용량이 평소보다 30% 높습니다.',
+    time: '5분 전',
+    isRead: false
+  },
+  {
+    id: 2,
+    type: 'success',
+    title: '절약 목표 달성',
+    message: '이번 달 전력 절약 목표를 달성했습니다!',
+    time: '1시간 전',
+    isRead: false
+  },
+  {
+    id: 3,
+    type: 'info',
+    title: '새로운 기기 연결',
+    message: '거실 에어컨이 성공적으로 연결되었습니다.',
+    time: '3시간 전',
+    isRead: true
+  },
+  {
+    id: 4,
+    type: 'error',
+    title: '기기 연결 끊어짐',
+    message: '주방 냉장고와의 연결이 불안정합니다.',
+    time: '6시간 전',
+    isRead: true
+  }
+];

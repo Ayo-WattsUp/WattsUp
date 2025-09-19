@@ -6,12 +6,14 @@ import Appliances from "./presentation/pages/appliances/Appliances";
 import ConsumptionPattern from "./presentation/pages/pattern/Pattern";
 import UserInfo from "./presentation/pages/user-info/UserInfo";
 import Login from "./presentation/pages/login/Login";
+import Notifications from "./presentation/pages/notifications/Notifications";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/notifications" element={<Notifications />} />
         <Route path="/" element={<AppLayout />}>
           <Route index element={<Home />} />
           <Route path="appliances" element={<Appliances />} />
