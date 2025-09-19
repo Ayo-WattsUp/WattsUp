@@ -19,7 +19,7 @@ public class CookieHelper {
     private boolean secure;
 
     @Setter
-    @Value("${security.jwt.cookie-samesite:Lax}")
+    @Value("${security.jwt.cookie-samesite:None}")
     private String sameSite;
 
     @Setter
