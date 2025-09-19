@@ -2,12 +2,19 @@ from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, SecretStr
 
+BASE_FASTAPI_DIR = Path(__file__).resolve().parents[2]  # .../ai/fastapi
+BASE_AI_DIR      = Path(__file__).resolve().parents[3]  # .../ai
+BASE_REPO_DIR    = Path(__file__).resolve().parents[4]  # .../wattsup
+
 class Settings(BaseSettings):
     # pydantic-settings v2 스타일 설정
+
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=False,
     )
+
 
     # 서버
     app_name: str = Field(None, env="APP_NAME")
@@ -19,6 +26,11 @@ class Settings(BaseSettings):
     # 로컬 개발 편의를 위해 기본값 두되, 프로덕션은 환경변수로 덮어쓰는 게 안전
     database_url: str = Field(None, env="DATABASE_URL")
     redis_url: str = Field(None, env="REDIS_URL")
+
+    # ── 경로(환경변수 없으면 기본 경로 사용) ────────────────────────────
+    # 문자열로 유지하고 싶으면 str(...) 로 캐스팅
+    model_dir: str = Field(default_factory=lambda: str(DEFAULT_MODEL_DIR))
+    artifacts_dir: str = Field(default_factory=lambda: str(DEFAULT_ARTIFACTS_DIR))
 
     # 모델
     model_path: str = Field(None, env="MODEL_PATH")
