@@ -10,21 +10,24 @@ from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_mcp import add_mcp_server
+from fastapi_mcp import FastApiMCP
 from pydantic import BaseModel
 
 from config import settings
 from models import (
-    RecommendationRequest, RecommendationResponse, ProductRecommendation,
-    RealTimeData, ModelInferenceResult, RecommendationRunRequest
+    RecommendationRunRequest, RecommendationResponse, ProductRecommendation,
+    RealTimeData, ModelInferenceResult,
+    UserMetadataRequest, UserMetadataResponse, UserMetadata
 )
 from mcp_tools import mcp_tools
 from ml_model import power_model, recommendation_model
 from realtime_processor import realtime_processor, data_collector
 from database import get_db, db_manager
+from user_metadata_router import router as user_metadata_router
+from user_metadata_scheduler import user_metadata_scheduler
 
 # 로깅 설정
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
 
 @asynccontextmanager
@@ -44,6 +47,9 @@ async def lifespan(app: FastAPI):
     # 실시간 처리 시작
     realtime_processor.start()
     
+    # 사용자 메타데이터 스케줄러 시작
+    await user_metadata_scheduler.start()
+    
     # 시뮬레이션 데이터 수집 시작 (개발용)
     test_users = ["user_001", "user_002", "user_003"]
     data_collector.start_simulation(test_users)
@@ -52,6 +58,7 @@ async def lifespan(app: FastAPI):
     
     # 종료 시 실행
     logger.info("WattsUp AI Server 종료")
+    await user_metadata_scheduler.stop()
     data_collector.stop_simulation()
     realtime_processor.stop()
 
@@ -72,8 +79,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# MCP 서버 등록
-add_mcp_server(app, mcp_tools.server)
+# MCP 서버 등록 (임시 비활성화)
+# mcp_server = FastApiMCP(app)
+# mcp_server.add_tools(mcp_tools.server)
+
+# 사용자 메타데이터 라우터 등록
+app.include_router(user_metadata_router)
 
 # API 엔드포인트들
 
@@ -116,102 +127,102 @@ async def get_user_stats(user_id: str):
         raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
     return stats
 
-@app.post("/recommend", response_model=RecommendationResponse)
-async def trigger_recommendation(
-    request: RecommendationRequest,
-    background_tasks: BackgroundTasks
-):
-    """제품 추천 트리거"""
-    start_time = time.time()
-    
-    try:
-        logger.info(f"제품 추천 요청: 사용자 {request.user_id}")
-        
-        # MCP tools를 사용한 추천 프로세스 실행
-        recommendations = await _execute_recommendation_pipeline(request)
-        
-        processing_time = time.time() - start_time
-        
-        # 백그라운드에서 결과 저장
-        background_tasks.add_task(
-            _save_recommendation_background,
-            request.user_id,
-            recommendations,
-            processing_time
-        )
-        
-        return RecommendationResponse(
-            user_id=request.user_id,
-            recommendations=recommendations,
-            generated_at=datetime.now(),
-            processing_time=processing_time
-        )
-        
-    except Exception as e:
-        logger.error(f"추천 처리 오류: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+# @app.post("/recommend", response_model=RecommendationResponse)
+# async def trigger_recommendation(
+#     request: RecommendationRequest,
+#     background_tasks: BackgroundTasks
+# ):
+#     """제품 추천 트리거"""
+#     start_time = time.time()
+#     
+#     try:
+#         logger.info(f"제품 추천 요청: 사용자 {request.user_id}")
+#         
+#         # MCP tools를 사용한 추천 프로세스 실행
+#         recommendations = await _execute_recommendation_pipeline(request)
+#         
+#         processing_time = time.time() - start_time
+#         
+#         # 백그라운드에서 결과 저장
+#         background_tasks.add_task(
+#             _save_recommendation_background,
+#             request.user_id,
+#             recommendations,
+#             processing_time
+#         )
+#         
+#         return RecommendationResponse(
+#             user_id=request.user_id,
+#             recommendations=recommendations,
+#             generated_at=datetime.now(),
+#             processing_time=processing_time
+#         )
+#         
+#     except Exception as e:
+#         logger.error(f"추천 처리 오류: {str(e)}")
+#         raise HTTPException(status_code=500, detail=str(e))
 
-async def _execute_recommendation_pipeline(request: RecommendationRequest) -> List[ProductRecommendation]:
-    """추천 파이프라인 실행"""
-    user_id = request.user_id
-    
-    # 1. 사용자 정보 조회
-    user_info = db_manager.get_user_info(user_id)
-    if not user_info:
-        raise HTTPException(status_code=404, detail="사용자 정보를 찾을 수 없습니다")
-    
-    # 2. 사용자 선호도 조회
-    preferences = db_manager.get_user_preferences(user_id)
-    
-    # 3. 피쳐 중요도 조회
-    feature_importance = db_manager.get_feature_importance(user_id)
-    
-    # 4. 제품 필터링
-    all_products = db_manager.get_product_info()
-    filtered_products = recommendation_model.filter_products(
-        user_id, user_info, preferences, all_products, 5
-    )
-    
-    # 5. 모델 추론
-    recommendations = []
-    for product in filtered_products:
-        # 예측을 위한 피쳐 생성
-        features = {
-            'active_power': product.get('power_consumption', 0),
-            'voltage': 220.0,
-            'current': product.get('power_consumption', 0) / 220.0,
-            'power_factor': 0.9,
-            'hour': datetime.now().hour,
-            'day_of_week': datetime.now().weekday(),
-            'month': datetime.now().month,
-            'temperature': 20.0,
-            'humidity': 50.0
-        }
-        
-        predicted_power, predicted_efficiency, _ = power_model.predict(features)
-        
-        recommendation = ProductRecommendation(
-            product_id=product['product_id'],
-            product_name=product['name'],
-            category=product['category'],
-            brand=product['brand'],
-            predicted_power_consumption=predicted_power,
-            predicted_energy_efficiency=predicted_efficiency,
-            recommendation_score=product.get('recommendation_score', 0.0),
-            reasoning=f"사용자 선호도와 에너지 효율성을 고려한 추천"
-        )
-        recommendations.append(recommendation)
-    
-    return recommendations
+# async def _execute_recommendation_pipeline(request: RecommendationRequest) -> List[ProductRecommendation]:
+#     """추천 파이프라인 실행"""
+#     user_id = request.user_id
+#     
+#     # 1. 사용자 정보 조회
+#     user_info = db_manager.get_user_info(user_id)
+#     if not user_info:
+#         raise HTTPException(status_code=404, detail="사용자 정보를 찾을 수 없습니다")
+#     
+#     # 2. 사용자 선호도 조회
+#     preferences = db_manager.get_user_preferences(user_id)
+#     
+#     # 3. 피쳐 중요도 조회
+#     feature_importance = db_manager.get_feature_importance(user_id)
+#     
+#     # 4. 제품 필터링
+#     all_products = db_manager.get_product_info()
+#     filtered_products = recommendation_model.filter_products(
+#         user_id, user_info, preferences, all_products, 5
+#     )
+#     
+#     # 5. 모델 추론
+#     recommendations = []
+#     for product in filtered_products:
+#         # 예측을 위한 피쳐 생성
+#         features = {
+#             'active_power': product.get('power_consumption', 0),
+#             'voltage': 220.0,
+#             'current': product.get('power_consumption', 0) / 220.0,
+#             'power_factor': 0.9,
+#             'hour': datetime.now().hour,
+#             'day_of_week': datetime.now().weekday(),
+#             'month': datetime.now().month,
+#             'temperature': 20.0,
+#             'humidity': 50.0
+#         }
+#         
+#         predicted_power, predicted_efficiency, _ = power_model.predict(features)
+#         
+#         recommendation = ProductRecommendation(
+#             product_id=product['product_id'],
+#             product_name=product['name'],
+#             category=product['category'],
+#             brand=product['brand'],
+#             predicted_power_consumption=predicted_power,
+#             predicted_energy_efficiency=predicted_efficiency,
+#             recommendation_score=product.get('recommendation_score', 0.0),
+#             reasoning=f"사용자 선호도와 에너지 효율성을 고려한 추천"
+#         )
+#         recommendations.append(recommendation)
+#     
+#     return recommendations
 
-async def _save_recommendation_background(user_id: str, recommendations: List[ProductRecommendation], processing_time: float):
-    """백그라운드에서 추천 결과 저장"""
-    try:
-        recommendations_data = [rec.dict() for rec in recommendations]
-        db_manager.save_recommendation_result(user_id, recommendations_data, processing_time)
-        logger.info(f"추천 결과 저장 완료: 사용자 {user_id}")
-    except Exception as e:
-        logger.error(f"추천 결과 저장 실패: {str(e)}")
+# async def _save_recommendation_background(user_id: str, recommendations: List[ProductRecommendation], processing_time: float):
+#     """백그라운드에서 추천 결과 저장"""
+#     try:
+#         recommendations_data = [rec.dict() for rec in recommendations]
+#         db_manager.save_recommendation_result(user_id, recommendations_data, processing_time)
+#         logger.info(f"추천 결과 저장 완료: 사용자 {user_id}")
+#     except Exception as e:
+#         logger.error(f"추천 결과 저장 실패: {str(e)}")
 
 @app.get("/processing/status")
 async def get_processing_status():
@@ -285,6 +296,54 @@ async def run_recommendations(request: RecommendationRunRequest):
     except Exception as e:
         logger.error(f"추천 생성 실행 오류: {str(e)}")
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
+
+# 사용자 메타데이터 관련 엔드포인트들
+
+@app.get("/user-metadata/scheduler/status")
+async def get_scheduler_status():
+    """사용자 메타데이터 스케줄러 상태 조회"""
+    try:
+        status = user_metadata_scheduler.get_scheduler_status()
+        return {
+            "status": "success",
+            "message": "스케줄러 상태 조회 성공",
+            "scheduler_status": status,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        logger.error(f"스케줄러 상태 조회 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/user-metadata/scheduler/force-update")
+async def force_update_user_metadata():
+    """사용자 메타데이터 강제 업데이트"""
+    try:
+        logger.info("사용자 메타데이터 강제 업데이트 요청")
+        await user_metadata_scheduler.force_update_now()
+        return {
+            "status": "success",
+            "message": "사용자 메타데이터 강제 업데이트 완료",
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        logger.error(f"사용자 메타데이터 강제 업데이트 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/user-metadata/cache/stats")
+async def get_user_metadata_cache_stats():
+    """사용자 메타데이터 캐시 통계 조회"""
+    try:
+        from user_metadata_cache import user_metadata_cache
+        stats = user_metadata_cache.get_cache_stats()
+        return {
+            "status": "success",
+            "message": "캐시 통계 조회 성공",
+            "cache_stats": stats,
+            "timestamp": datetime.now().isoformat()
+        }
+    except Exception as e:
+        logger.error(f"캐시 통계 조회 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn

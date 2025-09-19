@@ -14,6 +14,7 @@ import time
 from models import RealTimeData, ModelInferenceResult
 from ml_model import power_model
 from database import db_manager
+from config import settings
 
 logger = logging.getLogger(__name__)
 

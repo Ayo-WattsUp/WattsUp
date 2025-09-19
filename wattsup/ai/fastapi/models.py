@@ -94,3 +94,54 @@ class ModelInferenceResult(BaseModel):
     predicted_efficiency: float
     confidence_score: float
     feature_importance: Dict[str, float]
+
+# 사용자 메타데이터 관련 모델들
+class ApplianceInfo(BaseModel):
+    """가전기기 정보 모델"""
+    name: str
+    power_consumption: float
+    energy_efficiency: float
+    active_inactive: List[str]  # 활성/비활성 시간 범위 배열
+
+class WeatherData(BaseModel):
+    """날씨 데이터 모델"""
+    temperature: float
+    windchill: float
+    humidity: float
+
+class UserMetadata(BaseModel):
+    """사용자 메타데이터 모델"""
+    houseId: str
+    houseType: str  # "ONE" | "TWO_THREE" | "FOUR_PLUS"
+    appliances: List[ApplianceInfo]
+    temperature: float
+    windchill: float
+    humidity: float
+    updated_at: datetime
+
+class UserMetadataRequest(BaseModel):
+    """사용자 메타데이터 요청 모델"""
+    houseId: str
+    houseType: str
+    appliances: List[ApplianceInfo]
+    temperature: float
+    windchill: float
+    humidity: float
+
+class UserMetadataResponse(BaseModel):
+    """사용자 메타데이터 응답 모델"""
+    status: str
+    message: str
+    data: Optional[UserMetadata] = None
+    cached: bool = False
+    timestamp: datetime
+
+class AllUsersMetadataResponse(BaseModel):
+    """모든 사용자 메타데이터 응답 모델"""
+    users: List[UserMetadata]
+    total_count: int
+    timestamp: datetime
+
+class AllUsersMetadataRequest(BaseModel):
+    """모든 사용자 메타데이터 요청 모델 (외부 API에서 받는 형태)"""
+    users: List[UserMetadata]
