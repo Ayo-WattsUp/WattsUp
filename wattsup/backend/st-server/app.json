@@ -1,0 +1,20 @@
+{
+  "appName": "wattsup5",
+  "appType": "WEBHOOK_SMART_APP",
+  "classifications": ["CONNECTED_SERVICE"],
+  "displayName": "Watts Up5",
+  "description": "Real-time power consumption monitoring for home appliances",
+  "singleInstance": false,
+  "webhookSmartApp": {
+    "targetUrl": "https://a862c0801b4c.ngrok-free.app/smart"
+  },
+  "oauth": {
+    "clientName": "ayo",
+    "scope": [
+      "r:locations:*",
+      "r:devices:*",
+      "x:devices:*"
+    ],
+    "redirectUris": ["https://a862c0801b4c.ngrok-free.app/smart/oauth/callback"] 
+  }
+}
