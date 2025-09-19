@@ -34,7 +34,7 @@ public class SecurityConfig {
 			"/favicon.ico",
 			"/actuator/**",
 			"/login/**",
-			"/v1/dev/**"
+			"/api/v1/dev/**"
 	};
 
 	private final TokenIssuer tokenIssuer;
@@ -77,6 +77,7 @@ public class SecurityConfig {
 				"https://j13a201a.p.ssafy.io", // ST 도메인
 				"http://localhost:5173", // FE 로컬
 				"http://localhost:8081" // Swagger 로컬
+
 		));
 		cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 		cfg.setAllowedHeaders(List.of(

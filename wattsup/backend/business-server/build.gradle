@@ -48,10 +48,11 @@ dependencies {
 
     // === 모니터링/운영 ===
     implementation 'org.springframework.boot:spring-boot-starter-actuator' // 애플리케이션 모니터링 및 헬스체크 제공
+    implementation 'io.micrometer:micrometer-registry-prometheus' // 프로메테우스
 
     // === 환경 변수 관리 ===
     implementation 'me.paulschwarz:spring-dotenv:4.0.0' // .env 파일을 통한 환경변수 설정 지원
-    
+
     // === 테스트 ===
     testImplementation 'org.springframework.boot:spring-boot-starter-test' // Spring Boot 통합 테스트
     testImplementation 'org.springframework.security:spring-security-test' // Spring Security 테스트 지원
