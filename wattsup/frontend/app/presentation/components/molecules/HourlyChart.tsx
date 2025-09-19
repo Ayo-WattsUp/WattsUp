@@ -51,33 +51,39 @@ export default function HourlyChart({
     <div
       style={{
         backgroundColor: "white",
-        borderRadius: "20px",
-        padding: "24px",
-        margin: "16px",
-        boxShadow: "0 4px 20px rgba(0, 0, 0, 0.1)",
+        borderRadius: "16px",
+        padding: "12px",
+        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
         border: "1px solid #f0f0f0",
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+        boxSizing: "border-box",
+        overflow: "hidden"
       }}
     >
       {/* 제목만 간단히 */}
       <h2
         style={{
-          fontSize: "20px",
+          fontSize: "16px",
           fontWeight: "700",
           color: "#333",
-          margin: "0 0 24px 0",
+          margin: "0 0 8px 0",
           textAlign: "center",
           fontFamily:
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          flexShrink: 0
         }}
       >
         {monthName} 달 분석
         <span
           style={{
-            fontSize: "14px",
+            fontSize: "11px",
             fontWeight: "400",
             color: "#666",
             display: "block",
-            marginTop: "4px",
+            marginTop: "2px",
           }}
         >
           (1일부터 당일 전날까지)
@@ -88,19 +94,22 @@ export default function HourlyChart({
       <div
         style={{
           backgroundColor: "white",
-          borderRadius: "16px",
-          padding: "10px",
+          borderRadius: "8px",
+          padding: "4px",
           position: "relative",
           border: "1px solid #e5e7eb",
+          flex: 1,
+          minHeight: 0,
+          overflow: "hidden"
         }}
       >
-        <ResponsiveContainer width="100%" height={280}>
+        <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             margin={{
-              top: 10,
-              right: 10,
+              top: 5,
+              right: 5,
               left: 5,
-              bottom: 10,
+              bottom: 5,
             }}
           >
             {/* 격자 - 가로선만 */}
