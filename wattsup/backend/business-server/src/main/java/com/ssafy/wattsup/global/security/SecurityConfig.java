@@ -24,8 +24,8 @@ public class SecurityConfig {
 	private static final String[] SWAGGER_WHITELIST = {
 			"/api/swagger-ui.html",
 			"/api/swagger-ui/**",
-			"/api/v3/api-docs/**",
-			"/api/v3/api-docs.yaml"
+			"/v3/api-docs/**",
+			"/v3/api-docs.yaml"
 	};
 
 	private static final String[] PUBLIC_ENDPOINTS = {
