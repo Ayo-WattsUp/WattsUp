@@ -8,9 +8,10 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   <div
     style={{
       backgroundColor,
-      borderRadius: "16px",
-      padding: "16px 20px",
-      minWidth: "120px",
+      borderRadius: "12px",
+      padding: "0",
+      width: "90px",
+      height: "75px",
       flexShrink: 0,
       display: "flex",
       flexDirection: "column",
@@ -33,21 +34,23 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   >
     <span
       style={{
-        fontSize: "12px",
+        fontSize: "14px",
+        fontFamily: "Paperlogy-3Light",
         color: "white",
-        fontWeight: "500",
+        fontWeight: "300",
         textAlign: "center",
         opacity: 0.9,
-        lineHeight: 1.2,
+        lineHeight: 1.1,
       }}
     >
       {label}
     </span>
     <span
       style={{
-        fontSize: "16px",
+        fontSize: "24px",
+        fontFamily: "Paperlogy-5Medium",
         color: "white",
-        fontWeight: "700",
+        fontWeight: "500",
         textAlign: "center",
         textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
       }}
@@ -83,35 +86,37 @@ export default function UsageButtons() {
   ];
 
   return (
-    <div style={{ margin: "16px" }}>
-      {/* 사용량 통계 버튼들 - 가로 스크롤 */}
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          overflowX: "auto",
-          paddingBottom: "8px",
-          paddingTop: "4px",
-          // 스크롤 동작 개선
-          scrollBehavior: "smooth",
-          WebkitOverflowScrolling: "touch",
-        }}
-      >
-        {usageStats.map((stat, index) => (
-          <StatButton
-            key={index}
-            label={stat.label}
-            value={stat.value}
-            backgroundColor={stat.backgroundColor}
-          />
-        ))}
-      </div>
+    <div
+      style={{
+        display: "flex",
+        gap: "10px",
+        overflowX: "auto",
+        overflowY: "visible",
+        width: "100%",
+        height: "100%",
+        alignItems: "center",
+        padding: 0,
+        margin: 0,
+        backgroundColor: "transparent",
+        // 스크롤 동작 개선
+        scrollBehavior: "smooth",
+        WebkitOverflowScrolling: "touch",
+      }}
+    >
+      {usageStats.map((stat, index) => (
+        <StatButton
+          key={index}
+          label={stat.label}
+          value={stat.value}
+          backgroundColor={stat.backgroundColor}
+        />
+      ))}
 
       {/* 전역 스타일 */}
       <style>{`
         /* 스크롤바 스타일링 */
         div[style*="overflowX"]::-webkit-scrollbar {
-          height: 4px;
+          height: 0px;
         }
         div[style*="overflowX"]::-webkit-scrollbar-track {
           background: transparent;
