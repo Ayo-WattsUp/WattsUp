@@ -1,7 +1,7 @@
 import axios, { HttpStatusCode } from "axios";
-import { UserService } from "~/features/user/application/services/UserService";
-import { useUserStore } from "~/presentation/stores/userStore";
-import { DEFAULT_API_URL } from "~/shared/constants/url";
+import { UserService } from "../../../features/user/application/services/UserService";
+import { useUserStore } from "../../../presentation/stores/userStore";
+import { DEFAULT_API_URL } from "../../constants/url";
 
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
