@@ -79,6 +79,17 @@ export default function UserInfo() {
       alert("6자리 코드를 입력해주세요.");
     }
   };
+
+  // 기기 개수에 따른 동적 높이 계산
+  const getDeviceAreaHeight = () => {
+    if (!expandedDevice) return "65px";
+
+    const baseHeight = 150; // 기본 높이 (헤더, 버튼 등)
+    const deviceItemHeight = 120; // 각 기기 항목당 높이
+    const deviceCount = wishlist.length;
+
+    return `${baseHeight + (deviceCount * deviceItemHeight)}px`;
+  };
   return (
     <div>
       {/* 프로필 카드 영역 */}
@@ -176,7 +187,7 @@ export default function UserInfo() {
       {/* 추가 영역 1 */}
       <div
         style={{
-          height: expandedProfile ? "500px" : "65px",
+          height: expandedProfile ? "400px" : "65px",
           marginTop: "10px",
           marginBottom: "10px",
           padding: "10px",
@@ -192,18 +203,18 @@ export default function UserInfo() {
           isExpanded={expandedProfile}
         />
         {expandedProfile && (
-          <div style={{ marginTop: "20px", color: "black" }}>
+          <div style={{ marginTop: "15px", color: "black" }}>
             {/* 프로필명과 가족 수 */}
-            <div style={{ display: "flex", gap: "20px", marginBottom: "20px" }}>
-              <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+            <div style={{ display: "flex", gap: "20px", marginBottom: "15px" }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
                   프로필 명
                 </div>
                 <input
                   type="text"
                   placeholder="프로필명 입력"
                   style={{
-                    width: "130px",
+                    width: "160px",
                     height: "40px",
                     borderRadius: "10px",
                     border: "1px solid #D3D3D3",
@@ -214,12 +225,12 @@ export default function UserInfo() {
                 />
               </div>
               <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
                   가족 수
                 </div>
                 <select
                   style={{
-                    width: "130px",
+                    width: "160px",
                     height: "40px",
                     borderRadius: "10px",
                     border: "1px solid #D3D3D3",
@@ -241,12 +252,12 @@ export default function UserInfo() {
             {/* 주거 면적과 주거 형태 */}
             <div style={{ display: "flex", gap: "20px", marginBottom: "20px" }}>
               <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
                   주거 면적
                 </div>
                 <select
                   style={{
-                    width: "130px",
+                    width: "160px",
                     height: "40px",
                     borderRadius: "10px",
                     border: "1px solid #D3D3D3",
@@ -263,12 +274,12 @@ export default function UserInfo() {
                 </select>
               </div>
               <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
                   주거 형태
                 </div>
                 <select
                   style={{
-                    width: "130px",
+                    width: "160px",
                     height: "40px",
                     borderRadius: "10px",
                     border: "1px solid #D3D3D3",
@@ -286,13 +297,13 @@ export default function UserInfo() {
             </div>
 
             {/* 요금제 종류 */}
-            <div style={{ marginBottom: "30px" }}>
-              <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+            <div style={{ marginBottom: "20px" }}>
+              <div style={{ marginBottom: "10px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
                 요금제 종류
               </div>
               <select
                 style={{
-                  width: "280px",
+                  width: "100%",
                   height: "40px",
                   borderRadius: "10px",
                   border: "1px solid #D3D3D3",
@@ -312,7 +323,7 @@ export default function UserInfo() {
             <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
               <button
                 style={{
-                  width: "130px",
+                  width: "160px",
                   height: "40px",
                   backgroundColor: "white",
                   border: "1px solid #4A89FF",
@@ -328,7 +339,7 @@ export default function UserInfo() {
               </button>
               <button
                 style={{
-                  width: "130px",
+                  width: "160px",
                   height: "40px",
                   backgroundColor: "#1466FF",
                   border: "none",
@@ -362,7 +373,7 @@ export default function UserInfo() {
       {/* 추가 영역 2 */}
       <div
         style={{
-          height: expandedDevice ? "750px" : "65px",
+          height: getDeviceAreaHeight(),
           marginTop: "10px",
           marginBottom: "10px",
           padding: "10px",
@@ -426,7 +437,7 @@ export default function UserInfo() {
                   {/* 년도 입력 */}
                   <select
                     style={{
-                      width: "100px",
+                      width: "120px",
                       height: "40px",
                       backgroundColor: "#F3F3F5",
                       border: "none",
@@ -457,7 +468,7 @@ export default function UserInfo() {
                   {/* 월 선택 */}
                   <select
                     style={{
-                      width: "130px",
+                      width: "160px",
                       height: "40px",
                       backgroundColor: "#F3F3F5",
                       border: "none",
@@ -489,7 +500,7 @@ export default function UserInfo() {
             <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "20px" }}>
               <button
                 style={{
-                  width: "130px",
+                  width: "160px",
                   height: "40px",
                   backgroundColor: "white",
                   border: "1px solid #4A89FF",
@@ -505,7 +516,7 @@ export default function UserInfo() {
               </button>
               <button
                 style={{
-                  width: "130px",
+                  width: "160px",
                   height: "40px",
                   backgroundColor: "#1466FF",
                   border: "none",

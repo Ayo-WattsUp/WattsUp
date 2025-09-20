@@ -20,7 +20,7 @@ export default function ToggleSwitch({
         display: "inline-flex",
         backgroundColor: "#f1f5f9",
         borderRadius: "12px",
-        padding: "4px",
+        padding: "3px",
         position: "relative",
         boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.1)",
         border: "1px solid #e2e8f0",
@@ -30,9 +30,10 @@ export default function ToggleSwitch({
       <button
         onClick={() => onToggle("left")}
         style={{
-          padding: "8px 16px",
+          padding: "6px 10px",
           borderRadius: "8px",
-          fontSize: "14px",
+          fontSize: "16px",
+          fontFamily: "Paperlogy-6SemiBold",
           fontWeight: "600",
           border: "none",
           cursor: "pointer",
@@ -76,9 +77,10 @@ export default function ToggleSwitch({
       <button
         onClick={() => onToggle("right")}
         style={{
-          padding: "8px 16px",
+          padding: "6px 10px",
           borderRadius: "8px",
-          fontSize: "14px",
+          fontSize: "16px",
+          fontFamily: "Paperlogy-6SemiBold",
           fontWeight: "600",
           border: "none",
           cursor: "pointer",

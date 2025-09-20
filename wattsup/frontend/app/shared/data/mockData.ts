@@ -8,6 +8,95 @@ export const CHART_COLORS = [
   "#82CA9D",
 ];
 
+// 개별 기기 전력 사용량 데이터
+export const individualApplianceUsageData = {
+  // 에어컨 주간 사용량
+  airConditioner: [
+    { day: "월", usage: 70 },
+    { day: "화", usage: 30 },
+    { day: "수", usage: 50 },
+    { day: "목", usage: 40 },
+    { day: "금", usage: 80 },
+    { day: "토", usage: 20 },
+    { day: "일", usage: 40 },
+  ],
+  
+  // 냉장고 주간 사용량
+  refrigerator: [
+    { day: "월", usage: 45 },
+    { day: "화", usage: 42 },
+    { day: "수", usage: 48 },
+    { day: "목", usage: 44 },
+    { day: "금", usage: 46 },
+    { day: "토", usage: 43 },
+    { day: "일", usage: 47 },
+  ],
+  
+  // 세탁기 주간 사용량
+  washingMachine: [
+    { day: "월", usage: 15 },
+    { day: "화", usage: 0 },
+    { day: "수", usage: 25 },
+    { day: "목", usage: 0 },
+    { day: "금", usage: 20 },
+    { day: "토", usage: 35 },
+    { day: "일", usage: 30 },
+  ],
+  
+  // TV 주간 사용량
+  tv: [
+    { day: "월", usage: 25 },
+    { day: "화", usage: 30 },
+    { day: "수", usage: 28 },
+    { day: "목", usage: 32 },
+    { day: "금", usage: 35 },
+    { day: "토", usage: 40 },
+    { day: "일", usage: 38 },
+  ],
+  
+  // 조명 주간 사용량
+  lighting: [
+    { day: "월", usage: 20 },
+    { day: "화", usage: 18 },
+    { day: "수", usage: 22 },
+    { day: "목", usage: 19 },
+    { day: "금", usage: 21 },
+    { day: "토", usage: 15 },
+    { day: "일", usage: 17 },
+  ],
+  
+  // 전자레인지 주간 사용량
+  microwave: [
+    { day: "월", usage: 8 },
+    { day: "화", usage: 12 },
+    { day: "수", usage: 6 },
+    { day: "목", usage: 10 },
+    { day: "금", usage: 14 },
+    { day: "토", usage: 16 },
+    { day: "일", usage: 9 },
+  ],
+};
+
+// 기기별 차트 색상 매핑
+export const applianceChartColors = {
+  airConditioner: "#8B5FE8",
+  refrigerator: "#00C49F", 
+  washingMachine: "#FFBB28",
+  tv: "#FF8042",
+  lighting: "#8884D8",
+  microwave: "#82CA9D",
+};
+
+// 기기 이름 매핑
+export const applianceNames = {
+  airConditioner: "에어컨",
+  refrigerator: "냉장고",
+  washingMachine: "세탁기", 
+  tv: "TV",
+  lighting: "조명",
+  microwave: "전자레인지",
+};
+
 // 월별 전력 사용량 데이터
 export const monthlyUsageData = [
   { name: "1월", 전력사용량: 400, 예상사용량: 380 },
@@ -388,3 +477,48 @@ export const dailyUsageData = {
     return this.previousMonth.reduce((sum, value) => sum + value, 0);
   }
 };
+
+// 알림 데이터
+export interface NotificationItem {
+  id: number;
+  type: 'info' | 'warning' | 'success' | 'error';
+  title: string;
+  message: string;
+  time: string;
+  isRead: boolean;
+}
+
+export const mockNotifications: NotificationItem[] = [
+  {
+    id: 1,
+    type: 'warning',
+    title: '전력 사용량 초과',
+    message: '안방 TV의 전력 사용량이 평소보다 30% 높습니다.',
+    time: '5분 전',
+    isRead: false
+  },
+  {
+    id: 2,
+    type: 'success',
+    title: '절약 목표 달성',
+    message: '이번 달 전력 절약 목표를 달성했습니다!',
+    time: '1시간 전',
+    isRead: false
+  },
+  {
+    id: 3,
+    type: 'info',
+    title: '새로운 기기 연결',
+    message: '거실 에어컨이 성공적으로 연결되었습니다.',
+    time: '3시간 전',
+    isRead: true
+  },
+  {
+    id: 4,
+    type: 'error',
+    title: '기기 연결 끊어짐',
+    message: '주방 냉장고와의 연결이 불안정합니다.',
+    time: '6시간 전',
+    isRead: true
+  }
+];
