@@ -36,15 +36,16 @@ const mongoUri = `mongodb://${process.env.MONGO_USER}:${process.env.MONGO_PASS}@
 // ========== 데이터베이스 연결 함수 ==========
 const connectDatabases = async () => {
     try {
-        // --- 1. MySQL DB 자동 생성 로직 추가 ---
+        // ==== 로컬 환경 테스트 용(DB컨테이너만 띄웠을 때 실행, 초기 스키마 생성용) ====
+        /*
         // DB 이름을 제외하고 먼저 연결을 시도
         const connection = await mysql.createConnection({ host: DB_HOST, port: DB_PORT, user: DB_USER, password: DB_PASS });
         // wattsup_db가 없으면 생성하는 쿼리 실행
         await connection.query(`CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
         await connection.end();
         console.log(`MySQL 데이터베이스 '${DB_NAME}'가 준비되었습니다.`);
+        */
 
-        // --- 2. 기존 연결 로직 실행 ---
         // MySQL 연결 및 동기화
         await sequelize.authenticate();
         await sequelize.sync({ alter: true });
