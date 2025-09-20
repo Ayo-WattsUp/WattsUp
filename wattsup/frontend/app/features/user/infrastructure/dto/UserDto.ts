@@ -1,19 +1,23 @@
-// // API 응답용 User DTO
-// export interface UserResponseDto {
-//   id: number | null;
-//   oauthUserId: number;
-//   organizationId: number | null;
-//   role: string | null;
-//   name: string;
-//   email: string;
-//   phoneNumber: string | null;
-//   profileImageUrl: string | null;
-//   address: string | null;
-//   fcmToken: string | null;
-//   createdAt: string;
-//   updatedAt: string | null;
-//   needsAdditionalInfo: boolean;
-// }
+// 실제 API 응답 DTO
+export interface ApiUserResponseDto {
+  userId: number;
+  email: string;
+  nickname: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 프로필 정보 응답 DTO (UI에서 사용)
+export interface ProfileResponseDto {
+  id: number;
+  houseName: string;
+  houseCode: string;
+  email: string;
+  profileImageUrl: string;
+  timezone: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 // // 사용자 초기 정보 등록 DTO
 // export interface SetUserInfoRequestDto {

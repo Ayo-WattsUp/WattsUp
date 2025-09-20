@@ -1,12 +1,20 @@
-import { TruckIcon, Star, UserRoundPen, Zap, FileDigit } from "lucide-react";
+import { TruckIcon, Star, UserRoundPen, Zap, FileDigit, Copy } from "lucide-react";
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState } from "react";
 import { wishlistDeviceData } from "../../../shared/data/mockData";
+import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 export default function UserInfo() {
+  const { data: profileData, isLoading, error } = useCurrentProfile();
   const [wishlist, setWishlist] = useState(wishlistDeviceData);
   const [expandedProfile, setExpandedProfile] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [expandedDevice, setExpandedDevice] = useState(false);
   const [expandedCode, setExpandedCode] = useState(false);
   const [codeIssued, setCodeIssued] = useState(false);
@@ -58,16 +66,18 @@ export default function UserInfo() {
   };
 
   const handleCodeIssue = () => {
-    // 6자리 랜덤 코드 생성
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setIssuedCode(newCode);
+    // 계정 고유 하우스 코드 사용
+    const houseCode = profileData?.data.houseCode || "H09Z2K";
+    setIssuedCode(houseCode);
     setCodeIssued(true);
   };
 
   const handleCodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    if (value.length <= 6) {
-      setCodeInput(value);
+    // 영어, 숫자만 허용하고 6자리 제한
+    const filteredValue = value.replace(/[^A-Za-z0-9]/g, '');
+    if (filteredValue.length <= 6) {
+      setCodeInput(filteredValue.toUpperCase());
     }
   };
 
@@ -77,6 +87,114 @@ export default function UserInfo() {
       setCodeInput("");
     } else {
       alert("6자리 코드를 입력해주세요.");
+    }
+  };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // 이미지 파일 타입 검사
+      if (!file.type.startsWith('image/')) {
+        alert('이미지 파일만 선택해주세요.');
+        return;
+      }
+
+      // 파일 크기 검사 (5MB 제한)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('파일 크기는 5MB 이하로 선택해주세요.');
+        return;
+      }
+
+      // 파일을 읽어서 미리보기 URL 생성
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setSelectedImage(e.target?.result as string);
+        setSelectedImageFile(file);
+        setImageLoadError(false);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const uploadImageToS3 = async (file: File): Promise<string> => {
+    const s3Client = new S3Client({
+      region: import.meta.env.VITE_AWS_REGION,
+      credentials: {
+        accessKeyId: import.meta.env.VITE_AWS_ACCESS_KEY_ID,
+        secretAccessKey: import.meta.env.VITE_AWS_SECRET_ACCESS_KEY,
+      },
+    });
+
+    const fileName = `profile-images/${Date.now()}-${file.name}`;
+    const bucketName = import.meta.env.VITE_S3_BUCKET_NAME;
+
+    try {
+      // File을 ArrayBuffer로 변환
+      const arrayBuffer = await file.arrayBuffer();
+
+      const command = new PutObjectCommand({
+        Bucket: bucketName,
+        Key: fileName,
+        Body: new Uint8Array(arrayBuffer),
+        ContentType: file.type,
+      });
+
+      await s3Client.send(command);
+
+      // S3 URL 반환
+      return `https://${bucketName}.s3.ap-northeast-2.amazonaws.com/${fileName}`;
+    } catch (error) {
+      console.error("S3 업로드 오류:", error);
+      throw new Error("이미지 업로드에 실패했습니다.");
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      setUploading(true);
+
+      let profileImageUrl = profileData?.data.profileImageUrl || "";
+
+      // 새로운 이미지가 선택되었다면 S3에 업로드
+      if (selectedImageFile) {
+        try {
+          profileImageUrl = await uploadImageToS3(selectedImageFile);
+        } catch (uploadError) {
+          alert("이미지 업로드에 실패했습니다. 프로필명만 저장됩니다.");
+        }
+      }
+
+      const updateData = {
+        nickname: profileName || profileData?.data.houseName || "",
+        email: profileData?.data.email || "",
+        profileImageUrl: profileImageUrl
+      };
+
+      const response = await fetch("https://j13a201.p.ssafy.io/api/v1/users/me", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
+        },
+        body: JSON.stringify(updateData)
+      });
+
+      if (response.ok) {
+        alert("프로필 정보가 저장되었습니다.");
+        setExpandedProfile(false);
+        setSelectedImage(null);
+        setSelectedImageFile(null);
+        setProfileName("");
+        // 프로필 데이터 새로고침
+        window.location.reload();
+      } else {
+        alert("프로필 저장에 실패했습니다.");
+      }
+    } catch (error) {
+      console.error("프로필 저장 오류:", error);
+      alert("프로필 저장 중 오류가 발생했습니다.");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -96,11 +214,131 @@ export default function UserInfo() {
       <div
         style={{
           height: "210px",
-          padding: "10px",
-          backgroundColor: "black",
+          padding: "15px",
+          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+          borderRadius: "15px",
+          margin: "10px",
+          color: "white",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
         }}
       >
-        {/* 프로필 카드 내용 추가 예정 */}
+        {isLoading ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
+            <div style={{ fontSize: "16px", fontFamily: "Paperlogy-4Regular, sans-serif", color: "white" }}>
+              프로필 정보를 불러오는 중...
+            </div>
+          </div>
+        ) : error ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
+            <div style={{ fontSize: "16px", fontFamily: "Paperlogy-4Regular, sans-serif", color: "white" }}>
+              프로필 정보를 불러올 수 없습니다
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* 상단 - 프로필 이미지와 기본 정보 */}
+            <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
+              <div
+                style={{
+                  width: "120px",
+                  height: "120px",
+                  borderRadius: "50%",
+                  backgroundColor: "rgba(255, 255, 255, 0.2)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                  position: "relative",
+                }}
+              >
+                {profileData?.data.profileImageUrl && !imageLoadError ? (
+                  <img
+                    src={profileData.data.profileImageUrl}
+                    alt="프로필 이미지"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      borderRadius: "50%",
+                    }}
+                    onError={() => setImageLoadError(true)}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      backgroundImage: `url(/android/wattsup/assets/images/icon.png)`,
+                      backgroundSize: "cover",
+                      backgroundRepeat: "no-repeat",
+                      backgroundPosition: "center",
+                      borderRadius: "50%",
+                    }}
+                  />
+                )}
+              </div>
+              <div>
+                <div style={{ fontSize: "24px", fontFamily: "Paperlogy-6SemiBold, sans-serif", marginBottom: "5px", color: "white" }}>
+                  {profileData?.data.houseName || "사용자"}
+                </div>
+                <div style={{ fontSize: "14px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.9, color: "white" }}>
+                  {profileData?.data.email}
+                </div>
+              </div>
+            </div>
+
+            {/* 하단 - 하우스 코드와 가입일 */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
+              <div>
+                <div style={{ fontSize: "12px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.8, marginBottom: "2px", color: "white" }}>
+                  하우스 코드
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <div style={{
+                    fontSize: "18px",
+                    fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                    backgroundColor: "rgba(255, 255, 255, 0.2)",
+                    padding: "5px 12px",
+                    borderRadius: "8px",
+                    letterSpacing: "1px",
+                    color: "white"
+                  }}>
+                    {profileData?.data.houseCode || "H09Z2K"}
+                  </div>
+                  <button
+                    onClick={() => {
+                      const houseCode = profileData?.data.houseCode || "H09Z2K";
+                      navigator.clipboard.writeText(houseCode);
+                      alert("하우스 코드가 복사되었습니다.");
+                    }}
+                    style={{
+                      background: "rgba(255, 255, 255, 0.2)",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "6px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}
+                  >
+                    <Copy size={16} color="white" />
+                  </button>
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: "12px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.8, color: "white" }}>
+                  가입일
+                </div>
+                <div style={{ fontSize: "14px", fontFamily: "Paperlogy-5Medium, sans-serif", color: "white" }}>
+                  {profileData?.data.createdAt ? new Date(profileData.data.createdAt).toLocaleDateString('ko-KR') : '2025.08.01'}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       {/* 찜한 기기 제목 영역 */}
@@ -187,7 +425,7 @@ export default function UserInfo() {
       {/* 추가 영역 1 */}
       <div
         style={{
-          height: expandedProfile ? "400px" : "65px",
+          height: expandedProfile ? "460px" : "65px",
           marginTop: "10px",
           marginBottom: "10px",
           padding: "10px",
@@ -204,102 +442,115 @@ export default function UserInfo() {
         />
         {expandedProfile && (
           <div style={{ marginTop: "15px", color: "black" }}>
-            {/* 프로필명과 가족 수 */}
-            <div style={{ display: "flex", gap: "20px", marginBottom: "15px" }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  프로필 명
+            {/* 프로필 이미지 변경 */}
+            <div style={{ marginBottom: "20px", textAlign: "center" }}>
+              <div style={{ marginBottom: "10px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                프로필 이미지
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    width: "80px",
+                    height: "80px",
+                    borderRadius: "50%",
+                    backgroundColor: "rgba(0, 0, 0, 0.1)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                    position: "relative",
+                  }}
+                >
+                  {selectedImage ? (
+                    <img
+                      src={selectedImage}
+                      alt="선택된 프로필 이미지"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "50%",
+                      }}
+                    />
+                  ) : profileData?.data.profileImageUrl && !imageLoadError ? (
+                    <img
+                      src={profileData.data.profileImageUrl}
+                      alt="프로필 이미지"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        borderRadius: "50%",
+                      }}
+                      onError={() => setImageLoadError(true)}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        backgroundImage: `url(/android/wattsup/assets/images/icon.png)`,
+                        backgroundSize: "cover",
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "center",
+                        borderRadius: "50%",
+                      }}
+                    />
+                  )}
                 </div>
                 <input
-                  type="text"
-                  placeholder="프로필명 입력"
-                  style={{
-                    width: "160px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  style={{ display: "none" }}
+                  id="profile-image-input"
                 />
-              </div>
-              <div>
-                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  가족 수
-                </div>
-                <select
+                <label
+                  htmlFor="profile-image-input"
                   style={{
-                    width: "160px",
-                    height: "40px",
-                    borderRadius: "10px",
+                    padding: "8px 16px",
+                    backgroundColor: "#f5f5f5",
                     border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
+                    borderRadius: "8px",
+                    fontSize: "14px",
                     fontFamily: "Paperlogy-4Regular, sans-serif",
+                    cursor: "pointer",
+                    color: "#666",
+                    display: "inline-block",
                   }}
                 >
-                  <option>1명</option>
-                  <option>2명</option>
-                  <option>3명</option>
-                  <option>4명</option>
-                  <option>5명</option>
-                  <option>6명 이상</option>
-                </select>
+                  이미지 변경
+                </label>
               </div>
             </div>
 
-            {/* 주거 면적과 주거 형태 */}
-            <div style={{ display: "flex", gap: "20px", marginBottom: "20px" }}>
-              <div>
-                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  주거 면적
-                </div>
-                <select
-                  style={{
-                    width: "160px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                >
-                  <option>20평 미만</option>
-                  <option>20-30평</option>
-                  <option>30-40평</option>
-                  <option>40-50평</option>
-                  <option>50평 이상</option>
-                </select>
+            {/* 프로필 명 */}
+            <div style={{ marginBottom: "15px" }}>
+              <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                프로필 명
               </div>
-              <div>
-                <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  주거 형태
-                </div>
-                <select
-                  style={{
-                    width: "160px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                >
-                  <option>아파트</option>
-                  <option>단독주택</option>
-                  <option>빌라</option>
-                  <option>원룸</option>
-                </select>
-              </div>
+              <input
+                type="text"
+                placeholder="프로필명 입력"
+                value={profileName || profileData?.data.houseName || ""}
+                onChange={(e) => setProfileName(e.target.value)}
+                style={{
+                  width: "100%",
+                  height: "40px",
+                  borderRadius: "10px",
+                  border: "1px solid #D3D3D3",
+                  padding: "0 10px",
+                  fontSize: "16px",
+                  fontFamily: "Paperlogy-4Regular, sans-serif",
+                  boxSizing: "border-box",
+                }}
+              />
             </div>
 
-            {/* 요금제 종류 */}
+            {/* 가족 수 */}
             <div style={{ marginBottom: "20px" }}>
-              <div style={{ marginBottom: "10px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                요금제 종류
+              <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+                가족 수
               </div>
               <select
                 style={{
@@ -310,12 +561,17 @@ export default function UserInfo() {
                   padding: "0 10px",
                   fontSize: "16px",
                   fontFamily: "Paperlogy-4Regular, sans-serif",
+                  boxSizing: "border-box",
                 }}
+                defaultValue=""
               >
-                <option>주택용(저압)</option>
-                <option>주택용(고압)</option>
-                <option>일반용</option>
-                <option>산업용</option>
+                <option value="" disabled>선택해주세요</option>
+                <option>1명</option>
+                <option>2명</option>
+                <option>3명</option>
+                <option>4명</option>
+                <option>5명</option>
+                <option>6명 이상</option>
               </select>
             </div>
 
@@ -349,12 +605,10 @@ export default function UserInfo() {
                   fontFamily: "Paperlogy-5Medium, sans-serif",
                   cursor: "pointer",
                 }}
-                onClick={() => {
-                  alert("프로필 정보가 저장되었습니다.");
-                  setExpandedProfile(false);
-                }}
+                onClick={handleSaveProfile}
+                disabled={uploading}
               >
-                저장
+                {uploading ? "저장 중..." : "저장"}
               </button>
             </div>
           </div>
@@ -635,11 +889,34 @@ export default function UserInfo() {
                     borderRadius: "10px",
                     background: "linear-gradient(180deg, #F1F5FE 0%, #F2F5FE 7%, #F3F5FE 18%, #F4F5FE 35%, #F6F5FE 52%, #F8F6FE 72%)",
                     display: "flex",
-                    flexDirection: "column",
                     alignItems: "center",
                     justifyContent: "center",
+                    position: "relative",
                   }}
                 >
+                  {/* 복사 버튼 - 우측 상단 */}
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(issuedCode);
+                      alert("코드가 복사되었습니다.");
+                    }}
+                    style={{
+                      position: "absolute",
+                      top: "10px",
+                      right: "10px",
+                      background: "rgba(255, 255, 255, 0.8)",
+                      border: "none",
+                      borderRadius: "6px",
+                      padding: "8px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center"
+                    }}
+                  >
+                    <Copy size={16} color="#4960F2" />
+                  </button>
+
                   {/* 발급된 코드 */}
                   <div
                     style={{
@@ -647,67 +924,10 @@ export default function UserInfo() {
                       fontFamily: "Paperlogy-5Medium, sans-serif",
                       color: "#4960F2",
                       letterSpacing: "4px",
-                      marginBottom: "10px",
                     }}
                   >
                     {issuedCode.split('').join(' ')}
                   </div>
-                  
-                  {/* 만료 시간 */}
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      color: "#6B6B6B",
-                    }}
-                  >
-                    만료: 오후 XX:XX
-                  </div>
-                </div>
-
-                {/* 새 코드, 복사 버튼 */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "10px",
-                    marginTop: "10px",
-                  }}
-                >
-                  <button
-                    style={{
-                      flex: 1,
-                      height: "45px",
-                      backgroundColor: "white",
-                      borderRadius: "10px",
-                      border: "1px solid #D3D3D3",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      fontSize: "18px",
-                      color: "black",
-                      cursor: "pointer",
-                    }}
-                    onClick={handleCodeIssue}
-                  >
-                    새 코드
-                  </button>
-                  <button
-                    style={{
-                      flex: 1,
-                      height: "45px",
-                      backgroundColor: "white",
-                      borderRadius: "10px",
-                      border: "1px solid #D3D3D3",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      fontSize: "18px",
-                      color: "black",
-                      cursor: "pointer",
-                    }}
-                    onClick={() => {
-                      navigator.clipboard.writeText(issuedCode);
-                      alert("코드가 복사되었습니다.");
-                    }}
-                  >
-                    복사
-                  </button>
                 </div>
               </>
             )}
@@ -717,7 +937,7 @@ export default function UserInfo() {
               <>
                 {/* 6자리 코드 입력 필드 */}
                 <input
-                  type="number"
+                  type="text"
                   placeholder="6자리 코드 입력"
                   value={codeInput}
                   onChange={handleCodeInputChange}
