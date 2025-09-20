@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { analyticsApi } from "../../infrastructure/api/analyticsApi";
 import type { UserTitleResponse } from "../../infrastructure/api/analyticsApi";
 import { getUserTitle } from "../../../../shared/utils/userTitleUtils";
 import {
@@ -6,43 +7,57 @@ import {
   powerUsageSummary,
 } from "../../../../shared/data/mockData";
 
+/**
+ * 사용자 칭호 조회 훅
+ */
 export function useUserTitle() {
-  const [userTitle, setUserTitle] = useState<UserTitleResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchUserTitle = async () => {
+  return useQuery({
+    queryKey: ["userTitle"],
+    queryFn: async (): Promise<UserTitleResponse> => {
       try {
-        setLoading(true);
-        setError(null);
-
-        // API가 구현되어 있다면 실제 API 호출
-        // const titleData = await analyticsApi.getUserTitle();
-        // setUserTitle(titleData);
-
-        // 임시로 mock 데이터 사용
+        // 실제 API 호출 시도
+        return await analyticsApi.getUserTitle();
+      } catch (error) {
+        // API 실패 시 Mock 데이터 사용
+        console.warn("User title API not available, using mock data");
         const mockTitle = getUserTitle(
           applianceUsageData,
           powerUsageSummary.currentUsage,
           powerUsageSummary.previousUsage,
           powerUsageSummary.period
         );
-
-        setUserTitle({
+        
+        return {
           ...mockTitle,
           achievedAt: new Date().toISOString(),
-        });
-      } catch (err) {
-        console.error("Failed to fetch user title:", err);
-        setError("사용자 칭호를 불러오는데 실패했습니다.");
-      } finally {
-        setLoading(false);
+        };
       }
-    };
+    },
+    staleTime: 5 * 60 * 1000, // 5분
+    gcTime: 10 * 60 * 1000, // 10분
+  });
+}
 
-    fetchUserTitle();
-  }, []);
+/**
+ * 가전제품별 사용량 조회 훅
+ */
+export function useApplianceUsage(period: "daily" | "weekly" | "monthly" = "monthly") {
+  return useQuery({
+    queryKey: ["applianceUsage", period],
+    queryFn: () => analyticsApi.getApplianceUsage(period),
+    staleTime: 5 * 60 * 1000, // 5분
+    gcTime: 10 * 60 * 1000, // 10분
+  });
+}
 
-  return { userTitle, loading, error };
+/**
+ * 전력 사용량 요약 조회 훅
+ */
+export function usePowerUsageSummary(period: "daily" | "weekly" | "monthly" = "monthly") {
+  return useQuery({
+    queryKey: ["powerUsageSummary", period],
+    queryFn: () => analyticsApi.getPowerUsageSummary(period),
+    staleTime: 5 * 60 * 1000, // 5분
+    gcTime: 10 * 60 * 1000, // 10분
+  });
 }
