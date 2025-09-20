@@ -4,8 +4,8 @@ import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
 import HourlyChart from "../../components/molecules/HourlyChart";
 import AppliancesButtons from "../../components/molecules/AppliancesButtons";
-import AppliancesChart from "../../components/molecules/AppliancesChart";
-import PatternAppliances from "../../components/organisms/PatternAppliances";
+import ChartTotal from "../../components/molecules/ChartTotal";
+import CardList from "../../components/organisms/CardList";
 import {
   monthlyDailyCumulativeData,
   currentMonthInfo,
@@ -135,7 +135,7 @@ export default function ConsumptionPattern() {
             </div>
           </div>
 
-          {/* 4. 기기별 캐러셀 영역 - 95px 높이, 좌우 10px 패딩 */}
+          {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
           <div style={{
             width: "360px",
             height: "95px",
@@ -147,7 +147,7 @@ export default function ConsumptionPattern() {
             <UsageButtons />
           </div>
 
-          {/* 5. 기기별 차트 영역 - 315px 높이, 10px 패딩 */}
+          {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
           <div style={{
             width: "360px",
             height: "300px",
@@ -156,7 +156,48 @@ export default function ConsumptionPattern() {
             backgroundColor: "transparent",
             display: "flex"
           }}>
-            <AppliancesChart />
+            <ChartTotal />
+          </div>
+
+          {/* 3. 개별 기기 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "65px",
+            padding: "10px",
+            boxSizing: "border-box",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-start"
+          }}>
+            <div style={{
+              fontSize: "24px",
+              fontFamily: "Paperlogy-6SemiBold",
+              fontWeight: "600",
+              color: "#333",
+              textAlign: "left"
+            }}>
+              개별 기기 분석
+            </div>
+          </div>
+
+          {/* 6. 개별 기기 분석 카드 리스트 영역 */}
+          <div style={{
+            width: "360px",
+            padding: "10px",
+            boxSizing: "border-box",
+            backgroundColor: "transparent"
+          }}>
+            <CardList 
+              deviceName="거실 세탁기" 
+              hasAlert={false}
+              onClick={() => console.log("거실 세탁기 클릭")}
+            />
+            <CardList 
+              deviceName="노후 에어컨" 
+              hasAlert={true}
+              onClick={() => console.log("노후 에어컨 클릭")}
+            />
           </div>
         </>
       )}

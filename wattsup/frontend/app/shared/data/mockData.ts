@@ -8,6 +8,95 @@ export const CHART_COLORS = [
   "#82CA9D",
 ];
 
+// 개별 기기 전력 사용량 데이터
+export const individualApplianceUsageData = {
+  // 에어컨 주간 사용량
+  airConditioner: [
+    { day: "월", usage: 70 },
+    { day: "화", usage: 30 },
+    { day: "수", usage: 50 },
+    { day: "목", usage: 40 },
+    { day: "금", usage: 80 },
+    { day: "토", usage: 20 },
+    { day: "일", usage: 40 },
+  ],
+  
+  // 냉장고 주간 사용량
+  refrigerator: [
+    { day: "월", usage: 45 },
+    { day: "화", usage: 42 },
+    { day: "수", usage: 48 },
+    { day: "목", usage: 44 },
+    { day: "금", usage: 46 },
+    { day: "토", usage: 43 },
+    { day: "일", usage: 47 },
+  ],
+  
+  // 세탁기 주간 사용량
+  washingMachine: [
+    { day: "월", usage: 15 },
+    { day: "화", usage: 0 },
+    { day: "수", usage: 25 },
+    { day: "목", usage: 0 },
+    { day: "금", usage: 20 },
+    { day: "토", usage: 35 },
+    { day: "일", usage: 30 },
+  ],
+  
+  // TV 주간 사용량
+  tv: [
+    { day: "월", usage: 25 },
+    { day: "화", usage: 30 },
+    { day: "수", usage: 28 },
+    { day: "목", usage: 32 },
+    { day: "금", usage: 35 },
+    { day: "토", usage: 40 },
+    { day: "일", usage: 38 },
+  ],
+  
+  // 조명 주간 사용량
+  lighting: [
+    { day: "월", usage: 20 },
+    { day: "화", usage: 18 },
+    { day: "수", usage: 22 },
+    { day: "목", usage: 19 },
+    { day: "금", usage: 21 },
+    { day: "토", usage: 15 },
+    { day: "일", usage: 17 },
+  ],
+  
+  // 전자레인지 주간 사용량
+  microwave: [
+    { day: "월", usage: 8 },
+    { day: "화", usage: 12 },
+    { day: "수", usage: 6 },
+    { day: "목", usage: 10 },
+    { day: "금", usage: 14 },
+    { day: "토", usage: 16 },
+    { day: "일", usage: 9 },
+  ],
+};
+
+// 기기별 차트 색상 매핑
+export const applianceChartColors = {
+  airConditioner: "#8B5FE8",
+  refrigerator: "#00C49F", 
+  washingMachine: "#FFBB28",
+  tv: "#FF8042",
+  lighting: "#8884D8",
+  microwave: "#82CA9D",
+};
+
+// 기기 이름 매핑
+export const applianceNames = {
+  airConditioner: "에어컨",
+  refrigerator: "냉장고",
+  washingMachine: "세탁기", 
+  tv: "TV",
+  lighting: "조명",
+  microwave: "전자레인지",
+};
+
 // 월별 전력 사용량 데이터
 export const monthlyUsageData = [
   { name: "1월", 전력사용량: 400, 예상사용량: 380 },
