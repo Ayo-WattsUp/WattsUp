@@ -1,26 +1,26 @@
-// export interface User {
-//   id: number | null;
-//   oauthUserId: number;
-//   organizationId: number | null;
-//   role: UserRole | null;
-//   name: string;
-//   email: string;
-//   phoneNumber: string | null;
-//   profileImageUrl: string | null;
-//   address: string | null;
-//   fcmToken: string | null;
-//   createdAt: Date;
-//   updatedAt: Date | null;
-//   needsAdditionalInfo: boolean;
-// }
+export interface User {
+  id: number | null;
+  oauthUserId: number;
+  organizationId: number | null;
+  role: UserRole | null;
+  name: string;
+  email: string;
+  phoneNumber: string | null;
+  profileImageUrl: string | null;
+  address: string | null;
+  fcmToken: string | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+  needsAdditionalInfo: boolean;
+}
 
-// export enum UserRole {
-//   USER = "user",
-//   ADMIN = "admin",
-// }
+export enum UserRole {
+  USER = "user",
+  ADMIN = "admin",
+}
 
-// export interface UserState {
-//   user: User | null;
-//   isAuthenticated: boolean;
-//   isLoading: boolean;
-// }
+export interface UserState {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+}

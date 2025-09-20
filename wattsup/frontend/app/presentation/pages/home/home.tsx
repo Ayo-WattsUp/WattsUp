@@ -8,17 +8,50 @@ import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DonutChart from "../../components/atoms/DonutChart";
 import DeviceLegend from "../../components/atoms/DeviceLegend";
 
+// API 훅들 import
+import { useCurrentUser } from "../../../features/user/application/hooks/useUsers";
+import { useUserTitle, useApplianceUsage, usePowerUsageSummary } from "../../../features/analytics/application/hooks/useUserTitle";
+
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
 
+  // API 훅들 사용
+  const { data: currentUser, isLoading: userLoading, error: userError } = useCurrentUser();
+  const { data: userTitle, isLoading: titleLoading } = useUserTitle();
+  const { data: applianceUsage, isLoading: usageLoading } = useApplianceUsage("monthly");
+  const { data: powerSummary, isLoading: powerLoading } = usePowerUsageSummary("monthly");
+
+  // 로딩 상태 처리
+  if (userLoading || titleLoading || usageLoading || powerLoading) {
+    return (
+      <div style={{ padding: "10px 0", textAlign: "center" }}>
+        <div>데이터를 불러오는 중...</div>
+      </div>
+    );
+  }
+
+  // 에러 상태 처리
+  if (userError) {
+    console.warn("User data loading failed, using mock data");
+  }
+
   // 사용량 기준으로 상위 2개 기기 선택
   const getTopUsageDevices = () => {
+    // API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+    const usageData = applianceUsage?.appliances || applianceUsageData;
+    
     // 사용량 기준으로 정렬 (내림차순)
-    const sortedDevices = [...applianceUsageData].sort((a, b) => b.사용량 - a.사용량);
+    const sortedDevices = [...usageData].sort((a, b) => {
+      const usageA = 'usage' in a ? a.usage : a.사용량;
+      const usageB = 'usage' in b ? b.usage : b.사용량;
+      return usageB - usageA;
+    });
 
     // 상위 2개 기기 이름 추출
-    const topDeviceNames = sortedDevices.slice(0, 2).map(device => device.name);
+    const topDeviceNames = sortedDevices.slice(0, 2).map(device => 
+      'name' in device ? device.name : device.name
+    );
 
     // homeDeviceData에서 해당 기기들 찾아서 반환
     return homeDeviceData.filter(device => topDeviceNames.includes(device.name));
@@ -26,13 +59,30 @@ export default function Home() {
 
   const pinnedDevices = getTopUsageDevices();
 
-  // 기기별 사용량 데이터
-  const deviceUsageData = [
+  // 기기별 사용량 데이터 (API 데이터 또는 Mock 데이터)
+  const deviceUsageData = applianceUsage?.appliances?.map(appliance => ({
+    device: appliance.name,
+    usage: appliance.usage,
+    color: getDeviceColor(appliance.name)
+  })) || [
     { device: "냉장고", usage: 30, color: "#1A7CFF" },
     { device: "에어컨", usage: 45, color: "#6AC3F5" },
     { device: "세탁기", usage: 20, color: "#50EAB7" },
     { device: "TV", usage: 15, color: "#FBFBFB" },
   ];
+
+  // 기기별 색상 매핑 함수
+  function getDeviceColor(deviceName: string): string {
+    const colorMap: { [key: string]: string } = {
+      "냉장고": "#1A7CFF",
+      "에어컨": "#6AC3F5", 
+      "세탁기": "#50EAB7",
+      "TV": "#FBFBFB",
+      "조명": "#8884D8",
+      "전자레인지": "#82CA9D"
+    };
+    return colorMap[deviceName] || "#CCCCCC";
+  }
 
   // 동적 기준 날짜 계산 (이번 달 1일부터 어제까지)
   const getDateRange = () => {
@@ -46,6 +96,18 @@ export default function Home() {
     
     return `기준: ${monthString}.01 ~ ${monthString}.${yesterdayDate}`;
   };
+
+  // 사용자 정보 표시
+  const userInfo = currentUser ? (
+    <div style={{ padding: "10px", marginBottom: "10px", backgroundColor: "#f0f0f0", borderRadius: "5px" }}>
+      <div>안녕하세요, {currentUser.name}님!</div>
+      {userTitle && (
+        <div style={{ fontSize: "14px", color: "#666" }}>
+          현재 칭호: {userTitle.title}
+        </div>
+      )}
+    </div>
+  ) : null;
 
   const cardData = [
     {
@@ -101,6 +163,9 @@ export default function Home() {
 
   return (
     <div style={{ padding: "10px 0" }}>
+      {/* 사용자 정보 표시 */}
+      {userInfo}
+      
       {/* 캐러셀 카드 영역 */}
       <div
         onTouchStart={handleTouchStart}
