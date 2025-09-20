@@ -11,11 +11,21 @@ export default defineConfig({
         target: 'https://j13a201.p.ssafy.io',
         changeOrigin: true,
         secure: true,
+        configure: (proxy, _options) => {
+          proxy.on('proxyReq', (proxyReq, req, _res) => {
+            console.log('🚀 Proxying request:', req.method, req.url, '→', 'https://j13a201.p.ssafy.io' + req.url);
+          });
+        },
       },
       '/analytics': {
         target: 'https://j13a201.p.ssafy.io',
         changeOrigin: true,
         secure: true,
+        configure: (proxy, _options) => {
+          proxy.on('proxyReq', (proxyReq, req, _res) => {
+            console.log('📊 Proxying analytics:', req.method, req.url, '→', 'https://j13a201.p.ssafy.io' + req.url);
+          });
+        },
       }
     }
   },

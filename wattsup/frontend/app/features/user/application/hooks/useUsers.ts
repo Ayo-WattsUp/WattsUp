@@ -3,7 +3,7 @@ import { UserRole, type User } from "../../domain/User";
 import { UserService } from "../services/UserService";
 import { useState, useEffect } from "react";
 import { userApi } from "../../infrastructure/api/userApi";
-import type { ProfileResponseDto } from "../../infrastructure/dto/UserDto";
+import type { ProfileResponseDto, UpdateProfileRequestDto } from "../../infrastructure/dto/UserDto";
 
 
 const userService = UserService.getInstance();
@@ -124,4 +124,22 @@ export const useCurrentProfile = (): UseCurrentProfileResult => {
   }, []);
 
   return { data, isLoading, error };
+};
+
+/**
+ * 프로필 업데이트 뮤테이션 훅
+ */
+export const useUpdateProfile = () => {
+  return useMutation({
+    mutationFn: (profileData: UpdateProfileRequestDto) =>
+      userApi.updateProfile(profileData),
+    onSuccess: () => {
+      // 성공 시 처리 (예: 토스트 메시지)
+      console.log("프로필 업데이트 성공");
+    },
+    onError: (error) => {
+      // 실패 시 처리
+      console.error("프로필 업데이트 실패:", error);
+    }
+  });
 };

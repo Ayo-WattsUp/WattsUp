@@ -2,6 +2,7 @@ import { httpClient } from "../../../../shared/infrastructure/api/httpClient";
 import type {
   SetUserInfoRequestDto,
   UpdateUserRequestDto,
+  UpdateProfileRequestDto,
   UserResponseDto,
   VerifyOrganizationCodeRequestDto,
   VerifyOrganizationCodeResultDto,
@@ -71,7 +72,7 @@ export const userApi = {
         houseName: apiData.nickname,
         houseCode: "ABC123", // 하드코딩
         email: apiData.email,
-        profileImageUrl: "", // API에서 받은 값 사용 (현재는 빈값)
+        profileImageUrl: apiData.profileImageUrl || "", // API에서 받은 값 사용
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
         updatedAt: apiData.updatedAt
@@ -86,6 +87,44 @@ export const userApi = {
       console.log("API 호출 실패, 목업 데이터 사용:", error);
       return {
         success: true,
+        data: mockProfileData
+      };
+    }
+  },
+
+  /**
+   * 프로필 정보 업데이트 API
+   * PUT /api/v1/users/me
+   */
+  updateProfile: async (
+    profileData: UpdateProfileRequestDto
+  ): Promise<ProfileApiResponse<ProfileResponseDto>> => {
+    try {
+      // 실제 API 호출
+      const response = await httpClient.put("/api/v1/users/me", profileData);
+      const apiData: ApiUserResponseDto = response.data.data;
+
+      // API 데이터를 UI용 데이터로 변환
+      const updatedProfileData: ProfileResponseDto = {
+        id: apiData.userId,
+        houseName: apiData.nickname,
+        houseCode: "ABC123", // 하드코딩
+        email: apiData.email,
+        profileImageUrl: apiData.profileImageUrl || "",
+        timezone: "Asia/Seoul", // 하드코딩
+        createdAt: apiData.createdAt,
+        updatedAt: apiData.updatedAt
+      };
+
+      return {
+        success: true,
+        data: updatedProfileData
+      };
+    } catch (error) {
+      // API 실패 시 현재 데이터 반환 (임시)
+      console.log("프로필 업데이트 실패, 목업 데이터 사용:", error);
+      return {
+        success: false,
         data: mockProfileData
       };
     }

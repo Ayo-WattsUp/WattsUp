@@ -3,11 +3,12 @@ import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState } from "react";
 import { wishlistDeviceData } from "../../../shared/data/mockData";
-import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
+import { useCurrentProfile, useUpdateProfile } from "../../../features/user/application/hooks/useUsers";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
+  const updateProfileMutation = useUpdateProfile();
   const [wishlist, setWishlist] = useState(wishlistDeviceData);
   const [expandedProfile, setExpandedProfile] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
@@ -159,17 +160,32 @@ export default function UserInfo() {
       if (selectedImageFile) {
         try {
           profileImageUrl = await uploadImageToS3(selectedImageFile);
+          console.log("🎯 S3 업로드 성공:", profileImageUrl);
         } catch (uploadError) {
+          console.error("S3 업로드 실패:", uploadError);
           alert("이미지 업로드에 실패했습니다. 프로필명만 저장됩니다.");
         }
       }
 
-      const updateData = {
-        nickname: profileName || profileData?.data.houseName || "",
-        email: profileData?.data.email || "",
-        profileImageUrl: profileImageUrl
-      };
+      // 서버가 기대하는 형식으로 데이터 준비 (빈 값 제거)
+      const updateData: any = {};
 
+      // 값이 있을 때만 포함
+      if (profileName || profileData?.data.houseName) {
+        updateData.nickname = profileName || profileData?.data.houseName;
+      }
+
+      if (profileImageUrl) {
+        updateData.profile_image_url = profileImageUrl;
+      }
+
+      if (profileData?.data.email) {
+        updateData.email = profileData.data.email;
+      }
+
+      console.log("🚀 프로필 업데이트 데이터:", updateData);
+
+      // 임시로 fetch 사용해서 에러 메시지 확인
       const response = await fetch("https://j13a201.p.ssafy.io/api/v1/users/me", {
         method: "PUT",
         headers: {
@@ -179,17 +195,22 @@ export default function UserInfo() {
         body: JSON.stringify(updateData)
       });
 
-      if (response.ok) {
-        alert("프로필 정보가 저장되었습니다.");
-        setExpandedProfile(false);
-        setSelectedImage(null);
-        setSelectedImageFile(null);
-        setProfileName("");
-        // 프로필 데이터 새로고침
-        window.location.reload();
-      } else {
-        alert("프로필 저장에 실패했습니다.");
+      const responseText = await response.text();
+      console.log("🔍 서버 응답:", response.status, responseText);
+
+      if (!response.ok) {
+        throw new Error(`서버 에러 ${response.status}: ${responseText}`);
       }
+
+      alert("프로필 정보가 저장되었습니다.");
+      setExpandedProfile(false);
+      setSelectedImage(null);
+      setSelectedImageFile(null);
+      setProfileName("");
+
+      // 페이지 새로고침 대신 데이터 갱신 (필요시 useCurrentProfile을 useQuery로 변경하여 invalidateQueries 사용)
+      window.location.reload();
+
     } catch (error) {
       console.error("프로필 저장 오류:", error);
       alert("프로필 저장 중 오류가 발생했습니다.");

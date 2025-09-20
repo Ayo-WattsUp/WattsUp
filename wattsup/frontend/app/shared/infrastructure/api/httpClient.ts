@@ -13,8 +13,12 @@ export interface ApiResponse<T> {
   result: T;
 }
 
-const baseUrl =
-  import.meta.env.VITE_USE_PROXY === "1" ? undefined : DEFAULT_API_URL;
+// 임시로 CORS 우회를 위해 직접 API URL 사용
+const baseUrl = DEFAULT_API_URL;
+
+// 디버깅용 로그
+console.log("🔧 VITE_USE_PROXY:", import.meta.env.VITE_USE_PROXY);
+console.log("🔧 baseUrl:", baseUrl);
 
 // Vite Proxy를 사용하지 않을 경우에는 Base URL을 여기서 설정
 // 사용할 경우 Vite config(`vite.config.ts`)에서 설정
