@@ -4,8 +4,22 @@ from typing import Dict, List, Optional, Tuple
 from collections import defaultdict
 import numpy as np
 from datetime import date, datetime
+import asyncio
+from collections import defaultdict
 
 WINDOW_DAYS_DEFAULT = 14
+
+
+class SlidingWindowStore:
+    def __init__(self, window_days: int = WINDOW_DAYS_DEFAULT):
+        self.window_days = int(window_days)
+        self._store: Dict[str, DeviceWindow] = {}
+        self._locks: Dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    async def push_day_async(self, device_id: str, day: str, hourly_wh: List[float]) -> Dict[str, object]:
+        async with self._locks[device_id]:
+            return self.push_day(device_id, day, hourly_wh)
+
 
 @dataclass
 class DailyPowerSample:

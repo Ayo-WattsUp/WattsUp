@@ -2,7 +2,7 @@ from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, SecretStr
 
-BASE_FASTAPI_DIR = Path(__file__).resolve().parents[2]  # .../ai/fastapi
+BASE_FASTAPI_DIR = Path(__file__).resolve().parents[2]  # .../ai/ai-server
 BASE_AI_DIR      = Path(__file__).resolve().parents[3]  # .../ai
 BASE_REPO_DIR    = Path(__file__).resolve().parents[4]  # .../wattsup
 

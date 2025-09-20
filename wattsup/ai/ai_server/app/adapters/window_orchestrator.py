@@ -1,4 +1,8 @@
-# window_orchestrator.py
+'''
+슬라이딩 윈도우 관리
+윈도우 준비되면 모델 입력 텐서(B=1, C=1, L=14, D=59) 빌드
+'''
+
 from __future__ import annotations
 from typing import Dict, List, Optional, Callable, Tuple
 from collections import defaultdict, OrderedDict
