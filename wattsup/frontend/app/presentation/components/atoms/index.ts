@@ -1,4 +1,5 @@
 export { default as Badge } from "./Badge";
+export { default as IconBox } from "./IconBox";
 // export { Button } from "./Button";
 // export { Card } from "./Card";
 // export { Input } from "./Input";

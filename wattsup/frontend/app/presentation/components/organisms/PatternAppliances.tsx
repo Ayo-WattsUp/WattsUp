@@ -1,7 +1,7 @@
 import { TitleText } from "../atoms";
 import AppliancesButtons from "../molecules/AppliancesButtons";
 import UsageButtons from "../molecules/UsageButtons";
-import AppliancesChart from "../molecules/AppliancesChart";
+import AppliancesChart from "../molecules/ChartTotal";
 
 export default function PatternAppliances() {
   return (
