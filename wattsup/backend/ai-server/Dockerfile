@@ -26,9 +26,7 @@ RUN pip install --upgrade pip && \
     else \
         pip install fastapi uvicorn[standard] pydantic pydantic-settings \
                    aiohttp numpy pymongo redis python-dotenv; \
-    fi && \
-    # CPU용 PyTorch (GPU 쓰면 아래 줄 삭제하고 CUDA용 인덱스로 설치)
-    pip install --index-url https://download.pytorch.org/whl/cpu torch
+    fi
 
 # 앱 코드 복사
 COPY . /app
