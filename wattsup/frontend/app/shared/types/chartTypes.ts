@@ -48,3 +48,41 @@ export interface PeakOffPeakData {
   totalCost: number;
   averageDailyUsage: number;
 }
+
+// API 응답 타입 정의
+export interface DailyEnergyData {
+  date: string;
+  energyWh: number;
+  source: "mixed" | "estimated" | "actual";
+}
+
+export interface DeviceData {
+  deviceId: number;
+  deviceName: string;
+  modelName: string;
+  manufacturer: string;
+  daily: DailyEnergyData[];
+  totalWh: number;
+}
+
+export interface DateRange {
+  from: string;
+  to: string;
+  daysRequested: number;
+  daysAvailable: number;
+}
+
+export interface EnergyDataSummary {
+  totalWh: number;
+  deviceCount: number;
+  daysRequested: number;
+  daysAvailable: number;
+}
+
+export interface MonthlyReportResponse {
+  userId: number;
+  range: DateRange;
+  timezone: string;
+  devices: DeviceData[];
+  summary: EnergyDataSummary;
+}

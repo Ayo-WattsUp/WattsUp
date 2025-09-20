@@ -4,6 +4,15 @@ interface StatButtonProps {
   backgroundColor: string;
 }
 
+interface UsageButtonsProps {
+  weeklyAverageHours?: number;
+  mostUsedDay?: string;
+  mostUsedDevice?: string;
+  isDeviceView?: boolean; // 기기별 뷰인지 구분
+  efficiency?: string;
+  peakTime?: string;
+}
+
 const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   <div
     style={{
@@ -60,17 +69,54 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   </div>
 );
 
-export default function UsageButtons() {
-  // Mock 데이터 - 실제로는 API에서 가져와야 함
-  const usageStats = [
+export default function UsageButtons({
+  weeklyAverageHours = 0,
+  mostUsedDay = "월",
+  mostUsedDevice = "기기",
+  isDeviceView = false,
+  efficiency = "보통",
+  peakTime = "오후"
+}: UsageButtonsProps) {
+  // 기기 이름을 카테고리로 변환
+  const getDeviceCategory = (deviceName: string) => {
+    if (deviceName.includes('세탁기')) return '세탁기';
+    if (deviceName.includes('TV') || deviceName.includes('스마트TV')) return 'TV';
+    if (deviceName.includes('에어컨')) return '에어컨';
+    if (deviceName.includes('냉장고')) return '냉장고';
+    // 기본값
+    return deviceName.replace(/삼성|LG/g, '').trim();
+  };
+
+  const usageStats = isDeviceView ? [
     {
-      label: "주간 사용 시간",
-      value: "234h",
+      label: "주간 평균 시간",
+      value: `${weeklyAverageHours}h`,
       backgroundColor: "#6366f1", // 인디고
     },
     {
       label: "피크 데이",
-      value: "토요일",
+      value: `${mostUsedDay}요일`,
+      backgroundColor: "#8b5cf6", // 보라
+    },
+    {
+      label: "효율성",
+      value: efficiency,
+      backgroundColor: "#10b981", // 에메랄드
+    },
+    {
+      label: "주 이용 시간",
+      value: peakTime,
+      backgroundColor: "#06b6d4", // 시안
+    },
+  ] : [
+    {
+      label: "주간 평균 시간",
+      value: `${weeklyAverageHours}h`,
+      backgroundColor: "#6366f1", // 인디고
+    },
+    {
+      label: "피크 데이",
+      value: `${mostUsedDay}요일`,
       backgroundColor: "#8b5cf6", // 보라
     },
     {
@@ -80,7 +126,7 @@ export default function UsageButtons() {
     },
     {
       label: "최다 이용 기기",
-      value: "세탁기",
+      value: getDeviceCategory(mostUsedDevice),
       backgroundColor: "#06b6d4", // 시안
     },
   ];

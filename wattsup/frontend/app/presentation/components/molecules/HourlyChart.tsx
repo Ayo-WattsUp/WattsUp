@@ -134,17 +134,10 @@ export default function HourlyChart({
               tick={{ fontSize: 12, fill: "#6b7280" }}
             />
 
-            {/* Y축 - 사용량 100 단위로 표시 */}
+            {/* Y축 - 숨김 처리 */}
             <YAxis
               domain={[0, yAxisMax]}
-              ticks={Array.from(
-                { length: Math.floor(yAxisMax / 100) + 1 },
-                (_, i) => i * 100
-              )}
-              tickFormatter={(value) => value.toString()}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 12, fill: "#6b7280" }}
+              hide={true}
             />
 
             {/* 실제 사용량 영역 (파란색 그라데이션) */}

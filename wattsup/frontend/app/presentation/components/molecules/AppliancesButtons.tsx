@@ -53,21 +53,28 @@ const ApplianceButton = ({
   </button>
 );
 
-export default function AppliancesButtons() {
-  const [selectedAppliance, setSelectedAppliance] = useState("거실 냉장고");
+interface AppliancesButtonsProps {
+  selectedAppliance?: string;
+  onApplianceSelect?: (appliance: string) => void;
+}
+
+export default function AppliancesButtons({
+  selectedAppliance = "냉장고",
+  onApplianceSelect
+}: AppliancesButtonsProps) {
 
   const getApplianceIcon = (label: string, isSelected: boolean) => {
     const iconColor = isSelected ? "white" : "#374151";
     const iconSize = 32;
 
     switch (label) {
-      case "거실 냉장고":
+      case "냉장고":
         return <Refrigerator size={iconSize} color={iconColor} />;
-      case "안방 에어컨":
+      case "에어컨":
         return <AirVent size={iconSize} color={iconColor} />;
       case "세탁기":
         return <WashingMachine size={iconSize} color={iconColor} />;
-      case "거실 TV":
+      case "TV":
         return <Monitor size={iconSize} color={iconColor} />;
       default:
         return <Refrigerator size={iconSize} color={iconColor} />;
@@ -75,10 +82,10 @@ export default function AppliancesButtons() {
   };
 
   const appliances = [
-    { label: "거실 냉장고" },
-    { label: "안방 에어컨" },
+    { label: "냉장고" },
+    { label: "에어컨" },
     { label: "세탁기" },
-    { label: "거실 TV" },
+    { label: "TV" },
   ];
 
   return (
@@ -101,7 +108,7 @@ export default function AppliancesButtons() {
             selectedAppliance === appliance.label
           )}
           isSelected={selectedAppliance === appliance.label}
-          onClick={() => setSelectedAppliance(appliance.label)}
+          onClick={() => onApplianceSelect?.(appliance.label)}
         />
       ))}
     </div>

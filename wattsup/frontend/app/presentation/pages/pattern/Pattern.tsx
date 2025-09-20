@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ToggleSwitch } from "../../components/atoms";
 import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
@@ -7,20 +7,183 @@ import AppliancesButtons from "../../components/molecules/AppliancesButtons";
 import ChartTotal from "../../components/molecules/ChartTotal";
 import CardList from "../../components/organisms/CardList";
 import {
-  monthlyDailyCumulativeData,
-  currentMonthInfo,
+  mockMonthlyReportData,
 } from "../../../shared/data/mockData";
+import {
+  calculateWeeklyAverageUsageHours,
+  calculateMostUsedDayOfWeek,
+  calculateMostUsedDevice,
+  calculateSingleDeviceWeeklyAverageHours,
+  calculateSingleDeviceMostUsedDay,
+  calculateDeviceEfficiency,
+  convertDeviceDataForChart,
+  getDeviceCategory,
+} from "../../../shared/utils/patternCalculations";
+import PatternCacheManager from "../../../shared/utils/patternCache";
+import {
+  convertToMonthlyData,
+  calculateMaxUsage,
+  getCurrentMonthInfo
+} from "../../../shared/utils/monthlyDataConverter";
 
 export default function ConsumptionPattern() {
   // 토글 스위치 상태 관리
   const [viewMode, setViewMode] = useState<"left" | "right">("left");
 
-  // 최대 사용량 계산 (실제 + 예측 중 최대값)
-  const maxUsage = Math.max(
-    ...monthlyDailyCumulativeData.map((d) =>
-      Math.max(d.actualUsage || 0, d.predictedUsage || 0)
-    )
-  );
+  // 기기 선택 상태 관리
+  const [selectedAppliance, setSelectedAppliance] = useState("냉장고");
+
+  // 전체 패턴 분석 데이터
+  const [patternAnalysis, setPatternAnalysis] = useState({
+    weeklyAverageHours: 0,
+    mostUsedDay: { day: '', usage: 0 },
+    mostUsedDevice: { deviceName: '', usage: 0 }
+  });
+
+  // 개별 기기 패턴 분석 데이터
+  const [devicePatternAnalysis, setDevicePatternAnalysis] = useState({
+    weeklyAverageHours: 0,
+    mostUsedDay: { day: '', usage: 0 },
+    efficiency: '보통',
+    peakTime: '오후',
+    chartData: [] as { day: string; usage: number }[],
+    dateRange: ''
+  });
+
+  // 오늘 날짜 기준 전날 계산 (한국 시간)
+  const getYesterday = () => {
+    const today = new Date();
+    // 한국 시간대로 오늘 날짜 가져오기
+    const koreaToday = new Date(today.toLocaleString("en-US", {timeZone: "Asia/Seoul"}));
+    const yesterday = new Date(koreaToday);
+    yesterday.setDate(koreaToday.getDate() - 1);
+
+    // YYYY-MM-DD 형식으로 변환
+    const year = yesterday.getFullYear();
+    const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+    const day = String(yesterday.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const [baseDate] = useState(getYesterday());
+
+  // 카테고리를 실제 기기명으로 매핑
+  const getDeviceNameByCategory = (category: string): string => {
+    const deviceMap: { [key: string]: string } = {
+      '냉장고': 'LG 디오스 냉장고',
+      '에어컨': '삼성 무풍에어컨',
+      '세탁기': '삼성 세탁기',
+      'TV': 'LG 스마트TV'
+    };
+    return deviceMap[category] || deviceMap['냉장고'];
+  };
+
+  // 개별 기기 패턴 계산
+  const calculateDevicePattern = (category: string) => {
+    // 캐시 확인
+    if (PatternCacheManager.hasDevicePatternCache(category)) {
+      const cachedDevicePattern = PatternCacheManager.getCachedDevicePattern(category);
+      if (cachedDevicePattern) {
+        console.log(`📱 ${category} 패턴: 캐시에서 로드`);
+        setDevicePatternAnalysis(cachedDevicePattern);
+        return;
+      }
+    }
+
+    console.log(`🔄 ${category} 패턴: 새로 계산`);
+
+    const deviceName = getDeviceNameByCategory(category);
+    const data = mockMonthlyReportData;
+
+    const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(data, deviceName, baseDate);
+    const mostUsedDay = calculateSingleDeviceMostUsedDay(data, deviceName, baseDate);
+    const efficiency = calculateDeviceEfficiency(data, deviceName, baseDate);
+
+    // 차트 데이터 생성 (전주 월~일)
+    const { chartData, dateRange } = convertDeviceDataForChart(data, deviceName, baseDate);
+
+    // 주 이용 시간은 임시로 고정값 사용 (API 연결 후 계산 로직 추가 예정)
+    const peakTime = "오후";
+
+    const calculatedDevicePattern = {
+      weeklyAverageHours,
+      mostUsedDay,
+      efficiency,
+      peakTime,
+      chartData,
+      dateRange
+    };
+
+    setDevicePatternAnalysis(calculatedDevicePattern);
+
+    // 계산 결과 캐시에 저장
+    PatternCacheManager.saveDevicePattern(category, calculatedDevicePattern);
+  };
+
+  useEffect(() => {
+    const fetchPatternData = async () => {
+      try {
+        // 캐시 확인
+        if (PatternCacheManager.hasOverallPatternCache()) {
+          const cachedPattern = PatternCacheManager.getCachedOverallPattern();
+          if (cachedPattern) {
+            console.log('📊 기간별 패턴: 캐시에서 로드');
+            setPatternAnalysis(cachedPattern);
+            return;
+          }
+        }
+
+        console.log('🔄 기간별 패턴: 새로 계산');
+
+        // 캐시에 없으면 API 호출 및 계산
+        // 실제 API 호출 코드 (현재는 주석 처리)
+        /*
+        const response = await fetch('https://j13a201.p.ssafy.io/api/v1/reports/monthly', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac'
+          }
+        });
+        const data = await response.json();
+        */
+
+        // 목업 데이터 사용
+        const data = mockMonthlyReportData;
+
+        // 패턴 분석 계산
+        const weeklyAverageHours = calculateWeeklyAverageUsageHours(data, baseDate);
+        const mostUsedDay = calculateMostUsedDayOfWeek(data, baseDate);
+        const mostUsedDevice = calculateMostUsedDevice(data, baseDate);
+
+        const calculatedPattern = {
+          weeklyAverageHours,
+          mostUsedDay,
+          mostUsedDevice
+        };
+
+        setPatternAnalysis(calculatedPattern);
+
+        // 계산 결과 캐시에 저장
+        PatternCacheManager.saveOverallPattern(calculatedPattern);
+
+      } catch (error) {
+        console.error('패턴 데이터 로딩 실패:', error);
+      }
+    };
+
+    fetchPatternData();
+  }, [baseDate]);
+
+  // 기기 선택 변경 시 개별 기기 패턴 계산
+  useEffect(() => {
+    calculateDevicePattern(selectedAppliance);
+  }, [selectedAppliance, baseDate]);
+
+  // 실제 누적 데이터 생성
+  const monthlyData = convertToMonthlyData(mockMonthlyReportData, baseDate);
+  const maxUsage = calculateMaxUsage(monthlyData);
+  const currentMonthInfo = getCurrentMonthInfo(baseDate);
 
   return (
     <div style={{
@@ -62,9 +225,10 @@ export default function ConsumptionPattern() {
             marginBottom: "10px"
           }}>
             <div style={{ width: "100%", height: "100%" }}>
-              <UsageTitle />
+              <UsageTitle baseDate={baseDate} />
             </div>
           </div>
+
 
           {/* 3. 캐러셀 피크 데이 영역 - 90px 높이, 좌우 10px 패딩 */}
           <div style={{
@@ -75,7 +239,11 @@ export default function ConsumptionPattern() {
             backgroundColor: "transparent",
             display: "flex"
           }}>
-            <UsageButtons />
+            <UsageButtons
+              weeklyAverageHours={patternAnalysis.weeklyAverageHours}
+              mostUsedDay={patternAnalysis.mostUsedDay.day}
+              mostUsedDevice={patternAnalysis.mostUsedDevice.deviceName}
+            />
           </div>
 
           {/* 4. 그래프 영역 - 315px 높이, 10px 패딩 */}
@@ -89,7 +257,7 @@ export default function ConsumptionPattern() {
           }}>
             <div style={{ width: "100%", height: "100%" }}>
               <HourlyChart
-                data={monthlyDailyCumulativeData}
+                data={monthlyData}
                 maxUsage={maxUsage}
                 monthName={currentMonthInfo.monthName}
                 today={currentMonthInfo.today}
@@ -110,7 +278,10 @@ export default function ConsumptionPattern() {
             flexDirection: "column",
             justifyContent: "center"
           }}>
-            <AppliancesButtons />
+            <AppliancesButtons
+              selectedAppliance={selectedAppliance}
+              onApplianceSelect={setSelectedAppliance}
+            />
           </div>
 
           {/* 3. 기기별 종합 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
@@ -122,7 +293,7 @@ export default function ConsumptionPattern() {
             backgroundColor: "transparent",
             display: "flex",
             alignItems: "center",
-            justifyContent: "flex-start"
+            justifyContent: "space-between"
           }}>
             <div style={{
               fontSize: "24px",
@@ -133,6 +304,16 @@ export default function ConsumptionPattern() {
             }}>
               기기별 종합 분석
             </div>
+            {devicePatternAnalysis.dateRange && (
+              <div style={{
+                fontSize: "12px",
+                color: "#6b7280",
+                fontFamily: "Paperlogy-3Light",
+                fontWeight: "300"
+              }}>
+                기준 {devicePatternAnalysis.dateRange}
+              </div>
+            )}
           </div>
 
           {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
@@ -144,7 +325,14 @@ export default function ConsumptionPattern() {
             backgroundColor: "transparent",
             display: "flex"
           }}>
-            <UsageButtons />
+            <UsageButtons
+              weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
+              mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
+              mostUsedDevice={selectedAppliance}
+              efficiency={devicePatternAnalysis.efficiency}
+              peakTime={devicePatternAnalysis.peakTime}
+              isDeviceView={true}
+            />
           </div>
 
           {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
@@ -156,7 +344,10 @@ export default function ConsumptionPattern() {
             backgroundColor: "transparent",
             display: "flex"
           }}>
-            <ChartTotal />
+            <ChartTotal
+              chartData={devicePatternAnalysis.chartData}
+              deviceName={getDeviceNameByCategory(selectedAppliance)}
+            />
           </div>
 
           {/* 3. 개별 기기 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
