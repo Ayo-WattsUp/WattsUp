@@ -1,40 +1,31 @@
-# services/inference_service.py
+# app/services/inference_service.py
 from __future__ import annotations
 import os
 import logging
 from typing import Dict, List, Tuple, Optional
+from datetime import datetime, timedelta, date
 
 import torch
 import numpy as np
 
 from app.core.config import settings
-# 아키텍처 클래스 (학습 때 사용한 것과 동일한 파일/클래스명이어야 함)
 from models.multi_channel_tft_model import MultiChannelTemporalFusionTransformer
-
-# 학습 때와 동일한 피처 매핑 로직
 from app.adapters.feature_mapper import (
-    map_daily_inputs_to_features,      # (static_51, daily_59) 생성
-    appliance_slot_from_name,       # 이름→채널(1..24)
+    map_daily_inputs_to_features,
+    appliance_slot_from_name,
 )
 
 logger = logging.getLogger(__name__)
 
-# 고정 하이퍼파라미터 (학습과 동일해야 함)
 NUM_CHANNELS = 24
 SEQ_LEN      = 14
-PRED_LEN     = 30
 FEAT_D       = 59
 STATIC_D     = 51
 
 class InferenceService:
-    """
-    - 서버 구동 시 1회 모델 로드
-    - '가구 단위'로 24채널 동시 추론
-    - 슬라이딩 윈도우(각 디바이스별 14일×24h)를 받아서 모델 입력으로 매핑
-    """
-
     def __init__(
         self,
+        window_store=None,
         model_path: Optional[str] = None,
         model_name: Optional[str] = None,
         device: str = "cpu",
@@ -43,15 +34,35 @@ class InferenceService:
         num_layers: int = 2,
         dropout: float = 0.1,
     ) -> None:
+        self.window_store = window_store
         self.model_path = model_path or settings.model_path
         self.model_name = model_name or settings.model_name
         self.device = torch.device(device)
 
-        # 모델 인스턴스 생성 (학습과 동일한 하이퍼파라미터)
+        # --- 체크포인트에서 내부 헤드 길이(=학습 pred_len) 추론 ---
+        self.pred_len = 30  # fallback
+        self._ckpt = None
+        ckpt_file = os.path.join(self.model_path, self.model_name)
+        if not os.path.isfile(ckpt_file):
+            raise FileNotFoundError(f"모델 체크포인트가 없습니다: {ckpt_file}")
+        self._ckpt = torch.load(ckpt_file, map_location="cpu")
+        state = self._ckpt.get("model_state_dict", self._ckpt)
+        inferred = None
+        for k, v in state.items():
+            if k.startswith("output_layers.0") and k.endswith("3.weight") and v.ndim == 2:
+                inferred = int(v.shape[0])  # out_features = pred_len
+                break
+        if inferred:
+            self.pred_len = inferred
+            logger.info(f"[InferenceService] checkpoint pred_len={self.pred_len}")
+        else:
+            logger.warning("[InferenceService] pred_len inference failed; using default 30")
+
+        # --- 모델 생성(체크포인트의 pred_len으로) & 가중치 로드 ---
         self.model = MultiChannelTemporalFusionTransformer(
             num_channels=NUM_CHANNELS,
             sequence_length=SEQ_LEN,
-            prediction_length=PRED_LEN,
+            prediction_length=self.pred_len,  # <-- 7처럼 체크포인트와 일치
             feature_dim=FEAT_D,
             static_feature_dim=STATIC_D,
             hidden_size=hidden_size,
@@ -60,123 +71,202 @@ class InferenceService:
             dropout=dropout,
         ).to(self.device)
 
-        # 가중치 로드
-        self._load_checkpoint()
-
-        # 추론 전용
+        self.model.load_state_dict(state)  # strict=True
         self.model.eval()
         torch.set_grad_enabled(False)
 
-    def _load_checkpoint(self) -> None:
-        ckpt_file = os.path.join(self.model_path, self.model_name)
-        if not os.path.isfile(ckpt_file):
-            raise FileNotFoundError(f"모델 체크포인트가 없습니다: {ckpt_file}")
+        # 최종 목표 지평 (환경변수 없으면 30일)
+        self.target_horizon = getattr(settings, "prediction_horizon_days", 30)
 
-        logger.info(f"Loading model checkpoint from: {ckpt_file}")
-        ckpt = torch.load(ckpt_file, map_location=self.device)
+    # ----------------- 공개 API -----------------
 
-        # 일반적인 두 케이스 지원
-        if isinstance(ckpt, dict) and "model_state_dict" in ckpt:
-            self.model.load_state_dict(ckpt["model_state_dict"])
-        elif isinstance(ckpt, dict):
-            # plain state_dict로 저장된 경우
-            self.model.load_state_dict(ckpt)
-        else:
-            # TorchScript가 아닌 이상 이 케이스는 드묾
-            raise ValueError("알 수 없는 체크포인트 포맷입니다 (state_dict 미탑재).")
+    async def run_for_house_async(self, meta_today: Dict) -> List[Dict]:
+        if self.window_store is None:
+            logger.warning("window_store가 없습니다. 예측을 수행하지 않습니다.")
+            return []
 
-        logger.info("모델 가중치 로드 완료")
+        house_id = str(meta_today.get("houseId", ""))
+        appliances = meta_today.get("appliances", []) or []
 
-    # --------- public API ----------
+        windows_per_device: Dict[str, List[List[float]]] = {}
+        last_day_per_device: Dict[str, date] = {}
 
-    def predict_house(
+        for ap in appliances:
+            dev_id = str(ap.get("deviceId") or "")
+            if not dev_id:
+                continue
+            if not self.window_store.is_ready(dev_id):
+                continue
+            wnd = self.window_store.get_window(dev_id)
+            if not wnd or len(wnd) != SEQ_LEN:
+                continue
+            windows_per_device[dev_id] = [s.hourly_wh for s in wnd]
+            y, m, d = map(int, wnd[-1].day.split("-"))
+            last_day_per_device[dev_id] = date(y, m, d)
+
+        if not windows_per_device:
+            logger.info(f"[Inference] house={house_id} ready device 없음. skip")
+            return []
+
+        # ---- 여기서 30일 확장 예측 실행 ----
+        pred_30 = self.predict_house_extended(
+            house_meta_today=meta_today,
+            windows_per_device=windows_per_device,
+            appliances_today=appliances,
+            target_horizon=self.target_horizon,   # 보통 30
+        )
+
+        now_iso = datetime.utcnow().isoformat() + "Z"
+        docs: List[Dict] = []
+        model_meta = {
+            "name": "MultiChannelTFT",
+            "version": (self.model_name or "v1"),
+            "prediction_length": self.target_horizon,
+            "internal_chunk": self.pred_len,  # ex) 7
+        }
+
+        for ap in appliances:
+            dev_id = str(ap.get("deviceId") or "")
+            if dev_id not in pred_30:
+                continue
+
+            dev_name = ap.get("name") or "etc"
+            last_day = last_day_per_device.get(dev_id, datetime.utcnow().date())
+            start_dt = last_day + timedelta(days=1)
+            end_dt = start_dt + timedelta(days=self.target_horizon - 1)
+
+            yhat = pred_30[dev_id]
+            days_map: Dict[str, float] = {}
+            cur = start_dt
+            for v in yhat:
+                days_map[cur.isoformat()] = float(v)
+                cur += timedelta(days=1)
+
+            docs.append({
+                "device_id": dev_id,
+                "userId": house_id,
+                "name": dev_name,
+                "generated_at": now_iso,
+                "model": model_meta,
+                "horizon_days": self.target_horizon,
+                "start_date": start_dt.isoformat(),
+                "end_date": end_dt.isoformat(),
+                "days": days_map,
+            })
+
+        return docs
+
+    # ----------------- 30일 확장 핵심 -----------------
+
+    def predict_house_extended(
         self,
         house_meta_today: Dict,
-        # windows_per_device: { device_id: [ [24], [24], ..., (최근 14일) ] }
         windows_per_device: Dict[str, List[List[float]]],
-        # appliances_today: [{name, deviceId, energy_efficiency, active_inactive}, ...]
         appliances_today: Optional[List[Dict]] = None,
+        target_horizon: int = 30,
     ) -> Dict[str, List[float]]:
         """
-        가구 1개 단위로 24채널 동시 추론을 수행합니다.
-        반환: { device_id: [30길이 예측(Wh)], ... }
+        내부 헤드 길이(self.pred_len, 예: 7)로 여러 번 롤링 실행하여 target_horizon(예: 30)까지 확장.
+        반환: { device_id: [target_horizon 길이 예측] }
         """
-        # 1) 채널 배치 결정(기기명 → 채널 인덱스)
-        #    device_id -> device_name 매핑 만들기
+        # 사본을 만들어서 안전하게 수정
+        cur_windows = {k: [list(x) for x in v] for k, v in windows_per_device.items()}
+        results: Dict[str, List[float]] = {k: [] for k in windows_per_device.keys()}
+
+        # 디바이스 이름 매핑
         devname_by_id = {}
         for ap in (appliances_today or []):
-            did = str(ap.get("deviceId"))
-            nm  = str(ap.get("name", "기타"))
+            did = str(ap.get("deviceId") or "")
+            nm  = str(ap.get("name", "etc"))
             if did:
                 devname_by_id[did] = nm
 
-        # 2) 텐서 빌드 (1, 24, 14, 59), (1, 51) + 채널→device_id 역매핑
+        # 장치별 시간대별 비율 패턴(24길이)을 미리 계산
+        base_patterns = {
+            dev_id: self._avg_hourly_pattern(cur_windows[dev_id]) for dev_id in cur_windows.keys()
+        }
+
+        remaining = int(target_horizon)
+        while remaining > 0:
+            # 1) 현재 창으로 한 번 추론 (길이 = self.pred_len)
+            chunk_pred = self._predict_once(house_meta_today, cur_windows, devname_by_id)  # {dev_id: [pred_len]}
+
+            # 2) 이번에 실제로 사용할 스텝 수
+            take = min(self.pred_len, remaining)
+
+            # 3) 결과 누적 + 창을 앞으로 미는 작업
+            for dev_id, seq in chunk_pred.items():
+                # 3-1) 결과 누적
+                results[dev_id].extend(seq[:take])
+
+                # 3-2) 창 업데이트: 예측한 하루 총합을 시간대별로 분배하여 24시각 배열로 만든 뒤 append
+                pattern = base_patterns.get(dev_id) or np.ones(24, dtype=np.float32) / 24.0
+                for i in range(take):
+                    total = float(seq[i])
+                    hourly = self._synthesize_hourly_from_total(total, pattern)  # 길이 24
+                    # 창 갱신
+                    cur_windows[dev_id].append(hourly)
+                    if len(cur_windows[dev_id]) > SEQ_LEN:
+                        cur_windows[dev_id].pop(0)
+
+                # (옵션) 패턴을 예측일 포함하여 서서히 업데이트하고 싶다면 여기서 pattern 재계산
+                # base_patterns[dev_id] = self._avg_hourly_pattern(cur_windows[dev_id])
+
+            remaining -= take
+
+        return results
+
+    # 한 번 추론(현재 창 그대로)
+    def _predict_once(
+        self,
+        house_meta_today: Dict,
+        windows_per_device: Dict[str, List[List[float]]],
+        devname_by_id: Dict[str, str],
+    ) -> Dict[str, List[float]]:
         x_feat, x_static, ch_to_dev = self._build_input_tensors(
-            house_meta_today, windows_per_device, devname_by_id
+            daily_meta=house_meta_today,
+            windows_per_device=windows_per_device,
+            devname_by_id=devname_by_id
         )
-
-        # 3) 모델 추론
         with torch.no_grad():
-            y = self.model(x_feat.to(self.device), x_static.to(self.device))  # (1, 24, 30)
-            y = y.squeeze(0).cpu().numpy()  # (24, 30)
+            y = self.model(x_feat.to(self.device), x_static.to(self.device))  # (1, 24, self.pred_len)
+            y = y.squeeze(0).cpu().numpy()  # (24, self.pred_len)
 
-        # 4) 채널→device_id 매핑으로 결과 정리
-        result: Dict[str, List[float]] = {}
+        out: Dict[str, List[float]] = {}
         for ch_idx, device_id in ch_to_dev.items():
             if device_id is None:
                 continue
-            result[device_id] = y[ch_idx, :].astype(float).tolist()
+            out[device_id] = y[ch_idx, :].astype(float).tolist()
+        return out
 
-        return result
-
-    # --------- helpers ----------
-
+    # 창→입력 텐서 구성 (기존과 동일)
     def _build_input_tensors(
         self,
         daily_meta: Dict,
         windows_per_device: Dict[str, List[List[float]]],
         devname_by_id: Dict[str, str],
     ) -> Tuple[torch.Tensor, torch.Tensor, Dict[int, Optional[str]]]:
-        """
-        - daily_meta: 금일 메타데이터(JSON) (houseType/temperature/... + appliances)
-        - windows_per_device: 각 device_id별 14×24 리스트
-        - devname_by_id: device_id -> name
-        반환:
-          features: (1, 24, 14, 59)
-          static:   (1, 51)
-          ch_to_dev:{ ch_idx(int 0..23) : device_id or None }
-        """
-        # 채널별(0..23) 14일×59를 담을 버퍼
         features = np.zeros((NUM_CHANNELS, SEQ_LEN, FEAT_D), dtype=np.float32)
         ch_to_dev: Dict[int, Optional[str]] = {i: None for i in range(NUM_CHANNELS)}
 
-        # 1) 먼저 household-level static(51)을 만든다.
-        #    static은 모델 내부에서 (B,1,1,H)로 브로드캐스트 되므로 1개만 필요
-        #    -> 어떤 채널의 device_name을 쓸지? 학습 코드 특성상 첫 채널의 것을 사용했기 때문에
-        #       여기서는 '첫 번째 실제 데이터가 있는 채널'의 이름을 사용.
         first_device_id = next(iter(windows_per_device.keys()), None)
-        first_device_name = devname_by_id.get(first_device_id, "기타") if first_device_id else "기타"
+        if first_device_id:
+            static_51, _ = map_daily_inputs_to_features(
+                daily_meta=daily_meta,
+                device_id=str(first_device_id),
+                hourly_wh=[0.0] * 24,
+            )
+        else:
+            static_51 = [0.0] * STATIC_D
 
-        # dummy hourly(24)로 daily_59를 만들 때 쓰지는 않지만, static은 따로 build
-        static_51, _ = map_daily_inputs_to_features(
-            daily_meta=daily_meta,
-            device_id=str(first_device_id) if first_device_id else "",
-            hourly_wh=[0.0]*24,
-        )
-
-        # 2) 각 device_id를 채널 인덱스로 매핑 → 채널 위치에 14일×59 넣기
         for device_id, days24 in windows_per_device.items():
-            # days24: List[List[float]] 길이 14, 각 원소 길이 24
-            dev_name = devname_by_id.get(device_id, "기타")
+            dev_name = devname_by_id.get(device_id, "etc")
             ch_1based = appliance_slot_from_name(dev_name)  # 1..24
             ch_idx = ch_1based - 1
 
             if len(days24) != SEQ_LEN:
-                raise ValueError(
-                    f"device {device_id} window length must be {SEQ_LEN}, got {len(days24)}"
-                )
+                raise ValueError(f"device {device_id} window length must be {SEQ_LEN}, got {len(days24)}")
 
-            # 14일 모두에 대해 daily_59 생성 (날씨/가동패턴은 금일 메타 복제)
             for t, hourly in enumerate(days24):
                 _, daily_59 = map_daily_inputs_to_features(
                     daily_meta=daily_meta,
@@ -187,7 +277,36 @@ class InferenceService:
 
             ch_to_dev[ch_idx] = device_id
 
-        # (C,L,D) -> (1,C,L,D)
-        x_feat = torch.from_numpy(features).unsqueeze(0)        # (1,24,14,59)
+        x_feat = torch.from_numpy(features).unsqueeze(0)  # (1,24,14,59)
         x_stat = torch.from_numpy(np.asarray(static_51, np.float32)).unsqueeze(0)  # (1,51)
         return x_feat, x_stat, ch_to_dev
+
+    # ---- 시간대별 패턴 계산 & 합계 분배 유틸 ----
+    @staticmethod
+    def _avg_hourly_pattern(days24: List[List[float]]) -> np.ndarray:
+        """최근 창에서 (각 시각 Wh / 일합계)의 평균을 구해 24길이 분포로 반환."""
+        eps = 1e-6
+        fracs = []
+        for arr in days24:
+            s = float(np.nansum(arr))
+            if s <= eps:
+                continue
+            fracs.append(np.asarray(arr, dtype=np.float32) / s)
+        if not fracs:
+            return np.ones(24, dtype=np.float32) / 24.0
+        pat = np.mean(np.stack(fracs, axis=0), axis=0)
+        pat = np.clip(pat, 0.0, None)
+        if pat.sum() <= eps:
+            return np.ones(24, dtype=np.float32) / 24.0
+        return (pat / pat.sum()).astype(np.float32)
+
+    @staticmethod
+    def _synthesize_hourly_from_total(total: float, pattern: np.ndarray) -> List[float]:
+        """일합계(total)를 시간대 비율(pattern)로 분배하여 길이 24 시계열을 생성."""
+        total = max(float(total), 0.0)
+        hourly = (pattern * total).astype(np.float32)
+        # 합이 미세하게 어긋나면 마지막에 보정
+        diff = float(total - hourly.sum())
+        if abs(diff) > 1e-4:
+            hourly[-1] = float(hourly[-1] + diff)
+        return hourly.tolist()

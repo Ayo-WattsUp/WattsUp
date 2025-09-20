@@ -40,8 +40,8 @@ async def init_mongo() -> None:
     _db = _mongo_client[dbname]
 
     # device_id unique 인덱스 (한 기기당 한 문서)
-    await _db[FORECAST_COLL].create_index("device_id", unique=True)
-    logger.info(f"Mongo 연결 완료: db={dbname}, coll={FORECAST_COLL}")
+    await _db[MONGODB_FORECAST_COLL].create_index("device_id", unique=True)
+    logger.info(f"Mongo 연결 완료: db={dbname}, coll={MONGODB_FORECAST_COLL}")
 
 async def close_mongo() -> None:
     """애플리케이션 종료 시 Mongo 연결 종료"""
@@ -54,7 +54,7 @@ async def close_mongo() -> None:
 def _coll():
     if not _db:
         raise RuntimeError("Mongo가 초기화되지 않았습니다. init_mongo()가 먼저 호출되어야 합니다.")
-    return _db[FORECAST_COLL]
+    return _db[MONGODB_FORECAST_COLL]
 
 # ---------------------
 # 저장 로직 (덮어쓰기)

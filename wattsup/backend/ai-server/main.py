@@ -20,13 +20,15 @@ from app.core.config import settings
 #     UserMetadataRequest, UserMetadataResponse, UserMetadata
 # )
 # from app.adapters.mcp_tools import mcp_tools
-# from app.adapters.ml_model import power_model, recommendation_model
+from app.adapters.ml_model import power_model, recommendation_model
 from app.adapters.realtime_processor import realtime_processor, data_collector
 from app.databases.database import get_db, db_manager
 from app.adapters.user_metadata_router import router as user_metadata_router
 from app.adapters.user_metadata_scheduler import user_metadata_scheduler
 
-from app.workers import daily_pipeline
+from app.schemas.common import RealTimeData
+
+from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 from app.databases.database_mongo import init_mongo, close_mongo
 
 # 로깅 설정
@@ -59,7 +61,7 @@ async def lifespan(app: FastAPI):
     test_users = ["user_001", "user_002", "user_003"]
     data_collector.start_simulation(test_users)
     
-    await daily_pipeline.start()
+    await daily_pipeline_worker.start()
     yield
     
     # 종료 시 실행
@@ -67,7 +69,7 @@ async def lifespan(app: FastAPI):
     await user_metadata_scheduler.stop()
     data_collector.stop_simulation()
     realtime_processor.stop()
-    await daily_pipeline.stop()
+    await daily_pipeline_worker.stop()
     await close_mongo()
 
 # FastAPI 앱 생성
