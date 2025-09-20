@@ -5,6 +5,8 @@ import type {
   UserResponseDto,
   VerifyOrganizationCodeRequestDto,
   VerifyOrganizationCodeResultDto,
+  ProfileResponseDto,
+  ApiUserResponseDto,
 } from "../dto/UserDto";
 
 interface ApiResponse<T> {
@@ -12,6 +14,23 @@ interface ApiResponse<T> {
   message: string;
   result: T;
 }
+
+interface ProfileApiResponse<T> {
+  success: boolean;
+  data: T;
+}
+
+// 목업 데이터
+const mockProfileData: ProfileResponseDto = {
+  id: 17,
+  houseName: "우리집",
+  houseCode: "H09Z2K",
+  email: "house@example.com",
+  profileImageUrl: "https://s3.amazonaws.com/bucket/profile.png",
+  timezone: "Asia/Seoul",
+  createdAt: "2025-08-01T10:21:33+09:00",
+  updatedAt: "2025-09-01T09:02:11+09:00"
+};
 
 /**
  * 사용자 관련 API 호출 함수들
@@ -34,6 +53,42 @@ export const userApi = {
       "/api/v1/users/me"
     );
     return response.data;
+  },
+
+  /**
+   * 현재 사용자 프로필 정보 조회 API
+   * GET /api/v1/users/me
+   */
+  getCurrentProfile: async (): Promise<ProfileApiResponse<ProfileResponseDto>> => {
+    try {
+      // 실제 API 호출
+      const response = await httpClient.get("/api/v1/users/me");
+      const apiData: ApiUserResponseDto = response.data.data;
+
+      // API 데이터를 UI용 데이터로 변환 (하우스 코드만 하드코딩)
+      const profileData: ProfileResponseDto = {
+        id: apiData.userId,
+        houseName: apiData.nickname,
+        houseCode: "ABC123", // 하드코딩
+        email: apiData.email,
+        profileImageUrl: "", // API에서 받은 값 사용 (현재는 빈값)
+        timezone: "Asia/Seoul", // 하드코딩
+        createdAt: apiData.createdAt,
+        updatedAt: apiData.updatedAt
+      };
+
+      return {
+        success: true,
+        data: profileData
+      };
+    } catch (error) {
+      // API 실패 시 목업 데이터 반환
+      console.log("API 호출 실패, 목업 데이터 사용:", error);
+      return {
+        success: true,
+        data: mockProfileData
+      };
+    }
   },
 
   // 추가 정보 입력

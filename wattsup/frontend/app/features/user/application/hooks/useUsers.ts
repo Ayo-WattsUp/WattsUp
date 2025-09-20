@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserRole, type User } from "../../domain/User";
 import { UserService } from "../services/UserService";
+import { useState, useEffect } from "react";
+import { userApi } from "../../infrastructure/api/userApi";
+import type { ProfileResponseDto } from "../../infrastructure/dto/UserDto";
+
 
 const userService = UserService.getInstance();
 
@@ -86,4 +90,38 @@ export const useSetUserInfoMutation = () => {
       queryClient.setQueryData(["currentUser"], user);
     },
   });
+};
+
+interface UseCurrentProfileResult {
+  data: { success: boolean; data: ProfileResponseDto } | null;
+  isLoading: boolean;
+  error: string | null;
+}
+
+/**
+ * 현재 사용자 프로필 정보 조회 훅
+ */
+export const useCurrentProfile = (): UseCurrentProfileResult => {
+  const [data, setData] = useState<{ success: boolean; data: ProfileResponseDto } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        setIsLoading(true);
+        setError(null);
+        const result = await userApi.getCurrentProfile();
+        setData(result);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "프로필을 불러오는데 실패했습니다");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  return { data, isLoading, error };
 };
