@@ -11,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import mean_squared_error, r2_score
 import logging
 from pathlib import Path
-from config import settings
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 

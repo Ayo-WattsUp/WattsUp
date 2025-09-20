@@ -11,9 +11,10 @@ import logging
 from datetime import datetime
 import time
 
-from database import db_manager
-from ml_model import power_model, recommendation_model
-from models import UserInfo, ProductInfo, FeatureImportance, UserPreference
+from app.databases.database import db_manager
+from app.adapters.ml_model import power_model, recommendation_model
+from app.schemas import UserInfo, ProductInfo, FeatureImportance, UserPreference
+from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +22,7 @@ class WattsUpMCPTools:
     """WattsUp AI 서버 MCP Tools 클래스"""
     
     def __init__(self):
-        self.server = Server("wattsup-ai-server")
+        self.server = Server(settings.mcp_server_name)
         self.setup_tools()
     
     def setup_tools(self):
