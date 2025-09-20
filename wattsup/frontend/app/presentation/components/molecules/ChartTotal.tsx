@@ -6,12 +6,60 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import { individualApplianceUsageData } from "../../../shared/data/mockData";
 
-export default function ChartTotal() {
-  // 고정된 에어컨 데이터 사용
-  const chartData = individualApplianceUsageData.airConditioner;
+interface ChartTotalProps {
+  chartData?: { day: string; usage: number }[];
+  deviceName?: string;
+}
+
+export default function ChartTotal({
+  chartData = [],
+  deviceName = ""
+}: ChartTotalProps) {
   const chartColor = "#8B5FE8";
+
+  // 기기별 최적화된 Y축 범위 계산
+  const calculateYAxisRange = (data: { day: string; usage: number }[], device: string) => {
+    if (data.length === 0) return { min: 0, max: 100 };
+
+    const values = data.map(d => d.usage);
+    const minUsage = Math.min(...values);
+    const maxUsage = Math.max(...values);
+
+    // 기기별 특성에 따른 최적화
+    if (device.includes('세탁기')) {
+      // 세탁기: 0과 높은값의 차이가 큰 패턴
+      return {
+        min: 0,
+        max: Math.max(Math.ceil(maxUsage * 1.2 / 5) * 5, 20) // 최소 20, 5단위로 올림
+      };
+    } else if (device.includes('냉장고')) {
+      // 냉장고: 일정한 값들이 작은 범위에서 변동
+      const range = maxUsage - minUsage;
+      const padding = Math.max(range * 0.3, 5); // 최소 5의 패딩
+      return {
+        min: Math.max(0, Math.floor((minUsage - padding) / 5) * 5),
+        max: Math.ceil((maxUsage + padding) / 5) * 5
+      };
+    } else if (device.includes('TV')) {
+      // TV: 중간 정도의 변동
+      const padding = Math.max((maxUsage - minUsage) * 0.2, 3);
+      return {
+        min: Math.max(0, Math.floor((minUsage - padding) / 5) * 5),
+        max: Math.ceil((maxUsage + padding) / 5) * 5
+      };
+    } else {
+      // 에어컨 등 기타: 넓은 범위의 변동
+      const range = maxUsage - minUsage;
+      const padding = Math.max(range * 0.15, 10);
+      return {
+        min: Math.max(0, Math.floor((minUsage - padding) / 10) * 10),
+        max: Math.ceil((maxUsage + padding) / 10) * 10
+      };
+    }
+  };
+
+  const { min: yAxisMin, max: yAxisMax } = calculateYAxisRange(chartData, deviceName);
 
   return (
     <div
@@ -45,10 +93,10 @@ export default function ChartTotal() {
           <AreaChart
             data={chartData}
             margin={{
-              top: 10,
-              right: 10,
-              left: 10,
-              bottom: 10,
+              top: 20,
+              right: 20,
+              left: 5,
+              bottom: 20,
             }}
           >
             {/* 격자 - 가로선만 */}
@@ -65,16 +113,18 @@ export default function ChartTotal() {
               dataKey="day"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 12, fill: "#6b7280" }}
+              tick={{
+                fontSize: 14,
+                fill: "#374151",
+                fontWeight: "500"
+              }}
+              interval={0}
             />
 
-            {/* Y축 - 사용량 표시 */}
+            {/* Y축 - 숨김 처리 */}
             <YAxis
-              domain={[0, 100]}
-              ticks={[0, 20, 40, 60, 80, 100]}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fontSize: 12, fill: "#6b7280" }}
+              domain={[yAxisMin, yAxisMax]}
+              hide={true}
             />
 
             {/* 전력 사용량 영역 */}
@@ -82,9 +132,21 @@ export default function ChartTotal() {
               type="monotone"
               dataKey="usage"
               stroke={chartColor}
-              strokeWidth={2.5}
+              strokeWidth={3}
               fill="url(#applianceGradient)"
               connectNulls={false}
+              dot={{
+                fill: chartColor,
+                strokeWidth: 2,
+                stroke: "white",
+                r: 4
+              }}
+              activeDot={{
+                r: 6,
+                stroke: chartColor,
+                strokeWidth: 2,
+                fill: "white"
+              }}
             />
 
             {/* 그라데이션 정의 */}
@@ -110,7 +172,6 @@ export default function ChartTotal() {
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          marginTop: "16px",
           gap: "8px",
         }}
       >

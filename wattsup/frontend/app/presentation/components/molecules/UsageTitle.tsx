@@ -1,9 +1,41 @@
 import Badge from "../atoms/Badge";
 import { useUserTitle } from "../../../features/analytics/application/hooks/useUserTitle";
 
-export default function UsageTitle() {
+interface UsageTitleProps {
+  baseDate?: string;
+}
+
+export default function UsageTitle({
+  baseDate = (() => {
+    // 한국 시간 기준 어제 날짜 계산
+    const today = new Date();
+    const koreaToday = new Date(today.toLocaleString("en-US", {timeZone: "Asia/Seoul"}));
+    const yesterday = new Date(koreaToday);
+    yesterday.setDate(koreaToday.getDate() - 1);
+
+    const year = yesterday.getFullYear();
+    const month = String(yesterday.getMonth() + 1).padStart(2, '0');
+    const day = String(yesterday.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  })()
+}: UsageTitleProps) {
   // 사용자 칭호 훅 사용
   const { userTitle, loading: titleLoading } = useUserTitle();
+
+  // 계산 기준 날짜 범위 생성
+  const getDateRange = (endDate: string) => {
+    const end = new Date(endDate);
+    const start = new Date(end);
+    start.setDate(end.getDate() - 6); // 7일 전
+
+    const formatDate = (date: Date) => {
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${month}.${day}`;
+    };
+
+    return `${formatDate(start)} ~ ${formatDate(end)}`;
+  };
 
   return (
     <div style={{
@@ -45,7 +77,7 @@ export default function UsageTitle() {
             fontWeight: "300",
             marginTop: "8px"
           }}>
-            기준 ---
+            기준 {getDateRange(baseDate)}
           </div>
         </div>
       )}
