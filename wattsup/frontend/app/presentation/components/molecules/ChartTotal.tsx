@@ -8,7 +8,7 @@ import {
 } from "recharts";
 import { individualApplianceUsageData } from "../../../shared/data/mockData";
 
-export default function AppliancesChart() {
+export default function ChartTotal() {
   // 고정된 에어컨 데이터 사용
   const chartData = individualApplianceUsageData.airConditioner;
   const chartColor = "#8B5FE8";

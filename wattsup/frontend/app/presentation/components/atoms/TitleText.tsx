@@ -1,5 +1,3 @@
-import "./TitleText.css";
-
 interface TitleTextProps {
   text: string;
   className?: string;

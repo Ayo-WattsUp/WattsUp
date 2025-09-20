@@ -23,6 +23,11 @@ export default function CardList({
     setIsExpanded(!isExpanded);
   };
 
+  const handleRecommendClick = () => {
+    // Recommend 페이지로 이동
+    window.location.href = "/recommend";
+  };
+
   return (
     <div 
       className={className}
@@ -77,7 +82,7 @@ export default function CardList({
               <RecommendAlert
                 text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
                 buttonText="바로 보기"
-                onButtonClick={() => console.log("기기 추천 보기 클릭")}
+                onButtonClick={handleRecommendClick}
               />
             </div>
           )}
