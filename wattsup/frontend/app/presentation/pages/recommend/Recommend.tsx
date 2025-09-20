@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { AppliancesPhoto, AppliancesModelText } from "../../components/atoms";
-import ChartRecommenc from "../../components/molecules/ChartRecommenc";
+import ChartRecommenc from "../../components/molecules/ChartRecommend";
 
 export default function Recommend() {
   const handleBackClick = () => {
