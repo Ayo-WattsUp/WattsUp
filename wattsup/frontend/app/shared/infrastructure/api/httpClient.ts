@@ -14,7 +14,7 @@ export interface ApiResponse<T> {
 }
 
 const baseUrl =
-  import.meta.env.VITE_USE_PROXY !== "1" ? DEFAULT_API_URL : undefined;
+  import.meta.env.VITE_USE_PROXY === "1" ? undefined : DEFAULT_API_URL;
 
 // Vite Proxy를 사용하지 않을 경우에는 Base URL을 여기서 설정
 // 사용할 경우 Vite config(`vite.config.ts`)에서 설정
@@ -32,6 +32,11 @@ httpClient.interceptors.request.use(
   (config) => {
     // 프로필 API용 하드코딩된 토큰 추가
     if (config.url?.includes("/api/v1/users/me")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // analytics API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/analytics/")) {
       config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
     }
 
