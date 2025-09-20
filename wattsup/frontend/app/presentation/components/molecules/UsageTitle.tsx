@@ -19,8 +19,8 @@ export default function UsageTitle({
     return `${year}-${month}-${day}`;
   })()
 }: UsageTitleProps) {
-  // 사용자 칭호 훅 사용
-  const { userTitle, loading: titleLoading } = useUserTitle();
+  // 사용자 칭호 훅 사용 - useQuery의 반환값에 맞게 수정
+  const { data: userTitle, isLoading: titleLoading } = useUserTitle();
 
   // 계산 기준 날짜 범위 생성
   const getDateRange = (endDate: string) => {
