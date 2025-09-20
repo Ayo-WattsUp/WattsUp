@@ -16,6 +16,10 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
 
+  // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+
   // API 훅들 사용
   const { data: currentUser, isLoading: userLoading, error: userError } = useCurrentUser();
   const { data: userTitle, isLoading: titleLoading } = useUserTitle();
@@ -129,10 +133,6 @@ export default function Home() {
       content: "세 번째 카드 내용",
     },
   ];
-
-  // 터치 이벤트 처리
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);

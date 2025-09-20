@@ -3,6 +3,9 @@ import { UserService } from "../../../features/user/application/services/UserSer
 import { useUserStore } from "../../../presentation/stores/userStore";
 import { DEFAULT_API_URL } from "../../constants/url";
 
+// 하드코딩된 토큰 (임시) - 프로필 API용
+const HARDCODED_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac';
+
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
   success: boolean;
@@ -27,8 +30,10 @@ export const httpClient = axios.create({
 // 요청 인터셉터
 httpClient.interceptors.request.use(
   (config) => {
-    // ngrok 사용 시 브라우저 경고 스킵
-    config.headers["ngrok-skip-browser-warning"] = "true";
+    // 프로필 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/users/me")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
 
     return config;
   },
