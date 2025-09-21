@@ -33,7 +33,7 @@ public class UserServiceImpl implements UserService {
     public UserEntity provisionFromToken(String accessToken, String refreshToken) {
         // SmartThings는 이메일을 제공하지 않으므로 임시 사용자 생성
         UserEntity user = UserEntity.builder()
-                .email(null)
+                .email(null) // 온보딩에서 입력
                 .nickname(null) // 온보딩에서 입력
                 .stAccessToken(accessToken)
                 .stRefreshToken(refreshToken)
@@ -41,19 +41,33 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(user);
     }
 
+    /**
+     * 온보딩/프로필 확정(이메일/닉네임/프로필 이미지 URL 포함)
+     */
     @Transactional
     @Override
-    public void completeOnboarding(Long userId, String email, String nickname) {
-        if (email == null || email.isBlank())
+    public void completeOnboarding(Long userId, String email, String nickname, String profileImgUrl) {
+        if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("email is required");
+        }
         if (nickname == null || nickname.isBlank()) {
             nickname = "User_" + UUID.randomUUID().toString().substring(0, 8);
         }
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
+
         user.setEmail(email);
         user.setNickname(nickname);
-        // JPA 변경감지로 업데이트
+        if (profileImgUrl != null && !profileImgUrl.isBlank()) {
+            user.setProfileImgUrl(profileImgUrl);
+        }
+        // JPA 변경감지로 업데이트됨
+    }
+
+    // (선택) 과거 하위호환용: 이미지 URL 없이도 호출 가능한 버전 유지
+    @Transactional
+    public void completeOnboarding(Long userId, String email, String nickname) {
+        completeOnboarding(userId, email, nickname, null);
     }
 
     @Override
@@ -69,16 +83,22 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserMeResponse getMe(Long userId, String emailFromPrincipal) {
         UserEntity user = null;
-        if (userId != null)
+
+        if (userId != null) {
             user = userRepository.findById(userId).orElse(null);
-        if (user == null && emailFromPrincipal != null)
+        }
+        if (user == null && emailFromPrincipal != null) {
             user = userRepository.findByEmail(emailFromPrincipal).orElse(null);
-        if (user == null)
+        }
+        if (user == null) {
             throw new IllegalArgumentException("user not found");
+        }
+
         return new UserMeResponse(
                 user.getUserId(),
                 user.getEmail(),
                 user.getNickname(),
+                user.getProfileImgUrl(), // ✅ 프로필 이미지 URL 포함
                 user.getCreatedAt(),
                 user.getUpdatedAt());
     }
@@ -94,7 +114,7 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
-        // 1) favorites (리포지토리 메서드명: deleteByUserId 로 맞추세요)
+        // 1) favorites
         favoriteRepository.deleteAllByUserId(userId);
 
         // 2) recommendations (device 종속)
@@ -106,5 +126,4 @@ public class UserServiceImpl implements UserService {
         // 4) user
         userRepository.delete(user);
     }
-
 }

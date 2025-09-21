@@ -36,6 +36,9 @@ public class UserEntity {
     @Column(length = 100)
     private String nickname; // 온보딩 전에는 null 가능
 
+    @Column(name = "profile_img_url", length = 2048)
+    private String profileImgUrl;
+
     @Column(name = "st_access_token", length = 2048)
     private String stAccessToken;
 

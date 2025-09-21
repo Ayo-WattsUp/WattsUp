@@ -11,6 +11,7 @@ public class UserMeResponse {
     private Long userId;
     private String email;
     private String nickname;
+    private String profileImgUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

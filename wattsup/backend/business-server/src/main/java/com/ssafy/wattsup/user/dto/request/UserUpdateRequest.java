@@ -2,6 +2,7 @@ package com.ssafy.wattsup.user.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -20,4 +21,7 @@ public class UserUpdateRequest {
 
     @NotBlank
     private String nickname;
+
+    @Size(max = 2048)
+    private String profileImgUrl;
 }

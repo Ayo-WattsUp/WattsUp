@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +15,7 @@ import com.ssafy.wattsup.user.dto.request.UserUpdateRequest;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.service.UserService;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +28,7 @@ public class UserController {
 
     private final UserService userService;
 
-    // 내 정보
+    @Operation(summary = "내 정보 조회", description = "현재 로그인한 사용자의 정보를 조회합니다.")
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserMeResponse>> getMe() {
         Long userId = SecurityUtils.getCurrentUserId();
@@ -35,20 +36,20 @@ public class UserController {
         return ApiResponse.okEntity(userService.getMe(userId, email));
     }
 
-    // 온보딩(최초 1회) - email/nickname 확정
-    @PutMapping("/me")
-    public ResponseEntity<ApiResponse<Void>> updateMe(@Valid @RequestBody UserUpdateRequest req) {
+    @Operation(summary = "내 정보 확정/갱신 (온보딩)", description = "이메일/닉네임 및 프로필 이미지 URL을 확정(최초 온보딩)하거나 갱신합니다.")
+    @PostMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> createOrUpdateMe(@Valid @RequestBody UserUpdateRequest req) {
         Long userId = SecurityUtils.getCurrentUserId();
         if (userId == null) {
             return ApiResponse.fail(
-                    org.springframework.http.HttpStatus.UNAUTHORIZED,
+                    HttpStatus.UNAUTHORIZED,
                     "AUTH_401", "Unauthorized", "로그인이 필요합니다.");
         }
-        userService.completeOnboarding(userId, req.getEmail(), req.getNickname());
+        userService.completeOnboarding(userId, req.getEmail(), req.getNickname(), req.getProfileImgUrl());
         return ApiResponse.noContent();
     }
 
-    // 내 계정 삭제
+    @Operation(summary = "내 계정 삭제", description = "현재 로그인한 사용자의 계정을 삭제합니다.")
     @DeleteMapping("/me")
     public ResponseEntity<ApiResponse<Void>> deleteMe() {
         Long userId = SecurityUtils.getCurrentUserId();
