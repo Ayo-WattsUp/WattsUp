@@ -5,11 +5,13 @@ from pydantic import BaseModel
 
 class ProductInfo(BaseModel):
     product_id: str
-    name: str
+    product_name: str
     category: str
     brand: str
-    power_consumption: float
-    energy_efficiency: float
+    power_watts: float
+    # 확인필요!!!
+    # energy_efficiency: float 
     price: float
-    features: Dict[str, Any] = {}
-    created_at: datetime
+    release_date: datetime
+    specifications: Dict[str, Any] = {}
+    
