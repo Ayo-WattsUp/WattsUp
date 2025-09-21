@@ -6,6 +6,7 @@ import HourlyChart from "../../components/molecules/HourlyChart";
 import AppliancesButtons from "../../components/molecules/AppliancesButtons";
 import ChartTotal from "../../components/molecules/ChartTotal";
 import CardList from "../../components/organisms/CardList";
+import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
 import {
   mockMonthlyReportData,
 } from "../../../shared/data/mockData";
@@ -246,7 +247,81 @@ export default function ConsumptionPattern() {
             />
           </div>
 
-          {/* 4. 그래프 영역 - 315px 높이, 10px 패딩 */}
+          {/* 3-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "280px",
+            paddingLeft: "10px",
+            paddingRight: "10px",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }}>
+            <div style={{
+              width: "100%",
+              height: "100%",
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}>
+              {/* 배경 이미지 */}
+              <img
+                src="/images/afternoon.png"
+                alt="오후 시간대"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain"
+                }}
+              />
+
+              {/* 좌측 상단 텍스트 */}
+              <div style={{
+                position: "absolute",
+                top: "10px",
+                left: "10px",
+                fontSize: "20px",
+                fontFamily: "Paperlogy-4Regular",
+                fontWeight: "400",
+                color: "#ffffff"
+              }}>
+                주 이용 시간
+              </div>
+
+              {/* 하단 중앙 텍스트 */}
+              <div style={{
+                position: "absolute",
+                bottom: "40px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                fontSize: "36px",
+                fontFamily: "Paperlogy-6SemiBold",
+                fontWeight: "600",
+                color: "#333",
+                textAlign: "center"
+              }}>
+                오후 (3시)
+              </div>
+            </div>
+          </div>
+
+          {/* 4. 피크 데이 달력 영역 - 300px 높이, 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "300px",
+            padding: "10px",
+            boxSizing: "border-box",
+            backgroundColor: "transparent",
+            display: "flex"
+          }}>
+            <div style={{ width: "100%", height: "100%" }}>
+              <WeeklyCalendar peakDay={patternAnalysis.mostUsedDay.day} />
+            </div>
+          </div>
+
+          {/* 5. 그래프 영역 - 315px 높이, 10px 패딩 */}
           <div style={{
             width: "360px",
             height: "300px",
@@ -333,6 +408,66 @@ export default function ConsumptionPattern() {
               peakTime={devicePatternAnalysis.peakTime}
               isDeviceView={true}
             />
+          </div>
+
+          {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "280px",
+            paddingLeft: "10px",
+            paddingRight: "10px",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }}>
+            <div style={{
+              width: "100%",
+              height: "100%",
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}>
+              {/* 배경 이미지 */}
+              <img
+                src="/images/afternoon.png"
+                alt="오후 시간대"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain"
+                }}
+              />
+
+              {/* 좌측 상단 텍스트 */}
+              <div style={{
+                position: "absolute",
+                top: "10px",
+                left: "10px",
+                fontSize: "20px",
+                fontFamily: "Paperlogy-4Regular",
+                fontWeight: "400",
+                color: "#ffffff"
+              }}>
+                주 이용 시간
+              </div>
+
+              {/* 하단 중앙 텍스트 */}
+              <div style={{
+                position: "absolute",
+                bottom: "40px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                fontSize: "36px",
+                fontFamily: "Paperlogy-6SemiBold",
+                fontWeight: "600",
+                color: "#333",
+                textAlign: "center"
+              }}>
+                오후 (3시)
+              </div>
+            </div>
           </div>
 
           {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
