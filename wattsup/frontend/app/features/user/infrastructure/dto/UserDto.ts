@@ -20,7 +20,7 @@ export interface ApiUserResponseDto {
   userId: number;
   email: string;
   nickname: string;
-  profileImageUrl?: string; // 프로필 이미지 URL 추가
+  profileImgUrl?: string; // 프로필 이미지 URL (실제 API 필드명)
   createdAt: string;
   updatedAt: string;
 }
@@ -58,8 +58,9 @@ export interface UpdateUserRequestDto {
 
 // 프로필 업데이트 요청 DTO
 export interface UpdateProfileRequestDto {
-  houseName?: string;
-  profileImageUrl?: string;
+  nickname?: string;
+  profileImgUrl?: string;
+  email?: string;
 }
 
 // 기관 코드 검증 요청 DTO
