@@ -7,6 +7,7 @@ import AppliancesButtons from "../../components/molecules/AppliancesButtons";
 import ChartTotal from "../../components/molecules/ChartTotal";
 import CardList from "../../components/organisms/CardList";
 import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
+import HamsterWheel from "../../components/molecules/HamsterWheel";
 import {
   mockMonthlyReportData,
 } from "../../../shared/data/mockData";
@@ -307,7 +308,23 @@ export default function ConsumptionPattern() {
             </div>
           </div>
 
-          {/* 4. 피크 데이 달력 영역 - 300px 높이, 10px 패딩 */}
+          {/* 4. 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "280px",
+            paddingLeft: "10px",
+            paddingRight: "10px",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }}>
+            <div style={{ width: "100%", height: "100%" }}>
+              <HamsterWheel averageHours={patternAnalysis.weeklyAverageHours} />
+            </div>
+          </div>
+
+          {/* 5. 피크 데이 달력 영역 - 300px 높이, 10px 패딩 */}
           <div style={{
             width: "360px",
             height: "300px",
@@ -321,7 +338,7 @@ export default function ConsumptionPattern() {
             </div>
           </div>
 
-          {/* 5. 그래프 영역 - 315px 높이, 10px 패딩 */}
+          {/* 6. 그래프 영역 - 315px 높이, 10px 패딩 */}
           <div style={{
             width: "360px",
             height: "300px",
@@ -467,6 +484,22 @@ export default function ConsumptionPattern() {
               }}>
                 오후 (3시)
               </div>
+            </div>
+          </div>
+
+          {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
+          <div style={{
+            width: "360px",
+            height: "280px",
+            paddingLeft: "10px",
+            paddingRight: "10px",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center"
+          }}>
+            <div style={{ width: "100%", height: "100%" }}>
+              <HamsterWheel averageHours={devicePatternAnalysis.weeklyAverageHours} />
             </div>
           </div>
 
