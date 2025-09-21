@@ -19,7 +19,7 @@ from app.core.config import settings
 #     RealTimeData, ModelInferenceResult,
 #     UserMetadataRequest, UserMetadataResponse, UserMetadata
 # )
-# from app.adapters.mcp_tools import mcp_tools
+from app.adapters.mcp_tools import mcp_tools
 from app.adapters.ml_model import power_model, recommendation_model
 from app.adapters.realtime_processor import realtime_processor, data_collector
 from app.databases.database import get_db, db_manager
@@ -89,9 +89,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# MCP 서버 등록 (임시 비활성화)
-# mcp_server = FastApiMCP(app)
-# mcp_server.add_tools(mcp_tools.server)
+# MCP 서버 등록 
+mcp_server = FastApiMCP(app)
+mcp_server.add_tools(mcp_tools.server)
 
 # 사용자 메타데이터 라우터 등록
 app.include_router(user_metadata_router)

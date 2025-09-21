@@ -54,7 +54,7 @@ class WattsUpMCPTools:
                         "properties": {
                             "product_id": {
                                 "type": "string",
-                                "description": "조회할 제품 ID (선택사항)"
+                                "description": "조회할 제품 ID "
                             },
                             "category": {
                                 "type": "string",
@@ -63,20 +63,20 @@ class WattsUpMCPTools:
                         }
                     }
                 ),
-                types.Tool(
-                    name="get_feature_importance",
-                    description="사용자의 피쳐 중요도와 시점 중요도를 조회합니다",
-                    inputSchema={
-                        "type": "object",
-                        "properties": {
-                            "user_id": {
-                                "type": "string",
-                                "description": "조회할 사용자 ID"
-                            }
-                        },
-                        "required": ["user_id"]
-                    }
-                ),
+                # types.Tool(
+                #     name="get_feature_importance",
+                #     description="사용자의 피쳐 중요도와 시점 중요도를 조회합니다",
+                #     inputSchema={
+                #         "type": "object",
+                #         "properties": {
+                #             "user_id": {
+                #                 "type": "string",
+                #                 "description": "조회할 사용자 ID"
+                #             }
+                #         },
+                #         "required": ["user_id"]
+                #     }
+                # ),
                 
                 types.Tool(
                     name="filter_products_for_user",
