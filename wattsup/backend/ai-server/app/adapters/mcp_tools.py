@@ -522,6 +522,7 @@ class WattsUpMCPTools:
                 text_parts.append(f"{key}:{value}")
         
         return " ".join(text_parts)
+        
     async def _run_inference_models(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
         """추론 모델 실행 및 결과 캐싱"""
         similar_devices = arguments.get("similar_devices", [])
