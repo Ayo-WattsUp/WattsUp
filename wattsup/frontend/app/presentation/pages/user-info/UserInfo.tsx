@@ -176,7 +176,7 @@ export default function UserInfo() {
       }
 
       if (profileImageUrl) {
-        updateData.profile_image_url = profileImageUrl;
+        updateData.profileImgUrl = profileImageUrl;
       }
 
       if (profileData?.data.email) {
@@ -187,7 +187,7 @@ export default function UserInfo() {
 
       // 임시로 fetch 사용해서 에러 메시지 확인
       const response = await fetch("https://j13a201.p.ssafy.io/api/v1/users/me", {
-        method: "PUT",
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
