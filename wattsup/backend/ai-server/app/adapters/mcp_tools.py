@@ -17,6 +17,33 @@ from app.schemas import UserInfo, ProductInfo, FeatureImportance, UserPreference
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+class VectorManager:
+    """벡터 임베딩 및 유사도 검색 관리 클래스"""
+    
+    def __init__(self):
+        # 제품 정보를 벡터로 변환하기 위한 임베딩 모델
+        self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+    
+    def create_product_text(self, product: ProductInfo) -> str:
+        """제품 정보를 텍스트로 변환하여 임베딩을 위한 입력 생성"""
+        specs_text = " ".join([f"{k}:{v}" for k, v in product.specifications.items()])
+        
+        text = f"{product.category} {product.brand} {product.product_name} "
+        text += f"power:{product.power_watts}W price:{product.price} "
+        text += specs_text
+        
+        return text.strip()
+    
+    def create_embedding(self, text: str) -> np.ndarray:
+        """텍스트를 벡터 임베딩으로 변환"""
+        return self.embedding_model.encode(text)
+    
+    def calculate_similarity(self, vector1: np.ndarray, vector2: np.ndarray) -> float:
+        """두 벡터 간의 코사인 유사도 계산"""
+        return np.dot(vector1, vector2) / (np.linalg.norm(vector1) * np.linalg.norm(vector2))
+
+vector_manager = VectorManager()
+
 
 class WattsUpMCPTools:
     """WattsUp AI 서버 MCP Tools 클래스"""
@@ -235,24 +262,49 @@ class WattsUpMCPTools:
             logger.info(f"MySQL에서 products 데이터 {limit}개 조회")
             
             # 실제 데이터베이스에서 products 데이터 조회
-            products = db_manager.get_all_products(limit)
+            products_raw = db_manager.get_all_products(limit)
             
-            if products:
-                result = f"MySQL products 데이터 조회 완료 ({len(products)}개):\n"
-                for i, product in enumerate(products[:3]):  # 처음 3개만 표시
-                    result += f"- 제품 ID: {product.get('product_id', 'N/A')}\n"
-                    result += f"- 이름: {product.get('product_name', 'N/A')}\n"
-                    result += f"- 카테고리: {product.get('category', 'N/A')}\n"
-                    result += f"- 브랜드: {product.get('brand', 'N/A')}\n"
-                    result += f"- 가격: {product.get('price', 0):,}원\n"
-                    result += f"- power_watts: {product.get('power_watts', 0)}W\n"
-                    result += f"- 출시일: {product.get('release_date', 'N/A')}\n"
-                    result += f"- 생성일: {product.get('created_at', 'N/A')}\n\n"
-                
-                if len(products) > 3:
-                    result += f"... 총 {len(products)}개 제품 조회됨\n"
-            else:
-                result = "MySQL에서 제품 데이터를 찾을 수 없습니다."
+            if not products_raw:
+                return [types.TextContent(type="text", text="MySQL에서 제품 데이터를 찾을 수 없습니다.")]
+            
+            # ProductInfo 스키마에 맞게 데이터 변환
+            products = []
+            for product_raw in products_raw:
+                try:
+                    # MySQL 데이터를 ProductInfo 스키마에 맞게 변환
+                    product_info = ProductInfo(
+                        product_id=str(product_raw.get('product_id', '')),
+                        product_name=product_raw.get('product_name', ''),
+                        category=product_raw.get('category', ''),
+                        brand=product_raw.get('brand', ''),
+                        power_watts=float(product_raw.get('power_watts', 0)),
+                        price=float(product_raw.get('price', 0)),
+                        release_date=product_raw.get('release_date', datetime.now()),
+                        specifications=product_raw.get('specifications', {})
+                    )
+                    products.append(product_info.dict())
+                except Exception as e:
+                    logger.warning(f"제품 데이터 변환 오류 (ID: {product_raw.get('product_id', 'unknown')}): {str(e)}")
+                    continue
+            
+            result = f"MySQL products 데이터 조회 완료 ({len(products)}개):\n"
+            for i, product in enumerate(products[:3]):  # 처음 3개만 표시
+                result += f"- 제품 ID: {product['product_id']}\n"
+                result += f"- 이름: {product['product_name']}\n"
+                result += f"- 카테고리: {product['category']}\n"
+                result += f"- 브랜드: {product['brand']}\n"
+                result += f"- 가격: {product['price']:,}원\n"
+                result += f"- power_watts: {product['power_watts']}W\n"
+                result += f"- 출시일: {product['release_date']}\n"
+                result += f"- 사양: {product['specifications']}\n\n"
+            
+            if len(products) > 3:
+                result += f"... 총 {len(products)}개 제품 조회됨\n"
+            
+            # 조회된 데이터를 메모리에 임시 저장 (다음 tool에서 사용하기 위해)
+            redis_client = db_manager.redis
+            if redis_client:
+                redis_client.setex("temp:products_mysql", 300, json.dumps(products, default=str))
             
             return [types.TextContent(type="text", text=result)]
             
@@ -260,84 +312,216 @@ class WattsUpMCPTools:
             logger.error(f"MySQL products 조회 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
 
+
     async def _store_products_to_redis(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
         """Redis에 products 데이터 저장"""
         products_data = arguments.get("products_data", [])
         
         try:
-            logger.info(f"Redis에 {len(products_data)}개 제품 데이터 저장")
-            
             # Redis 클라이언트 가져오기
             redis_client = db_manager.redis
             if not redis_client:
                 return [types.TextContent(type="text", text="Redis 연결이 비활성화되어 있습니다.")]
             
-            # Redis에 products 데이터 저장
-            import json
-            redis_key = "products:all"
-            redis_client.setex(redis_key, 3600, json.dumps(products_data, default=str))
+            # products_data가 비어있으면 MySQL에서 가져온 임시 데이터 사용
+            if not products_data:
+                temp_data = redis_client.get("temp:products_mysql")
+                if temp_data:
+                    products_data = json.loads(temp_data)
+                else:
+                    return [types.TextContent(type="text", text="저장할 제품 데이터가 없습니다.")]
             
-            result = f"Redis에 products 데이터 저장 완료:\n"
-            result += f"- 저장된 제품 수: {len(products_data)}\n"
-            result += f"- Redis 키: {redis_key}\n"
-            result += f"- 만료 시간: 3600초 (1시간)\n"
+            logger.info(f"Redis에 {len(products_data)}개 제품 데이터를 벡터 형태로 저장")
             
-            # 벡터 검색을 위한 인덱스도 생성 (실제로는 벡터 DB 사용)
-            for i, product in enumerate(products_data[:3]):  # 처음 3개만 표시
-                vector_key = f"product_vector:{product.get('product_id', i)}"
-                # 실제로는 벡터 임베딩을 저장해야 함
-                result += f"- 벡터 키 {i+1}: {vector_key}\n"
+            # 제품 데이터와 벡터 임베딩을 함께 저장
+            stored_count = 0
+            vector_batch = []
+            
+            for product in products_data:
+                try:
+                    # ProductInfo로 변환
+                    product_info = ProductInfo(**product)
+                    
+                    # 제품 정보를 텍스트로 변환
+                    product_text = vector_manager.create_product_text(product_info)
+                    
+                    # 벡터 임베딩 생성
+                    embedding = vector_manager.create_embedding(product_text)
+                    
+                    # Redis에 제품 정보와 벡터를 함께 저장
+                    product_key = f"product:{product_info.product_id}"
+                    vector_key = f"vector:{product_info.product_id}"
+                    
+                    # 제품 데이터 저장
+                    redis_client.setex(product_key, 3600, json.dumps(product, default=str))
+                    
+                    # 벡터 데이터 저장 (numpy array를 bytes로 변환)
+                    vector_data = {
+                        "product_id": product_info.product_id,
+                        "vector": embedding.tobytes(),
+                        "vector_shape": embedding.shape,
+                        "product_text": product_text
+                    }
+                    redis_client.setex(vector_key, 3600, json.dumps(vector_data, default=str))
+                    
+                    vector_batch.append({
+                        "product_id": product_info.product_id,
+                        "vector": embedding,
+                        "product_info": product
+                    })
+                    
+                    stored_count += 1
+                    
+                except Exception as e:
+                    logger.warning(f"제품 저장 오류 (ID: {product.get('product_id', 'unknown')}): {str(e)}")
+                    continue
+            
+            # 전체 제품 목록도 저장 (빠른 조회를 위해)
+            products_index_key = "products:index"
+            product_ids = [p["product_id"] for p in vector_batch]
+            redis_client.setex(products_index_key, 3600, json.dumps(product_ids))
+            
+            # 벡터 검색을 위한 인덱스 저장
+            vectors_index_key = "vectors:all"
+            vectors_data = {
+                "product_ids": [v["product_id"] for v in vector_batch],
+                "embeddings_info": f"{len(vector_batch)}개 벡터 저장 완료"
+            }
+            redis_client.setex(vectors_index_key, 3600, json.dumps(vectors_data))
+            
+            result = f"Redis에 products 데이터 벡터 저장 완료:\n"
+            result += f"- 저장된 제품 수: {stored_count}\n"
+            result += f"- 벡터 차원: {vector_batch[0]['vector'].shape if vector_batch else 'N/A'}\n"
+            result += f"- 제품 데이터 키 패턴: product:{{product_id}}\n"
+            result += f"- 벡터 데이터 키 패턴: vector:{{product_id}}\n"
+            result += f"- 인덱스 키: {products_index_key}, {vectors_index_key}\n"
+            result += f"- 만료 시간: 3600초 (1시간)\n\n"
+            
+            # 저장된 첫 3개 제품 정보 표시
+            for i, item in enumerate(vector_batch[:3]):
+                result += f"{i+1}. 제품 ID: {item['product_id']}\n"
+                result += f"   - 벡터 크기: {item['vector'].shape}\n"
+                result += f"   - 제품명: {item['product_info']['product_name']}\n"
+                result += f"   - 카테고리: {item['product_info']['category']}\n\n"
             
             return [types.TextContent(type="text", text=result)]
             
         except Exception as e:
-            logger.error(f"Redis products 저장 오류: {str(e)}")
+            logger.error(f"Redis products 벡터 저장 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
 
+
     async def _find_similar_devices_vector(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """벡터 유사도 검색으로 유사 기기 찾기"""
+        """벡터 유사도 검색으로 유사 기기 찾기 - 개선된 버전"""
         user_device_info = arguments.get("user_device_info", {})
         limit = arguments.get("limit", 3)
         
         try:
             logger.info(f"벡터 유사도 검색으로 유사 기기 {limit}개 추출")
             
-            # Redis에서 products 데이터 가져오기
+            # Redis 클라이언트 가져오기
             redis_client = db_manager.redis
             if not redis_client:
                 return [types.TextContent(type="text", text="Redis 연결이 비활성화되어 있습니다.")]
             
-            import json
-            products_json = redis_client.get("products:all")
-            if not products_json:
-                return [types.TextContent(type="text", text="Redis에서 products 데이터를 찾을 수 없습니다.")]
+            # 사용자 기기 정보를 벡터로 변환
+            user_device_text = self._create_device_text(user_device_info)
+            user_embedding = vector_manager.create_embedding(user_device_text)
             
-            products_data = json.loads(products_json)
+            # 저장된 모든 제품 ID 가져오기
+            products_index = redis_client.get("products:index")
+            if not products_index:
+                return [types.TextContent(type="text", text="Redis에서 제품 인덱스를 찾을 수 없습니다.")]
             
-            # 실제 벡터 유사도 검색 로직 (현재는 간단한 필터링)
-            # TODO: 실제 벡터 임베딩을 사용한 유사도 검색 구현
-            similar_products = products_data[:limit]  # 임시로 처음 N개 선택
+            product_ids = json.loads(products_index)
+            
+            # 각 제품과의 유사도 계산
+            similarities = []
+            for product_id in product_ids:
+                try:
+                    # 제품 벡터 데이터 가져오기
+                    vector_key = f"vector:{product_id}"
+                    vector_data = redis_client.get(vector_key)
+                    
+                    if vector_data:
+                        vector_info = json.loads(vector_data)
+                        
+                        # bytes를 numpy array로 복원
+                        product_vector = np.frombuffer(
+                            bytes(vector_info["vector"], 'latin1'),
+                            dtype=np.float32
+                        ).reshape(vector_info["vector_shape"])
+                        
+                        # 유사도 계산
+                        similarity = vector_manager.calculate_similarity(user_embedding, product_vector)
+                        
+                        # 제품 정보 가져오기
+                        product_key = f"product:{product_id}"
+                        product_data = redis_client.get(product_key)
+                        
+                        if product_data:
+                            product_info = json.loads(product_data)
+                            similarities.append({
+                                "product_info": product_info,
+                                "similarity_score": float(similarity),
+                                "product_id": product_id
+                            })
+                        
+                except Exception as e:
+                    logger.warning(f"제품 {product_id} 유사도 계산 오류: {str(e)}")
+                    continue
+            
+            # 유사도 기준으로 정렬하고 상위 N개 선택
+            similarities.sort(key=lambda x: x["similarity_score"], reverse=True)
+            top_similar = similarities[:limit]
             
             result = f"벡터 유사도 검색 완료:\n"
-            result += f"- 사용자 기기 정보: {user_device_info}\n"
-            result += f"- 전체 제품 수: {len(products_data)}\n"
-            result += f"- 유사 기기 {len(similar_products)}개 추출:\n\n"
+            result += f"- 사용자 기기 텍스트: {user_device_text}\n"
+            result += f"- 전체 제품 수: {len(product_ids)}\n"
+            result += f"- 계산된 유사도: {len(similarities)}개\n"
+            result += f"- 유사 기기 {len(top_similar)}개 추출:\n\n"
             
-            for i, product in enumerate(similar_products):
-                similarity_score = 0.95 - i * 0.05  # 임시 유사도 점수
-                result += f"{i+1}. 제품 ID: {product.get('product_id', 'N/A')}\n"
-                result += f"   - 이름: {product.get('product_name', 'N/A')}\n"
-                result += f"   - 유사도 점수: {similarity_score:.3f}\n"
-                result += f"   - power_watts: {product.get('power_watts', 0)}W\n"
-                result += f"   - 가격: {product.get('price', 0):,}원\n"
-                result += f"   - 브랜드: {product.get('brand', 'N/A')}\n\n"
+            for i, item in enumerate(top_similar):
+                product = item["product_info"]
+                result += f"{i+1}. 제품 ID: {product['product_id']}\n"
+                result += f"   - 이름: {product['product_name']}\n"
+                result += f"   - 유사도 점수: {item['similarity_score']:.4f}\n"
+                result += f"   - power_watts: {product['power_watts']}W\n"
+                result += f"   - 가격: {product['price']:,}원\n"
+                result += f"   - 브랜드: {product['brand']}\n"
+                result += f"   - 카테고리: {product['category']}\n\n"
+            
+            # 결과를 임시 저장 (다음 tool에서 사용하기 위해)
+            redis_client.setex("temp:similar_devices", 300, json.dumps(top_similar, default=str))
             
             return [types.TextContent(type="text", text=result)]
             
         except Exception as e:
             logger.error(f"벡터 유사도 검색 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
-
+    
+    def _create_device_text(self, device_info: Dict[str, Any]) -> str:
+        """사용자 기기 정보를 텍스트로 변환"""
+        text_parts = []
+        
+        # 기기 기본 정보
+        if "type" in device_info:
+            text_parts.append(device_info["type"])
+        if "brand" in device_info:
+            text_parts.append(device_info["brand"])
+        if "model" in device_info:
+            text_parts.append(device_info["model"])
+        
+        # 전력 정보
+        if "power_watts" in device_info:
+            text_parts.append(f"power:{device_info['power_watts']}W")
+        
+        # 기타 사양
+        for key, value in device_info.items():
+            if key not in ["type", "brand", "model", "power_watts"]:
+                text_parts.append(f"{key}:{value}")
+        
+        return " ".join(text_parts)
     async def _run_inference_models(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
         """추론 모델 실행 및 결과 캐싱"""
         similar_devices = arguments.get("similar_devices", [])
