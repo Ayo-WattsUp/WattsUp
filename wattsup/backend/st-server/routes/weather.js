@@ -9,13 +9,13 @@ const {
 } = require('../services/weatherService');
 
 // 날씨 함수 테스트용
-router.get("/weather", async (req, res) => {
+router.get("/", async (req, res) => {
     const weather = await getTodayWeatherAverage();
     res.send(weather);
 });
 
 // 새로운 3일치 날씨 업데이트 엔드포인트
-router.post("/weather/update", async (req, res) => {
+router.post("/update", async (req, res) => {
     try {
         console.log("🔄 [WeatherAPI] 수동 날씨 업데이트 요청");
         
@@ -37,7 +37,7 @@ router.post("/weather/update", async (req, res) => {
 });
 
 // 저장된 날씨 데이터 조회 엔드포인트
-router.get("/weather/saved", async (req, res) => {
+router.get("/saved", async (req, res) => {
     try {
         const { days = 7 } = req.query;
         console.log(`📊 [WeatherAPI] 저장된 날씨 데이터 조회 요청 (${days}일)`);

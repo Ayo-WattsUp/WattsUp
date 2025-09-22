@@ -103,6 +103,7 @@ public class UserServiceImpl implements UserService {
                 user.getNickname(),
                 user.getProfileImgUrl(),
                 user.getHouseholdMembers(),
+                user.getConnectionCode(),
                 user.getCreatedAt(),
                 user.getUpdatedAt());
     }

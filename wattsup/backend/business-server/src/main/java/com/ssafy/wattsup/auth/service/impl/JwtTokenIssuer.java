@@ -21,17 +21,16 @@ public class JwtTokenIssuer implements TokenIssuer {
     private final long ttlMillis;
 
     public JwtTokenIssuer(@Value("${security.jwt.secret}") String secret,
-            @Value("${security.jwt.ttl-seconds:604800}") long ttlSeconds) {
+            @Value("${security.jwt.ttl-seconds:2592000}") long ttlSeconds) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.ttlMillis = ttlSeconds * 1000L;
     }
 
     @Override
-    public String issue(Long userId, String email) {
+    public String issue(Long userId) {
         long now = System.currentTimeMillis();
         return Jwts.builder()
-                .claim("userId", userId)
-                .claim("email", email)
+                .claim("userId", userId) // ✅ userId만
                 .setIssuedAt(new Date(now))
                 .setExpiration(new Date(now + ttlMillis))
                 .signWith(key, SignatureAlgorithm.HS256)
