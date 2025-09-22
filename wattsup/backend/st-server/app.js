@@ -7,7 +7,9 @@ const cookieSession = require("cookie-session");
 const logger = require("morgan");
 
 const { connectDatabases } = require('./config/database');
-const smartThingsRouter = require('./routes/smartthings');
+const smartthingsRouter = require('./routes/smartthings');
+const weatherRouter = require('./routes/weather');
+const { initializeWeatherScheduler } = require('./schedulers/weatherScheduler');
 
 const port = process.env.PORT || 8080;
 const server = express();
@@ -32,17 +34,51 @@ server.use(function (req, res, next) {
 });
 
 // SmartThings 라우터 연결
-server.use('/smart', smartThingsRouter);
+server.use('/smart', smartthingsRouter);
+server.use('/smart/weather', weatherRouter);
 
-// 데이터베이스 연결 및 서버 시작
-connectDatabases()
-    .then(() => {
-        console.log('Database connected successfully.');
+// 서버 시작 함수
+async function startServer() {
+    try {
+        // 1. 데이터베이스 연결
+        console.log("🔌 데이터베이스 연결 시작...");
+        await connectDatabases();
+        console.log("✅ 데이터베이스 연결 완료");
+        
+        // 2. 날씨 스케줄러 초기화
+        console.log("🕐 날씨 자동 업데이트 스케줄러 초기화 시작...");
+        initializeWeatherScheduler();
+        console.log("✅ 스케줄러 초기화 완료");
+        
+        // 3. 서버 시작
         server.listen(port, () => {
-            console.log(`\nPower Monitoring Server started on port ${port}`);
-            console.log(`Target URL: ${process.env.SERVER_URL}\n`);
+            console.log(`🚀 서버가 포트 ${port}에서 실행 중입니다.`);
+            console.log(`📱 SmartThings webhook URL: http://localhost:${port}/smart`);
+            console.log(`🌤️ 날씨 API: http://localhost:${port}/smart/weather`);
+            console.log(`⏰ 날씨 자동 업데이트: 매일 00:00 KST`);
+            
+            // 환경변수 확인 로그
+            if (process.env.WEATHER_UPDATE_ON_STARTUP === 'true') {
+                console.log("🚀 앱 시작 시 날씨 데이터 업데이트가 5초 후 실행됩니다.");
+            }
         });
-    })
-    .catch(err => {
-        console.error('Unable to connect to the database:', err);
-    });
+        
+    } catch (error) {
+        console.error("❌ 서버 시작 실패:", error);
+        process.exit(1);
+    }
+}
+
+// graceful shutdown 처리
+process.on('SIGINT', () => {
+    console.log('\n🛑 서버 종료 신호 받음. Graceful shutdown 시작...');
+    process.exit(0);
+});
+
+process.on('SIGTERM', () => {
+    console.log('\n🛑 서버 종료 신호 받음. Graceful shutdown 시작...');
+    process.exit(0);
+});
+
+// 서버 시작
+startServer();

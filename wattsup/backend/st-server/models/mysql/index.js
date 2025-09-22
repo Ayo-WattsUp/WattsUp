@@ -1,6 +1,6 @@
 // models/index.js
 const { DataTypes } = require("sequelize");
-const { sequelize } = require("../config/database"); // config/database.js에서 sequelize 인스턴스 가져오기
+const { sequelize } = require("../../config/database"); // config/database.js에서 sequelize 인스턴스 가져오기
 
 // User 모델 정의
 const User = sequelize.define('User', {
@@ -16,14 +16,19 @@ const User = sequelize.define('User', {
         allowNull: false,
         field: 'location_id' // 실제 DB 컬럼명
     },
-    email: {
-        type: DataTypes.STRING(255),
-        unique: true,
-        allowNull: true,
-    },
     nickname: {
         type: DataTypes.STRING(100),
         allowNull: true,
+    },
+    profileImageUrl: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        field: 'profile_img_url'
+    },
+    householdMembers: {
+        type: DataTypes.INTEGER,
+        allowNull: true, // 초기에는 null일 수 있으므로 true로 설정
+        field: 'household_members'
     },
     stAccessToken: {
         type: DataTypes.STRING(2048),
@@ -78,6 +83,16 @@ const Device = sequelize.define('Device', {
     manufacturer: {
         type: DataTypes.STRING(100),
         allowNull: true,
+    },
+    category: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+        field: 'category'
+    },
+    releaseYear: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        field: 'releaseYear'
     },
 }, {
     timestamps: true,

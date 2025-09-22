@@ -48,7 +48,8 @@ const connectDatabases = async () => {
 
         // MySQL 연결 및 동기화
         await sequelize.authenticate();
-        await sequelize.sync({ alter: true });
+        // await sequelize.sync({ alter: true });
+        await sequelize.sync({ force: true });
         console.log('MySQL 데이터베이스가 성공적으로 연결 및 동기화되었습니다.');
 
         // MongoDB 연결
