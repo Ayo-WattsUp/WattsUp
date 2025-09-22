@@ -32,7 +32,7 @@ from app.schemas.recommendation import MCPRecommendationRequest, MCPRecommendati
 from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 from app.databases.database_mongo import init_mongo, close_mongo
 
-from app.services.mcp_agent import mcp_agent
+from app.services.mcp_http_agent import mcp_agent
 
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
@@ -157,29 +157,39 @@ async def run_recommendations(request: MCPRecommendationRequest):
         logger.error(f"추천 생성 실행 오류: {str(e)}")
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
 
-async def _execute_mcp_recommendation_pipeline(request: MCPRecommendationRequest) -> MCPRecommendationResponse:
-    """MCP 추천 파이프라인 실행 - Agent 사용"""
-    try:
-        # MCP Agent가 자동으로 Tool 체인 실행
-        result = await mcp_agent.execute_recommendation_chain(
-            user_id=request.userId,
-            device_id=request.deviceId
-        )
-        
-        return MCPRecommendationResponse(
-            productId=result["productId"],
-            score=result["score"],
-            rationale=result["rationale"]
-        )
-        
-    except Exception as e:
-        logger.error(f"MCP 추천 파이프라인 오류: {str(e)}")
-        # Fallback 응답
-        return MCPRecommendationResponse(
-            productId="default_001",
-            score=0.5,
-            rationale="추천 생성 중 오류 발생"
-        )
+async def _execute_mcp_recommendation_pipeline(
+        request: MCPRecommendationRequest
+    ) -> MCPRecommendationResponse:
+        """MCP 추천 파이프라인 실행"""
+        try:
+            # Agent 타입에 따라 적절한 메서드 호출
+            if hasattr(mcp_agent, 'execute_recommendation'):
+                # HTTP Agent
+                result = await mcp_agent.execute_recommendation(
+                    user_id=request.userId,
+                    device_id=request.deviceId,
+                    device_type=request.deviceType
+                )
+            else:
+                # Local Agent
+                result = await mcp_agent.execute_recommendation_chain(
+                    user_id=request.userId,
+                    device_id=request.deviceId
+                )
+            
+            return MCPRecommendationResponse(
+                productId=result["productId"],
+                score=result["score"],
+                rationale=result["rationale"]
+            )
+            
+        except Exception as e:
+            logger.error(f"MCP 추천 파이프라인 오류: {str(e)}")
+            return MCPRecommendationResponse(
+                productId="error_001",
+                score=0.0,
+                rationale=f"오류: {str(e)}"
+            )
 
 
 # 사용자 메타데이터 관련 엔드포인트들
@@ -187,7 +197,7 @@ async def _execute_mcp_recommendation_pipeline(request: MCPRecommendationRequest
 @app.get("/user-metadata/scheduler/status")
 async def get_scheduler_status():
     """사용자 메타데이터 스케줄러 상태 조회"""
-    try:
+    try: 
         status = user_metadata_scheduler.get_scheduler_status()
         return {
             "status": "success",
