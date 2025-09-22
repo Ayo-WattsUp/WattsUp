@@ -30,6 +30,19 @@ export class UserService {
   }
 
   /**
+   * 연결 코드로 로그인
+   */
+  async connectionLogin(connectionCode: string): Promise<boolean> {
+    try {
+      const response = await userApi.connectionLogin(connectionCode);
+      return response.success && response.data.cookieSet;
+    } catch (error) {
+      console.error("연결 로그인 실패:", error);
+      return false;
+    }
+  }
+
+  /**
    * 현재 사용자 정보 조회
    */
   async getCurrentUser(): Promise<User> {
