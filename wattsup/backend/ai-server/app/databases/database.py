@@ -100,77 +100,28 @@ class DatabaseManager:
             result = connection.execute(text(query), params or {})
             return [dict(row._mapping) for row in result]
 
-    def get_user_info(self, user_id: str) -> dict | None:
-        """사용자 정보 조회 (예시)"""
-        query = """
-        SELECT user_id, name, family_size, house_type, region, created_at, updated_at
-        FROM users 
-        WHERE user_id = :user_id
-        """
-        rows = self.execute_query(query, {"user_id": user_id})
-        return rows[0] if rows else None
+    # def get_user_info(self, user_id: str) -> dict | None:
+    #     """사용자 정보 조회 (예시)"""
+    #     query = """
+    #     SELECT user_id, name, family_size, house_type, region, created_at, updated_at
+    #     FROM users 
+    #     WHERE user_id = :user_id
+    #     """
+    #     rows = self.execute_query(query, {"user_id": user_id})
+    #     return rows[0] if rows else None
 
-    def get_product_info(self, product_id: str = None, category: str = None) -> list:
-        """제품 정보 조회 (예시)"""
-        if product_id:
-            query = """
-            SELECT product_id, name, category, brand, power_consumption, 
-                   energy_efficiency, price, features, created_at
-            FROM products 
-            WHERE product_id = :product_id
-            """
-            params = {"product_id": product_id}
-        else:
-            query = """
-            SELECT product_id, name, category, brand, power_consumption, 
-                   energy_efficiency, price, features, created_at
-            FROM products 
-            WHERE category = :category
-            """
-            params = {"category": category}
-        return self.execute_query(query, params)
+    
 
-    def get_feature_importance(self, user_id: str) -> list:
-        """사용자별 피쳐 중요도 조회 (예시)"""
+    def get_all_products(self, limit: int = 100) -> list:
+        """모든 제품 정보 조회 (product.py 스키마에 맞춤)"""
         query = """
-        SELECT user_id, feature_name, importance_score, time_importance, created_at
-        FROM feature_importance 
-        WHERE user_id = :user_id
-        ORDER BY importance_score DESC
+        SELECT product_id, product_name, category, brand, power_watts, 
+               price, release_date, specifications
+        FROM products 
+        ORDER BY created_at DESC
+        LIMIT :limit
         """
-        return self.execute_query(query, {"user_id": user_id})
-
-    def get_user_preferences(self, user_id: str) -> list:
-        """사용자 선호도 조회 (예시)"""
-        query = """
-        SELECT user_id, preference_type, preference_value, weight, created_at
-        FROM user_preferences 
-        WHERE user_id = :user_id
-        """
-        return self.execute_query(query, {"user_id": user_id})
-
-    def save_recommendation_result(self, user_id: str, recommendations: list, processing_time: float):
-        """추천 결과 저장 (예시)"""
-        query = """
-        INSERT INTO recommendation_results (user_id, recommendations, processing_time, created_at)
-        VALUES (:user_id, :recommendations, :processing_time, NOW())
-        """
-        self.execute_query(query, {
-            "user_id": user_id,
-            "recommendations": str(recommendations),
-            "processing_time": processing_time
-        })
-
-    def save_model_inference(self, inference_result: dict):
-        """모델 추론 결과 저장 (예시)"""
-        query = """
-        INSERT INTO model_inferences (user_id, device_id, timestamp, predicted_power, 
-                                      predicted_efficiency, confidence_score, 
-                                      feature_importance, created_at)
-        VALUES (:user_id, :device_id, :timestamp, :predicted_power, :predicted_efficiency, 
-                :confidence_score, :feature_importance, NOW())
-        """
-        self.execute_query(query, inference_result)
+        return self.execute_query(query, {"limit": limit})
 
 
 # 전역 인스턴스
