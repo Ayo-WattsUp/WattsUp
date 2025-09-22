@@ -1,0 +1,215 @@
+/* Air Conditioner Wind Effects */
+@keyframes windFlow {
+  0% {
+    transform: translateY(0px) translateX(0px) scale(1);
+    opacity: 0.1;
+  }
+  20% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(80px) translateX(20px) scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes windWave {
+  0% {
+    transform: translateY(0px) skewX(0deg);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateY(40px) skewX(5deg);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(80px) skewX(-3deg);
+    opacity: 0;
+  }
+}
+
+@keyframes windParticle {
+  0% {
+    transform: translateY(0px) translateX(0px) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(100px) translateX(30px) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@keyframes windGust {
+  0% {
+    transform: translateY(0px) scaleY(1) scaleX(1);
+    opacity: 0.3;
+  }
+  30% {
+    transform: translateY(20px) scaleY(1.2) scaleX(0.8);
+    opacity: 0.8;
+  }
+  70% {
+    transform: translateY(50px) scaleY(0.8) scaleX(1.3);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(90px) scaleY(0.5) scaleX(1.8);
+    opacity: 0;
+  }
+}
+
+.wind-flow {
+  animation: windFlow 2.5s ease-out infinite;
+}
+
+.wind-wave {
+  animation: windWave 3s ease-in-out infinite;
+}
+
+.wind-particle {
+  animation: windParticle 2s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+
+.wind-gust {
+  animation: windGust 1.8s ease-out infinite;
+}
+
+/* Flying Objects in Wind - Paper, Leaves, etc */
+@keyframes flyingPaper {
+  0% {
+    transform: translateY(0px) translateX(0px) rotateZ(0deg) scale(1);
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  25% {
+    transform: translateY(20px) translateX(10px) rotateZ(45deg) scale(1.1);
+  }
+  50% {
+    transform: translateY(40px) translateX(-5px) rotateZ(-30deg) scale(0.9);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translateY(60px) translateX(15px) rotateZ(60deg) scale(1.2);
+  }
+  100% {
+    transform: translateY(100px) translateX(-10px) rotateZ(-45deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+@keyframes flyingLeaf {
+  0% {
+    transform: translateY(0px) translateX(0px) rotateZ(0deg) rotateY(0deg);
+    opacity: 0.3;
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(15px) translateX(8px) rotateZ(30deg) rotateY(180deg);
+  }
+  40% {
+    transform: translateY(35px) translateX(-12px) rotateZ(-45deg) rotateY(360deg);
+  }
+  60% {
+    transform: translateY(55px) translateX(18px) rotateZ(75deg) rotateY(540deg);
+  }
+  80% {
+    transform: translateY(75px) translateX(-8px) rotateZ(-30deg) rotateY(720deg);
+  }
+  100% {
+    transform: translateY(110px) translateX(25px) rotateZ(90deg) rotateY(900deg);
+    opacity: 0;
+  }
+}
+
+@keyframes windStream {
+  0% {
+    transform: translateY(0px) scaleX(1) scaleY(1);
+    opacity: 0.1;
+  }
+  25% {
+    transform: translateY(20px) scaleX(1.2) scaleY(0.8);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(40px) scaleX(0.8) scaleY(1.3);
+    opacity: 0.8;
+  }
+  75% {
+    transform: translateY(60px) scaleX(1.4) scaleY(0.6);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(90px) scaleX(1.8) scaleY(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes windWisps {
+  0% {
+    transform: translateY(0px) translateX(0px) rotate(0deg);
+    opacity: 0.2;
+  }
+  30% {
+    transform: translateY(25px) translateX(15px) rotate(120deg);
+    opacity: 0.7;
+  }
+  60% {
+    transform: translateY(50px) translateX(-10px) rotate(240deg);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(80px) translateX(20px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.flying-paper {
+  animation: flyingPaper 3.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+
+.flying-leaf {
+  animation: flyingLeaf 4s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+
+.wind-stream {
+  animation: windStream 2.2s ease-in-out infinite;
+}
+
+.wind-wisps {
+  animation: windWisps 3s ease-in-out infinite;
+}
+
+/* Simple Wind Paper Effect */
+@keyframes paperWave {
+  0% {
+    transform: rotateZ(0deg) skewX(0deg);
+  }
+  25% {
+    transform: rotateZ(8deg) skewX(3deg);
+  }
+  50% {
+    transform: rotateZ(-5deg) skewX(-2deg);
+  }
+  75% {
+    transform: rotateZ(12deg) skewX(4deg);
+  }
+  100% {
+    transform: rotateZ(0deg) skewX(0deg);
+  }
+}
+
+.wind-paper {
+  animation: paperWave 2s ease-in-out infinite;
+  transform-origin: top center;
+}
