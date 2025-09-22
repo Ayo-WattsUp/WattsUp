@@ -6,9 +6,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, SecretStr
 
 # (경로 상수는 그대로 두셔도 됩니다)
-BASE_FASTAPI_DIR = Path(__file__).resolve().parents[2]  # .../backend/ai-server
-BASE_AI_DIR      = Path(__file__).resolve().parents[3]  # .../backend
-BASE_REPO_DIR    = Path(__file__).resolve().parents[4]  # .../S13P21A201/wattsup
+#BASE_FASTAPI_DIR = Path(__file__).resolve().parents[2]  # .../backend/ai-server
+#BASE_AI_DIR      = Path(__file__).resolve().parents[3]  # .../backend
+#BASE_REPO_DIR    = Path(__file__).resolve().parents[4]  # .../S13P21A201/wattsup
 
 class Settings(BaseSettings):
     # 공용 디렉토리
