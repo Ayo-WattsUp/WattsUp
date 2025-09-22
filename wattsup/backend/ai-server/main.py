@@ -19,13 +19,13 @@ from app.core.config import settings
 #     UserMetadataRequest, UserMetadataResponse, UserMetadata
 # )
 from app.adapters.mcp_tools import mcp_tools
-from app.adapters.ml_model import power_model, recommendation_model
-from app.adapters.realtime_processor import realtime_processor, data_collector
+# from app.adapters.ml_model import power_model, recommendation_model
+# from app.adapters.realtime_processor import realtime_processor, data_collector
 from app.databases.database import get_db, db_manager
 from app.adapters.user_metadata_router import router as user_metadata_router
 from app.adapters.user_metadata_scheduler import user_metadata_scheduler
 
-from app.schemas.common import RealTimeData
+# from app.schemas.common import RealTimeData
 from app.schemas.recommendation import MCPRecommendationRequest, MCPRecommendationResponse
 
 from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
@@ -46,22 +46,22 @@ async def lifespan(app: FastAPI):
     await init_mongo()
     
     # 모델 로드
-    if not power_model.load_model():
-        logger.warning("모델 로드 실패, 더미 모델 생성")
-        power_model.create_dummy_model()
+    # if not power_model.load_model():
+    #     logger.warning("모델 로드 실패, 더미 모델 생성")
+    #     power_model.create_dummy_model()
     
-    if not recommendation_model.load_model():
-        logger.warning("추천 모델 로드 실패")
+    # if not recommendation_model.load_model():
+    #     logger.warning("추천 모델 로드 실패")
     
     # 실시간 처리 시작
-    realtime_processor.start()
+    # realtime_processor.start()
     
     # 사용자 메타데이터 스케줄러 시작
     await user_metadata_scheduler.start()
     
     # 시뮬레이션 데이터 수집 시작 (개발용)
-    test_users = ["user_001", "user_002", "user_003"]
-    data_collector.start_simulation(test_users)
+    # test_users = ["user_001", "user_002", "user_003"]
+    # data_collector.start_simulation(test_users)
     
     await daily_pipeline_worker.start()
     yield
@@ -69,8 +69,8 @@ async def lifespan(app: FastAPI):
     # 종료 시 실행
     logger.info("WattsUp AI Server 종료")
     await user_metadata_scheduler.stop()
-    data_collector.stop_simulation()
-    realtime_processor.stop()
+    # data_collector.stop_simulation()
+    # realtime_processor.stop()
     await daily_pipeline_worker.stop()
     await close_mongo()
 
@@ -93,7 +93,7 @@ app.add_middleware(
 
 # MCP 서버 등록 
 mcp_server = FastApiMCP(app)
-mcp_server.add_tools(mcp_tools.server)
+mcp_server.mount()
 
 # 사용자 메타데이터 라우터 등록
 app.include_router(user_metadata_router)
@@ -113,31 +113,31 @@ async def root():
 @app.get("/health")
 async def health_check():
     """헬스 체크"""
-    processing_status = realtime_processor.get_processing_status()
+    # processing_status = realtime_processor.get_processing_status()
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
-        "processing": processing_status,
-        "model_loaded": power_model.is_loaded
+        # "processing": processing_status,
+        # "model_loaded": power_model.is_loaded
     }
 
-@app.post("/realtime-data")
-async def receive_realtime_data(data: RealTimeData):
-    """실시간 데이터 수신"""
-    try:
-        realtime_processor.add_data(data)
-        return {"status": "success", "message": "데이터 수신 완료"}
-    except Exception as e:
-        logger.error(f"실시간 데이터 수신 오류: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+# @app.post("/realtime-data")
+# async def receive_realtime_data(data: RealTimeData):
+#     """실시간 데이터 수신"""
+#     try:
+#         realtime_processor.add_data(data)
+#         return {"status": "success", "message": "데이터 수신 완료"}
+#     except Exception as e:
+#         logger.error(f"실시간 데이터 수신 오류: {str(e)}")
+#         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/user/{user_id}/stats")
-async def get_user_stats(user_id: str):
-    """사용자 통계 조회"""
-    stats = realtime_processor.get_user_stats(user_id)
-    if not stats:
-        raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
-    return stats
+# @app.get("/user/{user_id}/stats")
+# async def get_user_stats(user_id: str):
+#     """사용자 통계 조회"""
+#     stats = realtime_processor.get_user_stats(user_id)
+#     if not stats:
+#         raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
+#     return stats
 
 
 
@@ -174,6 +174,7 @@ async def _execute_mcp_recommendation_pipeline(
     ) -> MCPRecommendationResponse:
         """MCP 추천 파이프라인 실행"""
         try:
+            print("######### MCP 추천 파이프라인 실행 #########")
             # Agent 타입에 따라 적절한 메서드 호출
             if hasattr(mcp_agent, 'execute_recommendation'):
                 # HTTP Agent

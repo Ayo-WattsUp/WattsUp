@@ -12,13 +12,13 @@ import numpy as np
 
 
 from app.databases.database import db_manager
-from app.adapters.ml_model import power_model, recommendation_model
+# from app.adapters.ml_model import power_model, recommendation_model
 from app.schemas import UserInfo, ProductInfo, FeatureImportance, UserPreference
 from app.core.config import settings
 from app.adapters.window_orchestrator import WindowOrchestrator
 
 from app.services.sliding_window_store import SlidingWindowStore, DailyPowerSample
-from app.cache.user_metadata_cache import user_metadata_cache
+from app.adapters.user_metadata_cache import user_metadata_cache
 from app.adapters.feature_mapper import map_daily_inputs_to_features
 from sentence_transformers import SentenceTransformer  # VectorManager에 필요
 
