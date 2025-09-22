@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
  * - setCookie=false : {"token": "<JWT>", "userId": ...}
  */
 @RestController
-@RequestMapping("/v1/dev/auth")
+@RequestMapping("/api/v1/dev/auth")
 @RequiredArgsConstructor
 @Tag(name = "Dev Users", description = "개발 사용자 API")
 // @Profile({ "local", "dev" }) // 로컬/개발 프로파일에서만 활성화
@@ -47,7 +47,7 @@ public class DevAuthController {
         UserEntity user = userService.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found: " + userId));
 
-        String jwt = tokenIssuer.issue(user.getUserId(), user.getEmail());
+        String jwt = tokenIssuer.issue(user.getUserId(), user.getLocationId());
 
         if (setCookie) {
             // 쿠키에 JWT 설정
