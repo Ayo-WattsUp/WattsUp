@@ -44,8 +44,10 @@ class Settings(BaseSettings):
     business_server_api_key: Optional[SecretStr] = Field(None, env="BUSINESS_SERVER_API_KEY")
 
     # 공용 API 키
-    api_key: Optional[SecretStr] = Field(None, env="API_KEY")
-
+    mcp_api_key: Optional[SecretStr] = Field(None, env="MCP_API_KEY")
+    mcp_model: str | None = Field(None, env="MCP_MODEL")
+    mcp_api_base: str | None = Field(None, env="MCP_API_BASE")
+    
     # 로깅
     log_level: str | None = Field("INFO", env="LOG_LEVEL")
 

@@ -3,7 +3,7 @@ from .common import HouseTypeEnum
 from .user import UserInfo
 from .product import ProductInfo
 from .recommendation import (
-    RecommendationRunRequest, ProductRecommendation, RecommendationResponse
+    MCPRecommendationRequest, MCPRecommendationResponse
 )
 from .common import RealTimeData, ModelInferenceResult, FeatureImportance, UserPreference
 from .metadata import (

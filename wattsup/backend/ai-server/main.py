@@ -32,6 +32,8 @@ from app.schemas.recommendation import MCPRecommendationRequest, MCPRecommendati
 from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 from app.databases.database_mongo import init_mongo, close_mongo
 
+from app.services.mcp_agent import mcp_agent
+
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
@@ -156,88 +158,28 @@ async def run_recommendations(request: MCPRecommendationRequest):
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
 
 async def _execute_mcp_recommendation_pipeline(request: MCPRecommendationRequest) -> MCPRecommendationResponse:
-    """MCP 추천 파이프라인 실행"""
+    """MCP 추천 파이프라인 실행 - Agent 사용"""
     try:
-        # MCP agent가 사용할 tool들을 통해 추천 프로세스 실행
-        # 1. MongoDB에서 사용자 기기 정보 조회
-        user_device_info_result = await mcp_tools._get_user_device_info_mongo({
-            "user_id": request.userId,
-            "device_id": request.deviceId
-        })
-        user_device_info = {"user_id": request.userId, "device_id": request.deviceId}
-        
-        # 2. MySQL에서 products 데이터 조회
-        products_data_result = await mcp_tools._get_products_from_mysql({"limit": 100})
-        # 실제 데이터베이스에서 products 데이터 조회
-        products_data = db_manager.get_all_products(100)
-        
-        # 3. Redis에 products 데이터 저장
-        await mcp_tools._store_products_to_redis({"products_data": products_data})
-        
-        # 4. 벡터 유사도 검색으로 유사 기기 3개 추출
-        similar_devices_result = await mcp_tools._find_similar_devices_vector({
-            "user_device_info": user_device_info,
-            "limit": 3
-        })
-        # Redis에서 실제 유사 기기 데이터 가져오기
-        import json
-        redis_client = db_manager.redis
-        if redis_client:
-            products_json = redis_client.get("products:all")
-            if products_json:
-                products_data = json.loads(products_json)
-                similar_devices = products_data[:3]  # 처음 3개를 유사 기기로 사용
-            else:
-                similar_devices = []
-        else:
-            similar_devices = []
-        
-        # 5. 추론 모델 실행 및 결과 캐싱
-        inference_results_result = await mcp_tools._run_inference_models({
-            "similar_devices": similar_devices
-        })
-        # Redis에서 캐시된 추론 결과 가져오기
-        inference_results = []
-        if redis_client and similar_devices:
-            for device in similar_devices:
-                cache_key = f"inference_result:{device.get('product_id', 'unknown')}"
-                cached_data = redis_client.get(cache_key)
-                if cached_data:
-                    inference_results.append(json.loads(cached_data))
-        
-        # 6. MCP agent가 최적 기기 선택
-        best_recommendation_result = await mcp_tools._select_best_recommendation({
-            "similar_devices": similar_devices,
-            "inference_results": inference_results,
-            "user_device_info": user_device_info
-        })
-        
-        # 실제 데이터를 기반으로 최적 기기 선택
-        if inference_results:
-            # 절감 효과가 가장 높은 기기 선택
-            best_result = max(inference_results, key=lambda x: x.get('savings_percent', 0))
-            best_recommendation = {
-                "product_id": best_result.get('product_id', 323),
-                "score": best_result.get('savings_percent', 15) / 100,
-                "rationale": f"전력 효율 {best_result.get('savings_percent', 15)}% 절감 효과"
-            }
-        else:
-            # 기본값
-            best_recommendation = {
-                "product_id": 323,
-                "score": 0.92,
-                "rationale": "전력 효율 15% 절감 효과"
-            }
+        # MCP Agent가 자동으로 Tool 체인 실행
+        result = await mcp_agent.execute_recommendation_chain(
+            user_id=request.userId,
+            device_id=request.deviceId
+        )
         
         return MCPRecommendationResponse(
-            productId=best_recommendation["product_id"],
-            score=best_recommendation["score"],
-            rationale=best_recommendation["rationale"]
+            productId=result["productId"],
+            score=result["score"],
+            rationale=result["rationale"]
         )
         
     except Exception as e:
-        logger.error(f"MCP 추천 파이프라인 실행 오류: {str(e)}")
-        raise e
+        logger.error(f"MCP 추천 파이프라인 오류: {str(e)}")
+        # Fallback 응답
+        return MCPRecommendationResponse(
+            productId="default_001",
+            score=0.5,
+            rationale="추천 생성 중 오류 발생"
+        )
 
 
 # 사용자 메타데이터 관련 엔드포인트들
