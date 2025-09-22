@@ -1,5 +1,11 @@
 // app.js
 require("dotenv").config();
+// MongoDB 모델들 import (스키마 등록을 위해)
+require('./models/mongodb/weather');
+require('./models/mongodb/deviceEvent'); 
+require('./models/mongodb/dailyOperation');
+require('./models/mongodb/dailyPowerDelta');
+
 const path = require("path");
 const express = require("express");
 const cors = require("cors");
@@ -10,6 +16,8 @@ const { connectDatabases } = require('./config/database');
 const smartthingsRouter = require('./routes/smartthings');
 const weatherRouter = require('./routes/weather');
 const { initializeWeatherScheduler } = require('./schedulers/weatherScheduler');
+const dailyAggregationRouter = require('./routes/dailyAggregation');
+
 
 const port = process.env.PORT || 8080;
 const server = express();
@@ -36,6 +44,7 @@ server.use(function (req, res, next) {
 // SmartThings 라우터 연결
 server.use('/smart', smartthingsRouter);
 server.use('/smart/weather', weatherRouter);
+server.use('/smart/daily', dailyAggregationRouter);
 
 // 서버 시작 함수
 async function startServer() {
