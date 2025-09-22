@@ -12,7 +12,7 @@ function initializeWeatherScheduler() {
         console.log(`⏰ [WeatherScheduler] 정기 날씨 업데이트 시작 (${cronDescription})`);
         
         try {
-            const result = await getAndSaveThreeDaysWedatherData();
+            const result = await getAndSaveThreeDaysWeatherData();
             
             console.log("✅ [WeatherScheduler] 정기 날씨 업데이트 성공:", {
                 processedDates: result.processedDates,
