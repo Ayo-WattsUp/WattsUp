@@ -32,20 +32,25 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<ApiResponse<UserMeResponse>> getMe() {
         Long userId = SecurityUtils.getCurrentUserId();
-        String email = SecurityUtils.getCurrentUserEmail();
-        return ApiResponse.okEntity(userService.getMe(userId, email));
+        return ApiResponse.okEntity(userService.getMe(userId, null));
     }
 
-    @Operation(summary = "내 정보 확정/갱신 (온보딩)", description = "이메일/닉네임 및 프로필 이미지 URL을 확정(최초 온보딩)하거나 갱신합니다.")
+    @Operation(summary = "내 정보 수정", description = "locationId/닉네임/프로필 이미지/세대원 수를 갱신합니다.")
     @PostMapping("/me")
-    public ResponseEntity<ApiResponse<Void>> createOrUpdateMe(@Valid @RequestBody UserUpdateRequest req) {
+    public ResponseEntity<ApiResponse<Void>> createOrUpdateMe(
+            @Valid @RequestBody UserUpdateRequest req) {
         Long userId = SecurityUtils.getCurrentUserId();
         if (userId == null) {
             return ApiResponse.fail(
                     HttpStatus.UNAUTHORIZED,
                     "AUTH_401", "Unauthorized", "로그인이 필요합니다.");
         }
-        userService.completeOnboarding(userId, req.getEmail(), req.getNickname(), req.getProfileImgUrl());
+        userService.completeOnboarding(
+                userId,
+                req.getLocationId(),
+                req.getNickname(),
+                req.getProfileImgUrl(),
+                req.getHouseholdMembers());
         return ApiResponse.noContent();
     }
 
