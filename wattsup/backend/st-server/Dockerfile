@@ -7,6 +7,7 @@ RUN npm install --production
 
 COPY . .
 
+# 포트번호
 EXPOSE 8083
 
 CMD ["npm", "start"]
