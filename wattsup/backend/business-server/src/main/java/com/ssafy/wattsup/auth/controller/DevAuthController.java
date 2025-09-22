@@ -47,7 +47,7 @@ public class DevAuthController {
         UserEntity user = userService.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found: " + userId));
 
-        String jwt = tokenIssuer.issue(user.getUserId(), user.getLocationId());
+        String jwt = tokenIssuer.issue(user.getUserId());
 
         if (setCookie) {
             // 쿠키에 JWT 설정
