@@ -42,6 +42,9 @@ public class UserEntity {
     @Column(name = "household_members", nullable = false)
     private Integer householdMembers = 1;
 
+    @Column(name = "connection_code", length = 10, unique = true)
+    private String connectionCode;
+
     @Column(name = "st_access_token", length = 2048)
     private String stAccessToken;
 

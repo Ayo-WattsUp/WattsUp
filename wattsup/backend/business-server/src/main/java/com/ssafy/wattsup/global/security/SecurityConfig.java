@@ -37,7 +37,8 @@ public class SecurityConfig {
 			"/actuator/**",
 			"/login/**",
 			"/api/v1/dev/**",
-			"/v1/dev/**"
+			"/v1/dev/**",
+			"/api/v1/auth/connection-login"
 	};
 
 	private final TokenIssuer tokenIssuer;
