@@ -3,22 +3,6 @@ const { Sequelize } = require('sequelize');
 const mongoose = require("mongoose");
 const mysql = require('mysql2/promise'); // mysql2/promise를 직접 사용하기 위해 추가
 
-// const sequelize = new Sequelize(
-//     process.env.DB_NAME,
-//     process.env.DB_USER,
-//     process.env.DB_PASS, {
-//         host: process.env.DB_HOST,
-//         port: process.env.DB_PORT,
-//         dialect: 'mysql',
-//         dialectOptions: {
-//             ssl: {
-//                 require: true,
-//                 rejectUnauthorized: false
-//             }
-//         }
-//     }
-// );
-
 // ========== MySQL (Sequelize) 설정 ==========
 const { DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME } = process.env; //MySQL 인스턴스 생성
 
@@ -27,11 +11,17 @@ const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASS, {
     port: DB_PORT,
     dialect: 'mysql',
     logging: false,
+    dialectOptions: {
+        ssl: {
+            require: true, // SSL 연결을 필수로 설정
+            rejectUnauthorized: false // 인증서 유효성 검사 비활성화 (개발 환경에서 유용)
+        }
+    }
 });
 
 // ========== MongoDB (Mongoose) 설정 ==========
-const mongoUri = `mongodb://${process.env.MONGO_USER}:${process.env.MONGO_PASS}@${process.env.MONGO_HOST}:${process.env.MONGO_PORT}/${process.env.MONGO_DB_NAME}?authSource=admin`;
-
+// const mongoUri = `mongodb://${process.env.MONGO_USER}:${process.env.MONGO_PASS}@${process.env.MONGO_HOST}:${process.env.MONGO_PORT}/${process.env.MONGO_DB_NAME}?authSource=admin`;
+const mongoUri = `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASS}@${process.env.MONGO_HOST}/${process.env.MONGO_DB_NAME}?authSource=admin`;
 
 // ========== 데이터베이스 연결 함수 ==========
 const connectDatabases = async () => {
@@ -49,7 +39,7 @@ const connectDatabases = async () => {
         // MySQL 연결 및 동기화
         await sequelize.authenticate();
         // await sequelize.sync({ alter: true });
-        await sequelize.sync({ force: true });
+        await sequelize.sync({ force: false });
         console.log('MySQL 데이터베이스가 성공적으로 연결 및 동기화되었습니다.');
 
         // MongoDB 연결
