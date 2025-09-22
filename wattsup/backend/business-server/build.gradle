@@ -35,7 +35,6 @@ dependencies {
     // === Health Check ===
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
-
     // === 데이터베이스 ===
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa' // JPA/Hibernate 데이터 접근 계층
     runtimeOnly 'com.h2database:h2' // 인메모리 H2 데이터베이스 (테스트용)
