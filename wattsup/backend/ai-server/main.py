@@ -140,7 +140,7 @@ async def get_user_stats(user_id: str):
 
 
 
-@app.post("/api/v1/recommendations/run", response_model=MCPRecommendationResponse)
+@app.post("/recommendations/run", response_model=MCPRecommendationResponse)
 async def run_recommendations(request: MCPRecommendationRequest):
     """추천 생성 실행 - MCP 서버 트리거"""
     try:
