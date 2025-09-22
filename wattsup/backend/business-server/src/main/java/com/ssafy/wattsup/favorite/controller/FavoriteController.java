@@ -24,11 +24,14 @@ import com.ssafy.wattsup.favorite.service.FavoriteService;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping("/api/v1/favorites")
+@Tag(name = "Favorites", description = "제품 추천 즐겨찾기 API")
 @Validated
 public class FavoriteController {
 
@@ -38,10 +41,8 @@ public class FavoriteController {
         this.favoriteService = favoriteService;
     }
 
-    /**
-     * 즐겨찾기 목록 조회
-     */
     @GetMapping
+    @Operation(summary = "즐겨찾기 목록 조회")
     public ResponseEntity<ApiResponse<Map<String, Object>>> list(
             Authentication authentication,
             @RequestParam(name = "page", defaultValue = "0") @Min(0) int page,
@@ -65,10 +66,8 @@ public class FavoriteController {
         return ApiResponse.okEntity(payload);
     }
 
-    /**
-     * 즐겨찾기 추가
-     */
     @PostMapping
+    @Operation(summary = "즐겨찾기 추가")
     public ResponseEntity<ApiResponse<FavoriteResponse>> create(
             Authentication authentication,
             @RequestBody @Validated FavoriteCreateRequest request) {
@@ -79,10 +78,8 @@ public class FavoriteController {
         return ApiResponse.created(FavoriteResponse.from(saved));
     }
 
-    /**
-     * 즐겨찾기 삭제
-     */
     @DeleteMapping("/{favoriteId}")
+    @Operation(summary = "즐겨찾기 삭제")
     public ResponseEntity<ApiResponse<Void>> delete(
             Authentication authentication,
             @PathVariable(name = "favoriteId", required = true) Long favoriteId) {
@@ -93,11 +90,8 @@ public class FavoriteController {
         return ApiResponse.noContent();
     }
 
-    /**
-     * 추가 유틸리티 엔드포인트들 (필요시 사용)
-     */
-
     @GetMapping("/count")
+    @Operation(summary = "즐겨찾기 목록 개수")
     public ResponseEntity<ApiResponse<Map<String, Object>>> count(
             Authentication authentication) {
 
@@ -108,6 +102,7 @@ public class FavoriteController {
     }
 
     @GetMapping("/check/{productId}")
+    @Operation(summary = "즐겨찾기 상세 조회")
     public ResponseEntity<ApiResponse<Map<String, Object>>> checkFavorite(
             Authentication authentication,
             @PathVariable(name = "productId", required = true) Long productId) {
