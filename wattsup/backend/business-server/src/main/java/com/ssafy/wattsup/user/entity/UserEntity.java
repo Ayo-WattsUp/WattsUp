@@ -30,14 +30,17 @@ public class UserEntity {
     @Column(name = "user_id")
     private Long userId;
 
-    @Column(length = 255)
-    private String email; // 온보딩 전에는 null 가능
+    @Column(name = "location_id", nullable = false, unique = true)
+    private String locationId;
 
     @Column(length = 100)
-    private String nickname; // 온보딩 전에는 null 가능
+    private String nickname;
 
     @Column(name = "profile_img_url", length = 2048)
     private String profileImgUrl;
+
+    @Column(name = "household_members", nullable = false)
+    private Integer householdMembers = 1;
 
     @Column(name = "st_access_token", length = 2048)
     private String stAccessToken;
@@ -55,6 +58,8 @@ public class UserEntity {
     public void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = this.createdAt;
+        if (this.householdMembers == null)
+            this.householdMembers = 1; // 안전망
     }
 
     @PreUpdate

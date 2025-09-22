@@ -1,0 +1,13 @@
+{
+    "clientName": "ws",
+    "scope": [
+        "r:devices:$",
+        "r:devices:*",
+        "r:locations:*",
+        "x:devices:$",
+        "x:devices:*"
+    ],
+    "redirectUris": [
+        "https://c9697023d9f9.ngrok-free.app/smart/oauth/callback"
+    ]
+}
