@@ -1,11 +1,10 @@
 """
 WattsUp AI Server - FastAPI + MCP 서버
 """
-import asyncio
-import logging
+import asyncio, logging, time, httpx
+
 from contextlib import asynccontextmanager
 from typing import List, Dict, Any
-import time
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks
@@ -150,12 +149,25 @@ async def run_recommendations(request: MCPRecommendationRequest):
         
         # MCP agent를 통한 추천 프로세스 실행
         recommendation_result = await _execute_mcp_recommendation_pipeline(request)
-        
+
+        # ✅ 비즈니스 서버로 결과 전송 (실패해도 raise 안 함)
+        try:
+            await _post_recommendation_to_business(
+                recommendation_result,
+                user_id=request.userId,
+                device_id=request.deviceId,
+            )
+        except Exception as e:
+            # 이 레벨까지 예외가 올라오진 않지만, 혹시 모를 보호 차원
+            logger.error(f"비즈니스 서버 전송 중 예외: {e}")
+
+        # 클라이언트에는 기존과 동일하게 결과 반환
         return recommendation_result
             
     except Exception as e:
         logger.error(f"추천 생성 실행 오류: {str(e)}")
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
+
 
 async def _execute_mcp_recommendation_pipeline(
         request: MCPRecommendationRequest
@@ -170,12 +182,7 @@ async def _execute_mcp_recommendation_pipeline(
                     device_id=request.deviceId,
                     device_type=request.deviceType
                 )
-            else:
-                # Local Agent
-                result = await mcp_agent.execute_recommendation_chain(
-                    user_id=request.userId,
-                    device_id=request.deviceId
-                )
+            
             
             return MCPRecommendationResponse(
                 productId=result["productId"],
@@ -190,6 +197,57 @@ async def _execute_mcp_recommendation_pipeline(
                 score=0.0,
                 rationale=f"오류: {str(e)}"
             )
+
+async def _post_recommendation_to_business(result: MCPRecommendationResponse, user_id: str, device_id: str) -> None:
+    """
+    추천 결과를 비즈니스 서버로 전송.
+    실패해도 예외를 상위로 전파하지 않고 로그만 남긴다.
+    """
+    url = settings.business_server_url
+    timeout = settings.business_api_timeout
+    token = getattr(settings, "business_api_token", "") or ""
+
+    # 전송 페이로드 (요청 형식 요구사항에 맞춤)
+    payload = {
+        "productId": result.productId,
+        "score": result.score,
+        "rationale": result.rationale,
+        # 선택: 추후 추적/멱등성을 위해 메타 포함
+        "meta": {
+            "userId": user_id,
+            "deviceId": device_id,
+            "timestamp": datetime.now().isoformat(),
+        }
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    # 3회 재시도(지수 백오프)
+    backoffs = [0.5, 1.0, 2.0]
+    for attempt, backoff in enumerate(backoffs, start=1):
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                resp = await client.post(url, json=payload, headers=headers)
+                if 200 <= resp.status_code < 300:
+                    logger.info(f"[BusinessAPI] 전송 성공 (status={resp.status_code})")
+                    return
+                else:
+                    logger.warning(
+                        f"[BusinessAPI] 전송 실패 (status={resp.status_code}, body={resp.text}) "
+                        f"attempt={attempt}/{len(backoffs)}"
+                    )
+        except Exception as e:
+            logger.error(f"[BusinessAPI] 전송 예외: {e} attempt={attempt}/{len(backoffs)}")
+
+        # 다음 시도 전 백오프
+        await asyncio.sleep(backoff)
+
+    # 최종 실패 로그
+    logger.error("[BusinessAPI] 전송 최종 실패: 재시도 소진")
 
 
 # 사용자 메타데이터 관련 엔드포인트들
