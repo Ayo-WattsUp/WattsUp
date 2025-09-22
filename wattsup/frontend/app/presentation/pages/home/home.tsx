@@ -42,13 +42,13 @@ export default function Home() {
     usePowerUsageSummary("monthly");
 
   // 로딩 상태 처리
-  if (userLoading || titleLoading || usageLoading || powerLoading) {
-    return (
-      <div style={{ padding: "10px 0", textAlign: "center" }}>
-        <div>데이터를 불러오는 중...</div>
-      </div>
-    );
-  }
+  // if (userLoading || titleLoading || usageLoading || powerLoading) {
+  //   return (
+  //     <div style={{ padding: "10px 0", textAlign: "center" }}>
+  //       <div>데이터를 불러오는 중...</div>
+  //     </div>
+  //   );
+  // }
 
   // 에러 상태 처리
   if (userError) {
