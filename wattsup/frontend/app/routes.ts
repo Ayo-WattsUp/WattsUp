@@ -1,4 +1,4 @@
-// import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 // //
 // // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -11,9 +11,7 @@
 // 공용 라우트
 export const commonRoutes = [
   // index("presentation/pages/home/Home.tsx"),
-  // route("recommend", "presentation/pages/recommend/Recommend.tsx"),
+  route("recommend", "presentation/pages/recommend/Recommend.tsx"),
 ];
 
-// export default [
-//   ...commonRoutes,
-// ] satisfies RouteConfig;
+export default [...commonRoutes] satisfies RouteConfig;

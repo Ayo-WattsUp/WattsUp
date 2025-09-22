@@ -8,9 +8,7 @@ import ChartTotal from "../../components/molecules/ChartTotal";
 import CardList from "../../components/organisms/CardList";
 import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
 import HamsterWheel from "../../components/molecules/HamsterWheel";
-import {
-  mockMonthlyReportData,
-} from "../../../shared/data/mockData";
+import { mockMonthlyReportData } from "../../../shared/data/mockData";
 import {
   calculateWeeklyAverageUsageHours,
   calculateMostUsedDayOfWeek,
@@ -25,7 +23,7 @@ import PatternCacheManager from "../../../shared/utils/patternCache";
 import {
   convertToMonthlyData,
   calculateMaxUsage,
-  getCurrentMonthInfo
+  getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
 
 export default function ConsumptionPattern() {
@@ -38,32 +36,34 @@ export default function ConsumptionPattern() {
   // 전체 패턴 분석 데이터
   const [patternAnalysis, setPatternAnalysis] = useState({
     weeklyAverageHours: 0,
-    mostUsedDay: { day: '', usage: 0 },
-    mostUsedDevice: { deviceName: '', usage: 0 }
+    mostUsedDay: { day: "", usage: 0 },
+    mostUsedDevice: { deviceName: "", usage: 0 },
   });
 
   // 개별 기기 패턴 분석 데이터
   const [devicePatternAnalysis, setDevicePatternAnalysis] = useState({
     weeklyAverageHours: 0,
-    mostUsedDay: { day: '', usage: 0 },
-    efficiency: '보통',
-    peakTime: '오후',
+    mostUsedDay: { day: "", usage: 0 },
+    efficiency: "보통",
+    peakTime: "오후",
     chartData: [] as { day: string; usage: number }[],
-    dateRange: ''
+    dateRange: "",
   });
 
   // 오늘 날짜 기준 전날 계산 (한국 시간)
   const getYesterday = () => {
     const today = new Date();
     // 한국 시간대로 오늘 날짜 가져오기
-    const koreaToday = new Date(today.toLocaleString("en-US", {timeZone: "Asia/Seoul"}));
+    const koreaToday = new Date(
+      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+    );
     const yesterday = new Date(koreaToday);
     yesterday.setDate(koreaToday.getDate() - 1);
 
     // YYYY-MM-DD 형식으로 변환
     const year = yesterday.getFullYear();
-    const month = String(yesterday.getMonth() + 1).padStart(2, '0');
-    const day = String(yesterday.getDate()).padStart(2, '0');
+    const month = String(yesterday.getMonth() + 1).padStart(2, "0");
+    const day = String(yesterday.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
 
@@ -72,19 +72,20 @@ export default function ConsumptionPattern() {
   // 카테고리를 실제 기기명으로 매핑
   const getDeviceNameByCategory = (category: string): string => {
     const deviceMap: { [key: string]: string } = {
-      '냉장고': 'LG 디오스 냉장고',
-      '에어컨': '삼성 무풍에어컨',
-      '세탁기': '삼성 세탁기',
-      'TV': 'LG 스마트TV'
+      냉장고: "LG 디오스 냉장고",
+      에어컨: "삼성 무풍에어컨",
+      세탁기: "삼성 세탁기",
+      TV: "LG 스마트TV",
     };
-    return deviceMap[category] || deviceMap['냉장고'];
+    return deviceMap[category] || deviceMap["냉장고"];
   };
 
   // 개별 기기 패턴 계산
   const calculateDevicePattern = (category: string) => {
     // 캐시 확인
     if (PatternCacheManager.hasDevicePatternCache(category)) {
-      const cachedDevicePattern = PatternCacheManager.getCachedDevicePattern(category);
+      const cachedDevicePattern =
+        PatternCacheManager.getCachedDevicePattern(category);
       if (cachedDevicePattern) {
         console.log(`📱 ${category} 패턴: 캐시에서 로드`);
         setDevicePatternAnalysis(cachedDevicePattern);
@@ -97,12 +98,24 @@ export default function ConsumptionPattern() {
     const deviceName = getDeviceNameByCategory(category);
     const data = mockMonthlyReportData;
 
-    const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(data, deviceName, baseDate);
-    const mostUsedDay = calculateSingleDeviceMostUsedDay(data, deviceName, baseDate);
+    const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
+      data,
+      deviceName,
+      baseDate
+    );
+    const mostUsedDay = calculateSingleDeviceMostUsedDay(
+      data,
+      deviceName,
+      baseDate
+    );
     const efficiency = calculateDeviceEfficiency(data, deviceName, baseDate);
 
     // 차트 데이터 생성 (전주 월~일)
-    const { chartData, dateRange } = convertDeviceDataForChart(data, deviceName, baseDate);
+    const { chartData, dateRange } = convertDeviceDataForChart(
+      data,
+      deviceName,
+      baseDate
+    );
 
     // 주 이용 시간은 임시로 고정값 사용 (API 연결 후 계산 로직 추가 예정)
     const peakTime = "오후";
@@ -113,7 +126,7 @@ export default function ConsumptionPattern() {
       efficiency,
       peakTime,
       chartData,
-      dateRange
+      dateRange,
     };
 
     setDevicePatternAnalysis(calculatedDevicePattern);
@@ -129,13 +142,13 @@ export default function ConsumptionPattern() {
         if (PatternCacheManager.hasOverallPatternCache()) {
           const cachedPattern = PatternCacheManager.getCachedOverallPattern();
           if (cachedPattern) {
-            console.log('📊 기간별 패턴: 캐시에서 로드');
+            console.log("📊 기간별 패턴: 캐시에서 로드");
             setPatternAnalysis(cachedPattern);
             return;
           }
         }
 
-        console.log('🔄 기간별 패턴: 새로 계산');
+        console.log("🔄 기간별 패턴: 새로 계산");
 
         // 캐시에 없으면 API 호출 및 계산
         // 실제 API 호출 코드 (현재는 주석 처리)
@@ -154,23 +167,25 @@ export default function ConsumptionPattern() {
         const data = mockMonthlyReportData;
 
         // 패턴 분석 계산
-        const weeklyAverageHours = calculateWeeklyAverageUsageHours(data, baseDate);
+        const weeklyAverageHours = calculateWeeklyAverageUsageHours(
+          data,
+          baseDate
+        );
         const mostUsedDay = calculateMostUsedDayOfWeek(data, baseDate);
         const mostUsedDevice = calculateMostUsedDevice(data, baseDate);
 
         const calculatedPattern = {
           weeklyAverageHours,
           mostUsedDay,
-          mostUsedDevice
+          mostUsedDevice,
         };
 
         setPatternAnalysis(calculatedPattern);
 
         // 계산 결과 캐시에 저장
         PatternCacheManager.saveOverallPattern(calculatedPattern);
-
       } catch (error) {
-        console.error('패턴 데이터 로딩 실패:', error);
+        console.error("패턴 데이터 로딩 실패:", error);
       }
     };
 
@@ -188,22 +203,26 @@ export default function ConsumptionPattern() {
   const currentMonthInfo = getCurrentMonthInfo(baseDate);
 
   return (
-    <div style={{
-      width: "360px",
-      display: "flex",
-      flexDirection: "column"
-    }}>
-      {/* 1. 토글 영역 - 60px 높이, 10px 패딩 */}
-      <div style={{
+    <div
+      style={{
         width: "360px",
-        height: "60px",
-        padding: "10px",
-        boxSizing: "border-box",
-        backgroundColor: "transparent",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "flex-end"
-      }}>
+        flexDirection: "column",
+      }}
+    >
+      {/* 1. 토글 영역 - 60px 높이, 10px 패딩 */}
+      <div
+        style={{
+          width: "360px",
+          height: "60px",
+          padding: "10px",
+          boxSizing: "border-box",
+          backgroundColor: "transparent",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+        }}
+      >
         <ToggleSwitch
           leftLabel="기간별"
           rightLabel="기기별"
@@ -215,32 +234,35 @@ export default function ConsumptionPattern() {
       {viewMode === "left" ? (
         <>
           {/* 2. 파워 유저 카드 영역 - 180px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "180px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            marginBottom: "10px"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "180px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              marginBottom: "10px",
+            }}
+          >
             <div style={{ width: "100%", height: "100%" }}>
               <UsageTitle baseDate={baseDate} />
             </div>
           </div>
 
-
           {/* 3. 캐러셀 피크 데이 영역 - 90px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "90px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "90px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
+              display: "flex",
+            }}
+          >
             <UsageButtons
               weeklyAverageHours={patternAnalysis.weeklyAverageHours}
               mostUsedDay={patternAnalysis.mostUsedDay.day}
@@ -249,24 +271,28 @@ export default function ConsumptionPattern() {
           </div>
 
           {/* 3-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "280px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }}>
-            <div style={{
-              width: "100%",
-              height: "100%",
-              position: "relative",
+          <div
+            style={{
+              width: "360px",
+              height: "280px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center"
-            }}>
+              justifyContent: "center",
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               {/* 배경 이미지 */}
               <img
                 src="/images/afternoon.png"
@@ -274,79 +300,89 @@ export default function ConsumptionPattern() {
                 style={{
                   width: "100%",
                   height: "100%",
-                  objectFit: "contain"
+                  objectFit: "contain",
                 }}
               />
 
               {/* 좌측 상단 텍스트 */}
-              <div style={{
-                position: "absolute",
-                top: "10px",
-                left: "10px",
-                fontSize: "20px",
-                fontFamily: "Paperlogy-4Regular",
-                fontWeight: "400",
-                color: "#ffffff"
-              }}>
+              <div
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  left: "10px",
+                  fontSize: "20px",
+                  fontFamily: "Paperlogy-4Regular",
+                  fontWeight: "400",
+                  color: "#ffffff",
+                }}
+              >
                 주 이용 시간
               </div>
 
               {/* 하단 중앙 텍스트 */}
-              <div style={{
-                position: "absolute",
-                bottom: "40px",
-                left: "50%",
-                transform: "translateX(-50%)",
-                fontSize: "36px",
-                fontFamily: "Paperlogy-6SemiBold",
-                fontWeight: "600",
-                color: "#333",
-                textAlign: "center"
-              }}>
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "40px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  fontSize: "36px",
+                  fontFamily: "Paperlogy-6SemiBold",
+                  fontWeight: "600",
+                  color: "#333",
+                  textAlign: "center",
+                }}
+              >
                 오후 (3시)
               </div>
             </div>
           </div>
 
           {/* 4. 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "280px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "280px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <div style={{ width: "100%", height: "100%" }}>
               <HamsterWheel averageHours={patternAnalysis.weeklyAverageHours} />
             </div>
           </div>
 
           {/* 5. 피크 데이 달력 영역 - 300px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "300px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "300px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+            }}
+          >
             <div style={{ width: "100%", height: "100%" }}>
               <WeeklyCalendar peakDay={patternAnalysis.mostUsedDay.day} />
             </div>
           </div>
 
           {/* 6. 그래프 영역 - 315px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "300px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "300px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+            }}
+          >
             <div style={{ width: "100%", height: "100%" }}>
               <HourlyChart
                 data={monthlyData}
@@ -360,16 +396,18 @@ export default function ConsumptionPattern() {
       ) : (
         <>
           {/* 2. 기기 선택 버튼 영역 - 85px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "85px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "85px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+            }}
+          >
             <AppliancesButtons
               selectedAppliance={selectedAppliance}
               onApplianceSelect={setSelectedAppliance}
@@ -377,46 +415,54 @@ export default function ConsumptionPattern() {
           </div>
 
           {/* 3. 기기별 종합 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "65px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between"
-          }}>
-            <div style={{
-              fontSize: "24px",
-              fontFamily: "Paperlogy-6SemiBold",
-              fontWeight: "600",
-              color: "#333",
-              textAlign: "left"
-            }}>
+          <div
+            style={{
+              width: "360px",
+              height: "65px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "24px",
+                fontFamily: "Paperlogy-6SemiBold",
+                fontWeight: "600",
+                color: "#333",
+                textAlign: "left",
+              }}
+            >
               기기별 종합 분석
             </div>
             {devicePatternAnalysis.dateRange && (
-              <div style={{
-                fontSize: "12px",
-                color: "#6b7280",
-                fontFamily: "Paperlogy-3Light",
-                fontWeight: "300"
-              }}>
+              <div
+                style={{
+                  fontSize: "12px",
+                  color: "#6b7280",
+                  fontFamily: "Paperlogy-3Light",
+                  fontWeight: "300",
+                }}
+              >
                 기준 {devicePatternAnalysis.dateRange}
               </div>
             )}
           </div>
 
           {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "95px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "95px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
+              display: "flex",
+            }}
+          >
             <UsageButtons
               weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
               mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
@@ -428,24 +474,28 @@ export default function ConsumptionPattern() {
           </div>
 
           {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "280px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }}>
-            <div style={{
-              width: "100%",
-              height: "100%",
-              position: "relative",
+          <div
+            style={{
+              width: "360px",
+              height: "280px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center"
-            }}>
+              justifyContent: "center",
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               {/* 배경 이미지 */}
               <img
                 src="/images/afternoon.png"
@@ -453,65 +503,75 @@ export default function ConsumptionPattern() {
                 style={{
                   width: "100%",
                   height: "100%",
-                  objectFit: "contain"
+                  objectFit: "contain",
                 }}
               />
 
               {/* 좌측 상단 텍스트 */}
-              <div style={{
-                position: "absolute",
-                top: "10px",
-                left: "10px",
-                fontSize: "20px",
-                fontFamily: "Paperlogy-4Regular",
-                fontWeight: "400",
-                color: "#ffffff"
-              }}>
+              <div
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  left: "10px",
+                  fontSize: "20px",
+                  fontFamily: "Paperlogy-4Regular",
+                  fontWeight: "400",
+                  color: "#ffffff",
+                }}
+              >
                 주 이용 시간
               </div>
 
               {/* 하단 중앙 텍스트 */}
-              <div style={{
-                position: "absolute",
-                bottom: "40px",
-                left: "50%",
-                transform: "translateX(-50%)",
-                fontSize: "36px",
-                fontFamily: "Paperlogy-6SemiBold",
-                fontWeight: "600",
-                color: "#333",
-                textAlign: "center"
-              }}>
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "40px",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  fontSize: "36px",
+                  fontFamily: "Paperlogy-6SemiBold",
+                  fontWeight: "600",
+                  color: "#333",
+                  textAlign: "center",
+                }}
+              >
                 오후 (3시)
               </div>
             </div>
           </div>
 
           {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "280px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "280px",
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              backgroundColor: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <div style={{ width: "100%", height: "100%" }}>
-              <HamsterWheel averageHours={devicePatternAnalysis.weeklyAverageHours} />
+              <HamsterWheel
+                averageHours={devicePatternAnalysis.weeklyAverageHours}
+              />
             </div>
           </div>
 
           {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "300px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex"
-          }}>
+          <div
+            style={{
+              width: "360px",
+              height: "300px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+            }}
+          >
             <ChartTotal
               chartData={devicePatternAnalysis.chartData}
               deviceName={getDeviceNameByCategory(selectedAppliance)}
@@ -519,42 +579,50 @@ export default function ConsumptionPattern() {
           </div>
 
           {/* 3. 개별 기기 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
-          <div style={{
-            width: "360px",
-            height: "65px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-start"
-          }}>
-            <div style={{
-              fontSize: "24px",
-              fontFamily: "Paperlogy-6SemiBold",
-              fontWeight: "600",
-              color: "#333",
-              textAlign: "left"
-            }}>
+          <div
+            style={{
+              width: "360px",
+              height: "65px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-start",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "24px",
+                fontFamily: "Paperlogy-6SemiBold",
+                fontWeight: "600",
+                color: "#333",
+                textAlign: "left",
+              }}
+            >
               개별 기기 분석
             </div>
           </div>
 
           {/* 6. 개별 기기 분석 카드 리스트 영역 */}
-          <div style={{
-            width: "360px",
-            padding: "10px",
-            boxSizing: "border-box",
-            backgroundColor: "transparent"
-          }}>
-            <CardList 
-              deviceName="거실 세탁기" 
+          <div
+            style={{
+              width: "360px",
+              padding: "10px",
+              boxSizing: "border-box",
+              backgroundColor: "transparent",
+            }}
+          >
+            <CardList
+              deviceName="거실 세탁기"
               hasAlert={false}
+              deviceId={2} // deviceId 추가
               onClick={() => console.log("거실 세탁기 클릭")}
             />
-            <CardList 
-              deviceName="노후 에어컨" 
+            <CardList
+              deviceName="노후 에어컨"
               hasAlert={true}
+              deviceId={1} // deviceId 추가
               onClick={() => console.log("노후 에어컨 클릭")}
             />
           </div>
