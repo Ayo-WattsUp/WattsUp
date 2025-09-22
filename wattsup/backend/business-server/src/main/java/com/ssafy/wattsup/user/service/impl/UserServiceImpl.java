@@ -44,11 +44,7 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void completeOnboarding(Long userId, String locationId, String nickname,
-            String profileImgUrl, Integer householdMembers) {
-        if (locationId == null || locationId.isBlank()) {
-            throw new IllegalArgumentException("locationId is required");
-        }
+    public void updateUser(Long userId, String nickname, String profileImgUrl, Integer householdMembers) {
         if (nickname == null || nickname.isBlank()) {
             nickname = "User_" + UUID.randomUUID().toString().substring(0, 8);
         }
@@ -59,7 +55,6 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
 
-        user.setLocationId(locationId); // ✅
         user.setNickname(nickname);
         if (profileImgUrl != null && !profileImgUrl.isBlank()) {
             user.setProfileImgUrl(profileImgUrl);
@@ -69,11 +64,6 @@ public class UserServiceImpl implements UserService {
         } else if (user.getHouseholdMembers() == null) {
             user.setHouseholdMembers(1);
         }
-    }
-
-    @Transactional
-    public void completeOnboarding(Long userId, String locationId, String nickname) {
-        completeOnboarding(userId, locationId, nickname, null, null);
     }
 
     @Override

@@ -35,9 +35,9 @@ public class UserController {
         return ApiResponse.okEntity(userService.getMe(userId, null));
     }
 
-    @Operation(summary = "내 정보 수정", description = "locationId/닉네임/프로필 이미지/세대원 수를 갱신합니다.")
+    @Operation(summary = "내 정보 수정", description = "닉네임/프로필 이미지/세대원 수를 갱신합니다.")
     @PostMapping("/me")
-    public ResponseEntity<ApiResponse<Void>> createOrUpdateMe(
+    public ResponseEntity<ApiResponse<Void>> updateMe(
             @Valid @RequestBody UserUpdateRequest req) {
         Long userId = SecurityUtils.getCurrentUserId();
         if (userId == null) {
@@ -45,9 +45,8 @@ public class UserController {
                     HttpStatus.UNAUTHORIZED,
                     "AUTH_401", "Unauthorized", "로그인이 필요합니다.");
         }
-        userService.completeOnboarding(
+        userService.updateUser(
                 userId,
-                req.getLocationId(),
                 req.getNickname(),
                 req.getProfileImgUrl(),
                 req.getHouseholdMembers());
