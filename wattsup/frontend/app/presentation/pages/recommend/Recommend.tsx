@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
 import { AppliancesPhoto, AppliancesModelText } from "../../components/atoms";
-import ChartRecommenc from "../../components/molecules/ChartRecommend";
+import ChartRecommend from "../../components/molecules/ChartRecommend";
 import {
   useCreateRecommendation,
   // useMyRecommendations, // 임시로 비활성화
@@ -118,75 +118,32 @@ export default function Recommend() {
       {recommendationData && !isPending && (
         <>
           {/* 기기 사진 */}
-          <AppliancesPhoto />
-
-          {/* 기기 모델명과 가격 */}
-          <AppliancesModelText />
-
-          {/* 차트 */}
-          <ChartRecommenc />
-
+          <AppliancesPhoto
+            imageUrl={recommendationData.product.imageUrl}
+            productName={recommendationData.product.name}
+          />
           {/* 추천 결과 표시 */}
           <div
             style={{
               marginTop: "20px",
+              marginBottom: "20px",
               backgroundColor: "white",
-              borderRadius: "12px",
+              borderRadius: "10px",
               padding: "16px",
-              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+              // boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
             }}
           >
-            <h3
-              style={{
-                fontSize: "18px",
-                fontWeight: "600",
-                marginBottom: "12px",
-                color: "#1F2937",
-              }}
-            >
-              추천 기기
-            </h3>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>제품명:</strong>{" "}
-              {recommendationData.product.name}
-            </div>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>브랜드:</strong>{" "}
-              {recommendationData.product.brand}
-            </div>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>가격:</strong>{" "}
-              {recommendationData.product.price.toLocaleString()}원
-            </div>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>전력:</strong>{" "}
-              {recommendationData.product.powerWatts}W
-            </div>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>카테고리:</strong>{" "}
-              {recommendationData.product.category}
-            </div>
-            <div style={{ marginBottom: "8px" }}>
-              <strong style={{ color: "#374151" }}>출시일:</strong>{" "}
-              {recommendationData.product.releaseDate}
-            </div>
-            <div style={{ marginBottom: "12px" }}>
-              <strong style={{ color: "#374151" }}>추천 이유:</strong>{" "}
-              {recommendationData.rationale}
-            </div>
-            {recommendationData.product.imageUrl && (
-              <img
-                src={recommendationData.product.imageUrl}
-                alt={recommendationData.product.name}
-                style={{
-                  width: "100%",
-                  height: "200px",
-                  objectFit: "contain",
-                  borderRadius: "8px",
-                }}
-              />
-            )}
+            {/* 기기 모델명과 가격 */}
+            <AppliancesModelText
+              product={recommendationData.product}
+              rationale={recommendationData.rationale}
+            />
           </div>
+
+          {/* 차트 */}
+          <ChartRecommend />
+
+          {/* 추천 결과 표시 */}
         </>
       )}
 
