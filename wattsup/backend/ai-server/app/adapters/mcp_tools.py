@@ -13,7 +13,7 @@ import numpy as np
 
 from app.databases.database import db_manager
 # from app.adapters.ml_model import power_model, recommendation_model
-from app.schemas import UserInfo, ProductInfo, FeatureImportance, UserPreference
+from app.schemas import UserInfo, ProductInfo
 from app.core.config import settings
 from app.adapters.window_orchestrator import WindowOrchestrator
 
@@ -52,17 +52,19 @@ vector_manager = VectorManager()
 
 
 class WattsUpMCPTools:
-    """WattsUp AI 서버 MCP Tools 클래스"""
-    
     def __init__(self):
         self.server = Server(settings.mcp_server_name)
         self.window_orchestrator = WindowOrchestrator(window_days=14)
+
+        # ✅ 런타임 접근자 보관용
+        self._list_tools_fn = None
+        self._call_tool_fn = None
+
         self.setup_tools()
-    
+
     def setup_tools(self):
         """MCP Tools 등록"""
-        
-        # Tool 1: 사용자 정보 조회
+
         @self.server.list_tools()
         async def list_tools() -> List[types.Tool]:
             return [
@@ -198,6 +200,8 @@ class WattsUpMCPTools:
                 )
             ]
         
+        self._list_tools_fn = list_tools
+
         # Tool 실행 핸들러
         @self.server.call_tool()
         async def call_tool(name: str, arguments: Dict[str, Any]) -> List[types.TextContent]:
@@ -229,7 +233,9 @@ class WattsUpMCPTools:
                     type="text",
                     text=f"오류 발생: {str(e)}"
                 )]
-    
+
+        self._call_tool_fn = call_tool
+
     # async def _get_user_info(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
     #     """사용자 정보 조회"""
     #     user_id = arguments.get("user_id")
@@ -247,7 +253,11 @@ class WattsUpMCPTools:
         
     #     return [types.TextContent(type="text", text=result)]
     
-    
+    async def list_tools_runtime(self) -> List[types.Tool]:
+        return await self._list_tools_fn()
+
+    async def call_tool_runtime(self, name: str, arguments: Dict[str, Any]) -> List[types.TextContent]:
+        return await self._call_tool_fn(name, arguments)
     # MongoDB의 사용자 기기 정보 스키마가 어떤지 아직 잘 모르겠음 추가 수정 필요!!!!!!!!!!!!!!!!!!
     async def _get_user_device_info_mongo(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
         """캐시된 메타데이터와 슬라이딩 윈도우에서 사용자 기기 정보 조회"""
@@ -978,18 +988,20 @@ class WattsUpMCPTools:
         }
 
     async def _get_final_recommendation(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """최종 추천 결과 반환"""
         try:
             redis_client = db_manager.redis
             final_recommendation = redis_client.get("mcp:final_recommendation")
             if not final_recommendation:
                 return [types.TextContent(type="text", text="최종 추천 결과를 찾을 수 없습니다.")]
+
+            val = final_recommendation
             if isinstance(val, bytes):
-                val = final_recommendation.decode("utf-8", "ignore")
+                val = val.decode("utf-8", "ignore")
             return [types.TextContent(type="text", text=val)]
         except Exception as e:
             logger.error(f"최종 추천 조회 오류: {str(e)}")
-            return [types.TextContent(type="text", text=json.dumps({"error": str(e) }))]
+            return [types.TextContent(type="text", text=json.dumps({"error": str(e) }))] 
+
 
     
 # MCP 서버 인스턴스

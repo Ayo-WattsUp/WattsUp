@@ -1,7 +1,7 @@
 """
 WattsUp AI Server - FastAPI + MCP 서버
 """
-import asyncio, logging, time, httpx
+import asyncio, logging, time, httpx, inspect
 
 from contextlib import asynccontextmanager
 from typing import List, Dict, Any
@@ -149,7 +149,8 @@ async def run_recommendations(request: MCPRecommendationRequest):
         
         # MCP agent를 통한 추천 프로세스 실행
         recommendation_result = await _execute_mcp_recommendation_pipeline(request)
-
+        print("######### MCP 추천 파이프라인 실행 완료 #########")
+        print(recommendation_result)
         # ✅ 비즈니스 서버로 결과 전송 (실패해도 raise 안 함)
         try:
             await _post_recommendation_to_business(
@@ -172,32 +173,61 @@ async def run_recommendations(request: MCPRecommendationRequest):
 async def _execute_mcp_recommendation_pipeline(
         request: MCPRecommendationRequest
     ) -> MCPRecommendationResponse:
-        """MCP 추천 파이프라인 실행"""
+    """MCP 추천 파이프라인 실행 (sync/async 안전 호출 + 타입 보정)"""
+    try:
+        print("######### MCP 추천 파이프라인 실행 #########")
+
+        # 요청 필드
+        user_id = getattr(request, "userId", getattr(request, "user_id", None))
+        device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
+        device_type = getattr(request, "deviceType", getattr(request, "device_type", None))
+        if user_id is None or device_id is None:
+            raise ValueError("userId/deviceId가 누락되었습니다.")
+
+        # 엔트리 선택
+        func = getattr(mcp_agent, "execute_recommendation", None)
+        if func is None:
+            func = getattr(mcp_agent, "execute_recommendation_chain", None)
+        if func is None:
+            raise RuntimeError("mcp_agent에 execute_recommendation[_chain]이 없습니다.")
+
+        # 디버그(한 번만 확인해보세요)
+        logger.info(f"execute_recommendation is_coro={inspect.iscoroutinefunction(func)}")
+
+        # sync/async 안전 호출
+        if inspect.iscoroutinefunction(func):
+            raw = await func(user_id=user_id, device_id=device_id, device_type=device_type)
+        else:
+            raw = func(user_id=user_id, device_id=device_id, device_type=device_type)
+            if inspect.isawaitable(raw):
+                raw = await raw
+
+        if not isinstance(raw, dict):
+            raise TypeError(f"MCP agent 결과가 dict가 아닙니다: {type(raw)}")
+
+        # 타입 보정 (productId는 str 스키마)
+        product_id = str(raw.get("productId", raw.get("product_id", "")))
         try:
-            print("######### MCP 추천 파이프라인 실행 #########")
-            # Agent 타입에 따라 적절한 메서드 호출
-            if hasattr(mcp_agent, 'execute_recommendation'):
-                # HTTP Agent
-                result = await mcp_agent.execute_recommendation(
-                    user_id=request.userId,
-                    device_id=request.deviceId,
-                    device_type=request.deviceType
-                )
-            
-            
-            return MCPRecommendationResponse(
-                productId=result["productId"],
-                score=result["score"],
-                rationale=result["rationale"]
-            )
-            
-        except Exception as e:
-            logger.error(f"MCP 추천 파이프라인 오류: {str(e)}")
-            return MCPRecommendationResponse(
-                productId="error_001",
-                score=0.0,
-                rationale=f"오류: {str(e)}"
-            )
+            score = float(raw.get("score", 0.0))
+        except Exception:
+            score = 0.0
+        rationale = str(raw.get("rationale", ""))
+
+        return MCPRecommendationResponse(
+            productId=product_id,
+            score=score,
+            rationale=rationale
+        )
+
+    except Exception as e:
+        logger.error(f"MCP 추천 파이프라인 오류: {e}")
+        return MCPRecommendationResponse(
+            productId="error_001",
+            score=0.0,
+            rationale=f"오류: {e}"
+        )
+
+
 
 async def _post_recommendation_to_business(result: MCPRecommendationResponse, user_id: str, device_id: str) -> None:
     """
@@ -232,6 +262,7 @@ async def _post_recommendation_to_business(result: MCPRecommendationResponse, us
     for attempt, backoff in enumerate(backoffs, start=1):
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
+                print("비즈니스 서버에 추천 근거 전송")
                 resp = await client.post(url, json=payload, headers=headers)
                 if 200 <= resp.status_code < 300:
                     logger.info(f"[BusinessAPI] 전송 성공 (status={resp.status_code})")
