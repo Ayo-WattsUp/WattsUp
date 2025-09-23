@@ -1,10 +1,45 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import wattsLogo from "../../../shared/assets/icons/watts.svg";
-import { useSmartThingsLogin } from "../../../features/user/application/hooks/useUsers";
+import {
+  useSmartThingsLogin,
+  useSmartThingsCallback,
+} from "../../../features/user/application/hooks/useUsers";
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState<boolean | null>(null);
+  const navigate = useNavigate();
   const smartThingsLogin = useSmartThingsLogin();
+  const smartThingsCallback = useSmartThingsCallback();
+
+  // SmartThings 콜백 처리
+  const handleSmartThingsCallback = useCallback(
+    async (code: string, state?: string | null) => {
+      try {
+        await smartThingsCallback.mutateAsync({
+          code,
+          state: state || undefined,
+        });
+        // 콜백 처리 성공 시 홈 화면으로 이동
+        navigate("/");
+      } catch (error) {
+        console.error("SmartThings 콜백 처리 실패:", error);
+      }
+    },
+    [smartThingsCallback, navigate]
+  );
+
+  // URL 파라미터에서 code와 state 확인
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get("code");
+    const state = urlParams.get("state");
+
+    if (code) {
+      // ST OAuth 콜백 처리
+      handleSmartThingsCallback(code, state);
+    }
+  }, [handleSmartThingsCallback]);
 
   // SmartThings 로그인 에러 처리
   const handleSmartThingsLogin = () => {

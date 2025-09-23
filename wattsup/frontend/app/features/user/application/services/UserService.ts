@@ -50,6 +50,29 @@ export class UserService {
   }
 
   /**
+   * SmartThings OAuth2 콜백 처리
+   * @param code ST 인증 서버가 발급한 Authorization Code
+   * @param state 요청 시 전달된 state 값 (optional)
+   * @returns 콜백 처리 결과
+   */
+  async handleSmartThingsCallback(
+    code: string,
+    state?: string
+  ): Promise<{ success: boolean; authorizationCode: string; state?: string }> {
+    try {
+      const response = await userApi.handleSmartThingsCallback(code, state);
+      return {
+        success: response.success,
+        authorizationCode: response.data.authorizationCode,
+        state: response.data.state,
+      };
+    } catch (error) {
+      console.error("SmartThings 콜백 처리 실패:", error);
+      throw new Error("SmartThings 콜백 처리를 완료할 수 없습니다.");
+    }
+  }
+
+  /**
    * 연결 코드로 로그인
    */
   async connectionLogin(connectionCode: string): Promise<boolean> {

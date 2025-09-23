@@ -63,23 +63,19 @@ export interface UpdateProfileRequestDto {
   email?: string;
 }
 
-// 기관 코드 검증 요청 DTO
-export interface VerifyOrganizationCodeRequestDto {
-  userInputCode: string;
-}
-
-// 기관 코드 검증 결과 DTO
-export interface VerifyOrganizationCodeResultDto {
-  phoneNumber: string;
-  organizationId: number;
-  organizationName: string;
-  role: "EMPLOYEE" | "GUARDIAN" | "ADMIN";
-}
-
 // SmartThings OAuth2 로그인 응답 DTO
 export interface SmartThingsOAuthResponseDto {
   success: boolean;
   data: {
     redirectUrl: string;
+  };
+}
+
+// SmartThings OAuth2 콜백 응답 DTO
+export interface SmartThingsOAuthCallbackResponseDto {
+  success: boolean;
+  data: {
+    authorizationCode: string;
+    state?: string;
   };
 }
