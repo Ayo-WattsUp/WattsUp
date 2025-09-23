@@ -1,30 +1,11 @@
-// 임시 httpClient 구현 (개발용)
-interface HttpClient {
-  get: (url: string) => Promise<{ data: any }>;
-  post: (url: string, data?: any) => Promise<{ data: any }>;
-  put: (url: string, data?: any) => Promise<{ data: any }>;
-  delete: (url: string) => Promise<{ data: any }>;
-}
+import axios, { HttpStatusCode } from "axios";
+import { UserService } from "../../../features/user/application/services/UserService";
+import { useUserStore } from "../../../presentation/stores/userStore";
+import { DEFAULT_API_URL } from "../../constants/url";
 
-// 임시 mock 구현 - 실제 API 구현 전까지 사용
-export const httpClient: HttpClient = {
-  get: async (url: string) => {
-    console.log(`Mock GET request to: ${url}`);
-    return { data: {} };
-  },
-  post: async (url: string, data?: any) => {
-    console.log(`Mock POST request to: ${url}`, data);
-    return { data: {} };
-  },
-  put: async (url: string, data?: any) => {
-    console.log(`Mock PUT request to: ${url}`, data);
-    return { data: {} };
-  },
-  delete: async (url: string) => {
-    console.log(`Mock DELETE request to: ${url}`);
-    return { data: {} };
-  },
-};
+// 하드코딩된 토큰 (임시) - 프로필 API용
+const HARDCODED_TOKEN =
+  "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac";
 
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
@@ -32,3 +13,138 @@ export interface ApiResponse<T> {
   message: string;
   result: T;
 }
+
+// 임시로 CORS 우회를 위해 직접 API URL 사용
+const baseUrl = DEFAULT_API_URL;
+
+// 디버깅용 로그
+console.log(
+  "🔧 VITE_USE_PROXY:",
+  (import.meta as { env?: { VITE_USE_PROXY?: string } }).env?.VITE_USE_PROXY
+);
+console.log("🔧 baseUrl:", baseUrl);
+
+// Vite Proxy를 사용하지 않을 경우에는 Base URL을 여기서 설정
+// 사용할 경우 Vite config(`vite.config.ts`)에서 설정
+export const httpClient = axios.create({
+  baseURL: baseUrl,
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  // SmartThings API는 withCredentials를 false로 설정
+  withCredentials: false, // CORS 문제 해결을 위해 false로 변경
+});
+
+// 요청 인터셉터
+httpClient.interceptors.request.use(
+  (config) => {
+    // 프로필 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/users/me")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // analytics API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/analytics/")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // 추천 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/recommendations/")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // 전력 사용량 조회 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/reports")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// 응답 인터셉터
+httpClient.interceptors.response.use(
+  (response) => {
+    return response;
+  },
+  async (error) => {
+    const originalRequest = error.config;
+
+    // 라우트 보호
+    // 로그인 안 된 사용자들도 접근할 수 있는 라우트에 있으면,
+    // 토큰 갱신에 실패해도 강제로 로그인 페이지로 이동하지 않음
+    const nonLoginRoutes = [
+      "/",
+      "/login",
+      "/onboarding/organization-code",
+      "/onboarding/additional-info",
+    ];
+
+    const shouldUserRedirect = () => {
+      return !nonLoginRoutes.some((route) =>
+        window.location.pathname.startsWith(route)
+      );
+    };
+
+    const redirectToLogin = () => {
+      window.location.href = "/login";
+    };
+
+    // 401 에러이고, 재시도하지 않은 요청인 경우
+    if (
+      error.response?.status === HttpStatusCode.Unauthorized &&
+      !originalRequest._retry
+    ) {
+      // refresh 요청 자체는 인터셉터에서 제외하여 무한 루프 방지
+      // refresh 요청이 실패했으면 그냥 끝인 거임
+      if (originalRequest.url?.includes("/auth/refresh")) {
+        return Promise.reject(error);
+      }
+
+      originalRequest._retry = true;
+
+      const userStore = useUserStore.getState();
+
+      try {
+        if (userStore.user && userStore.isAuthenticated) {
+          // UserService를 통해 토큰 갱신 시도
+          const userService = UserService.getInstance();
+          const refreshSuccess = await userService.refreshToken();
+
+          if (refreshSuccess) {
+            // 토큰 갱신 성공 시 원래 요청 재시도
+            return httpClient(originalRequest);
+          } else {
+            // Refresh Token도 만료된 경우 사용자 정보 삭제하고,
+            // 현재 페이지가 로그인 페이지가 아닐 경우 로그인 페이지로 이동
+            userStore.removeUser();
+            // 라우트 보호
+            if (shouldUserRedirect()) {
+              redirectToLogin();
+            }
+            return Promise.reject(new Error("Refresh token expired"));
+          }
+        } else {
+          // 사용자 정보가 없고 현재 페이지가 로그인 페이지가 아닐 경우 로그인 페이지로 이동
+          if (shouldUserRedirect()) {
+            redirectToLogin();
+          }
+          return Promise.reject(new Error("User not authenticated"));
+        }
+      } catch (refreshError) {
+        // 토큰 갱신 중 오류 발생 시 사용자 정보 삭제하고 로그인 페이지로 이동
+        userStore.removeUser();
+        if (shouldUserRedirect()) {
+          redirectToLogin();
+        }
+        return Promise.reject(refreshError);
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);

@@ -1,4 +1,7 @@
 export { default as Badge } from "./Badge";
+export { default as IconBox } from "./IconBox";
+export { default as AppliancesPhoto } from "./AppliancesPhoto";
+export { default as AppliancesModelText } from "./AppliancesModelText";
 // export { Button } from "./Button";
 // export { Card } from "./Card";
 // export { Input } from "./Input";

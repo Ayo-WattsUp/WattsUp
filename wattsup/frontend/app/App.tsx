@@ -1,23 +1,47 @@
 import "./app.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import AppLayout from "./presentation/components/templates/AppLayout";
 import Home from "./presentation/pages/home/home";
 import Appliances from "./presentation/pages/appliances/Appliances";
 import ConsumptionPattern from "./presentation/pages/pattern/Pattern";
 import UserInfo from "./presentation/pages/user-info/UserInfo";
+import Login from "./presentation/pages/login/Login";
+import Notifications from "./presentation/pages/notifications/Notifications";
+import Recommend from "./presentation/pages/recommend/Recommend";
+
+// QueryClient 인스턴스 생성
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5분
+      gcTime: 10 * 60 * 1000, // 10분
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<AppLayout />}>
-          <Route index element={<Home />} />
-          <Route path="appliances" element={<Appliances />} />
-          <Route path="consumption-pattern" element={<ConsumptionPattern />} />
-          <Route path="user-info" element={<UserInfo />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/recommend" element={<Recommend />} />
+          <Route path="/" element={<AppLayout />}>
+            <Route index element={<Home />} />
+            <Route path="appliances" element={<Appliances />} />
+            <Route path="consumption-pattern" element={<ConsumptionPattern />} />
+            <Route path="user-info" element={<UserInfo />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+      {/* 개발 환경에서만 React Query DevTools 표시 */}
+      {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
+    </QueryClientProvider>
   );
 }
 
