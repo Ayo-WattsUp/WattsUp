@@ -64,7 +64,6 @@ pipeline {
                     steps {
                         dir('wattsup/backend/batch-server') {
                             echo "Preparing Python Batch-Server..."
-                            sh 'pip install --no-cache-dir -r requirements.txt || echo "No requirements.txt found"'
                             sh 'python -m py_compile *.py || echo "No Python files to compile"'
                         }
                     }
@@ -78,7 +77,6 @@ pipeline {
                     steps {
                         dir('wattsup/backend/ai-server') {
                             echo "Building FastAPI AI-Server..."
-                            sh 'pip install --no-cache-dir -r requirements.txt'
                             sh 'python -m py_compile *.py || echo "No Python files to compile"'
                         }
                     }
