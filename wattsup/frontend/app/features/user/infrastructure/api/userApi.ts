@@ -1,4 +1,15 @@
 import { httpClient } from "../../../../shared/infrastructure/api/httpClient";
+import axios from "axios";
+
+// 유저 전용 HTTP 클라이언트 (다른 서버 사용)
+const userHttpClient = axios.create({
+  baseURL: "https://j13a201.p.ssafy.io", // a 없는 서버
+  timeout: 10000,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  withCredentials: true,
+});
 import type {
   SetUserInfoRequestDto,
   UpdateUserRequestDto,
@@ -29,6 +40,7 @@ const mockProfileData: ProfileResponseDto = {
   houseCode: "H09Z2K",
   email: "house@example.com",
   profileImageUrl: "https://s3.amazonaws.com/bucket/profile.png",
+  householdMembers: 1,
   timezone: "Asia/Seoul",
   createdAt: "2025-08-01T10:21:33+09:00",
   updatedAt: "2025-09-01T09:02:11+09:00",
@@ -67,7 +79,11 @@ export const userApi = {
    */
   getCurrentUser: async (): Promise<ApiResponse<UserResponseDto>> => {
     const response =
-      await httpClient.get<ApiResponse<UserResponseDto>>("/api/v1/users/me");
+      await userHttpClient.get<ApiResponse<UserResponseDto>>("/api/v1/users/me", {
+        headers: {
+          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
+        }
+      });
     return response.data;
   },
 
@@ -80,7 +96,11 @@ export const userApi = {
   > => {
     try {
       // 실제 API 호출
-      const response = await httpClient.get("/api/v1/users/me");
+      const response = await userHttpClient.get("/api/v1/users/me", {
+        headers: {
+          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
+        }
+      });
       const apiData: ApiUserResponseDto = response.data.data;
 
       // API 데이터를 UI용 데이터로 변환 (하우스 코드만 하드코딩)
@@ -90,6 +110,7 @@ export const userApi = {
         houseCode: "ABC123", // 하드코딩
         email: apiData.email,
         profileImageUrl: apiData.profileImgUrl || "", // API에서 받은 값 사용
+        householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
         updatedAt: apiData.updatedAt,
@@ -118,7 +139,11 @@ export const userApi = {
   ): Promise<ProfileApiResponse<ProfileResponseDto>> => {
     try {
       // 실제 API 호출
-      const response = await httpClient.post("/api/v1/users/me", profileData);
+      const response = await userHttpClient.post("/api/v1/users/me", profileData, {
+        headers: {
+          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
+        }
+      });
       const apiData: ApiUserResponseDto = response.data.data;
 
       // API 데이터를 UI용 데이터로 변환
@@ -128,6 +153,7 @@ export const userApi = {
         houseCode: "ABC123", // 하드코딩
         email: apiData.email,
         profileImageUrl: apiData.profileImgUrl || "",
+        householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
         updatedAt: apiData.updatedAt,

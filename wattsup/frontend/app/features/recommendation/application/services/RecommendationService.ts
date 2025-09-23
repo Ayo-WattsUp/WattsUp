@@ -42,7 +42,7 @@ export class RecommendationService {
       userId: 1,
       baseDeviceId: deviceId,
       product: {
-        id: 323,
+        id: 1,
         category: "TV",
         externalCode: "35842712",
         name: "삼성전자 QLED KQ65QD60AFXKR",

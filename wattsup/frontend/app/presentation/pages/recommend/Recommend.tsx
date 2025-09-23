@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import { useEffect } from "react";
 import { AppliancesPhoto, AppliancesModelText } from "../../components/atoms";
 import ChartRecommend from "../../components/molecules/ChartRecommend";
@@ -6,6 +6,7 @@ import {
   useCreateRecommendation,
   // useMyRecommendations, // 임시로 비활성화
 } from "../../../features/recommendation/application/hooks/useRecommendation";
+import { useFavoriteToggle } from "../../../features/favorite/application/hooks/useFavorite";
 
 export default function Recommend() {
   const {
@@ -16,8 +17,22 @@ export default function Recommend() {
   } = useCreateRecommendation();
   // const { data: recommendations, isLoading } = useMyRecommendations(); // 임시로 비활성화
 
+  // 즐겨찾기 기능 - 추천 데이터가 있을 때만 활성화
+  const {
+    isFavorite,
+    isLoading: favoriteLoading,
+    toggleFavorite,
+    error: favoriteError
+  } = useFavoriteToggle(recommendationData?.product.id || 0);
+
   const handleBackClick = () => {
     window.history.back();
+  };
+
+  const handleFavoriteClick = () => {
+    if (recommendationData?.product.id) {
+      toggleFavorite();
+    }
   };
 
   // URL 파라미터에서 deviceId 추출하고 자동으로 추천 생성
@@ -80,7 +95,27 @@ export default function Recommend() {
         >
           {isPending ? "추천 생성 중..." : "추천 기기"}
         </h1>
-        <div style={{ width: "40px" }}></div>
+        <button
+          onClick={handleFavoriteClick}
+          disabled={favoriteLoading || !recommendationData?.product.id}
+          style={{
+            background: "none",
+            border: "none",
+            cursor: favoriteLoading || !recommendationData?.product.id ? "not-allowed" : "pointer",
+            padding: "8px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: favoriteLoading || !recommendationData?.product.id ? 0.5 : 1,
+          }}
+        >
+          <Star
+            size={24}
+            color="#FFD700"
+            fill={isFavorite ? "#FFD700" : "none"}
+          />
+        </button>
+        <div style={{ width: "5px" }}></div>
       </div>
 
       {/* 로딩 상태 */}
@@ -111,6 +146,23 @@ export default function Recommend() {
           }}
         >
           추천 생성에 실패했습니다: {error.message}
+        </div>
+      )}
+
+      {/* 즐겨찾기 에러 상태 */}
+      {favoriteError && (
+        <div
+          style={{
+            textAlign: "center",
+            padding: "20px",
+            fontSize: "14px",
+            color: "#EF4444",
+            backgroundColor: "#FEF2F2",
+            borderRadius: "8px",
+            margin: "10px 0",
+          }}
+        >
+          즐겨찾기 처리에 실패했습니다: {favoriteError.message}
         </div>
       )}
 
