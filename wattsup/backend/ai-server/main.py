@@ -1,11 +1,10 @@
 """
 WattsUp AI Server - FastAPI + MCP 서버
 """
-import asyncio
-import logging
+import asyncio, logging, time, httpx, inspect
+
 from contextlib import asynccontextmanager
 from typing import List, Dict, Any
-import time
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks
@@ -20,17 +19,19 @@ from app.core.config import settings
 #     UserMetadataRequest, UserMetadataResponse, UserMetadata
 # )
 from app.adapters.mcp_tools import mcp_tools
-from app.adapters.ml_model import power_model, recommendation_model
-from app.adapters.realtime_processor import realtime_processor, data_collector
+# from app.adapters.ml_model import power_model, recommendation_model
+# from app.adapters.realtime_processor import realtime_processor, data_collector
 from app.databases.database import get_db, db_manager
 from app.adapters.user_metadata_router import router as user_metadata_router
 from app.adapters.user_metadata_scheduler import user_metadata_scheduler
 
-from app.schemas.common import RealTimeData
+# from app.schemas.common import RealTimeData
 from app.schemas.recommendation import MCPRecommendationRequest, MCPRecommendationResponse
 
 from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 from app.databases.database_mongo import init_mongo, close_mongo
+
+from app.services.mcp_http_agent import mcp_agent
 
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
@@ -45,22 +46,22 @@ async def lifespan(app: FastAPI):
     await init_mongo()
     
     # 모델 로드
-    if not power_model.load_model():
-        logger.warning("모델 로드 실패, 더미 모델 생성")
-        power_model.create_dummy_model()
+    # if not power_model.load_model():
+    #     logger.warning("모델 로드 실패, 더미 모델 생성")
+    #     power_model.create_dummy_model()
     
-    if not recommendation_model.load_model():
-        logger.warning("추천 모델 로드 실패")
+    # if not recommendation_model.load_model():
+    #     logger.warning("추천 모델 로드 실패")
     
     # 실시간 처리 시작
-    realtime_processor.start()
+    # realtime_processor.start()
     
     # 사용자 메타데이터 스케줄러 시작
     await user_metadata_scheduler.start()
     
     # 시뮬레이션 데이터 수집 시작 (개발용)
-    test_users = ["user_001", "user_002", "user_003"]
-    data_collector.start_simulation(test_users)
+    # test_users = ["user_001", "user_002", "user_003"]
+    # data_collector.start_simulation(test_users)
     
     await daily_pipeline_worker.start()
     yield
@@ -68,8 +69,8 @@ async def lifespan(app: FastAPI):
     # 종료 시 실행
     logger.info("WattsUp AI Server 종료")
     await user_metadata_scheduler.stop()
-    data_collector.stop_simulation()
-    realtime_processor.stop()
+    # data_collector.stop_simulation()
+    # realtime_processor.stop()
     await daily_pipeline_worker.stop()
     await close_mongo()
 
@@ -92,7 +93,7 @@ app.add_middleware(
 
 # MCP 서버 등록 
 mcp_server = FastApiMCP(app)
-mcp_server.add_tools(mcp_tools.server)
+mcp_server.mount()
 
 # 사용자 메타데이터 라우터 등록
 app.include_router(user_metadata_router)
@@ -112,31 +113,31 @@ async def root():
 @app.get("/health")
 async def health_check():
     """헬스 체크"""
-    processing_status = realtime_processor.get_processing_status()
+    # processing_status = realtime_processor.get_processing_status()
     return {
         "status": "healthy",
         "timestamp": datetime.now().isoformat(),
-        "processing": processing_status,
-        "model_loaded": power_model.is_loaded
+        # "processing": processing_status,
+        # "model_loaded": power_model.is_loaded
     }
 
-@app.post("/realtime-data")
-async def receive_realtime_data(data: RealTimeData):
-    """실시간 데이터 수신"""
-    try:
-        realtime_processor.add_data(data)
-        return {"status": "success", "message": "데이터 수신 완료"}
-    except Exception as e:
-        logger.error(f"실시간 데이터 수신 오류: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+# @app.post("/realtime-data")
+# async def receive_realtime_data(data: RealTimeData):
+#     """실시간 데이터 수신"""
+#     try:
+#         realtime_processor.add_data(data)
+#         return {"status": "success", "message": "데이터 수신 완료"}
+#     except Exception as e:
+#         logger.error(f"실시간 데이터 수신 오류: {str(e)}")
+#         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/user/{user_id}/stats")
-async def get_user_stats(user_id: str):
-    """사용자 통계 조회"""
-    stats = realtime_processor.get_user_stats(user_id)
-    if not stats:
-        raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
-    return stats
+# @app.get("/user/{user_id}/stats")
+# async def get_user_stats(user_id: str):
+#     """사용자 통계 조회"""
+#     stats = realtime_processor.get_user_stats(user_id)
+#     if not stats:
+#         raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
+#     return stats
 
 
 
@@ -148,96 +149,137 @@ async def run_recommendations(request: MCPRecommendationRequest):
         
         # MCP agent를 통한 추천 프로세스 실행
         recommendation_result = await _execute_mcp_recommendation_pipeline(request)
-        
+        print("######### MCP 추천 파이프라인 실행 완료 #########")
+        print(recommendation_result)
+        # ✅ 비즈니스 서버로 결과 전송 (실패해도 raise 안 함)
+        try:
+            await _post_recommendation_to_business(
+                recommendation_result,
+                user_id=request.userId,
+                device_id=request.deviceId,
+            )
+        except Exception as e:
+            # 이 레벨까지 예외가 올라오진 않지만, 혹시 모를 보호 차원
+            logger.error(f"비즈니스 서버 전송 중 예외: {e}")
+
+        # 클라이언트에는 기존과 동일하게 결과 반환
         return recommendation_result
             
     except Exception as e:
         logger.error(f"추천 생성 실행 오류: {str(e)}")
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
 
-async def _execute_mcp_recommendation_pipeline(request: MCPRecommendationRequest) -> MCPRecommendationResponse:
-    """MCP 추천 파이프라인 실행"""
+
+async def _execute_mcp_recommendation_pipeline(
+        request: MCPRecommendationRequest
+    ) -> MCPRecommendationResponse:
+    """MCP 추천 파이프라인 실행 (sync/async 안전 호출 + 타입 보정)"""
     try:
-        # MCP agent가 사용할 tool들을 통해 추천 프로세스 실행
-        # 1. MongoDB에서 사용자 기기 정보 조회
-        user_device_info_result = await mcp_tools._get_user_device_info_mongo({
-            "user_id": request.userId,
-            "device_id": request.deviceId
-        })
-        user_device_info = {"user_id": request.userId, "device_id": request.deviceId}
-        
-        # 2. MySQL에서 products 데이터 조회
-        products_data_result = await mcp_tools._get_products_from_mysql({"limit": 100})
-        # 실제 데이터베이스에서 products 데이터 조회
-        products_data = db_manager.get_all_products(100)
-        
-        # 3. Redis에 products 데이터 저장
-        await mcp_tools._store_products_to_redis({"products_data": products_data})
-        
-        # 4. 벡터 유사도 검색으로 유사 기기 3개 추출
-        similar_devices_result = await mcp_tools._find_similar_devices_vector({
-            "user_device_info": user_device_info,
-            "limit": 3
-        })
-        # Redis에서 실제 유사 기기 데이터 가져오기
-        import json
-        redis_client = db_manager.redis
-        if redis_client:
-            products_json = redis_client.get("products:all")
-            if products_json:
-                products_data = json.loads(products_json)
-                similar_devices = products_data[:3]  # 처음 3개를 유사 기기로 사용
-            else:
-                similar_devices = []
+        print("######### MCP 추천 파이프라인 실행 #########")
+
+        # 요청 필드
+        user_id = getattr(request, "userId", getattr(request, "user_id", None))
+        device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
+        device_type = getattr(request, "deviceType", getattr(request, "device_type", None))
+        if user_id is None or device_id is None:
+            raise ValueError("userId/deviceId가 누락되었습니다.")
+
+        # 엔트리 선택
+        func = getattr(mcp_agent, "execute_recommendation", None)
+        if func is None:
+            func = getattr(mcp_agent, "execute_recommendation_chain", None)
+        if func is None:
+            raise RuntimeError("mcp_agent에 execute_recommendation[_chain]이 없습니다.")
+
+        # 디버그(한 번만 확인해보세요)
+        logger.info(f"execute_recommendation is_coro={inspect.iscoroutinefunction(func)}")
+
+        # sync/async 안전 호출
+        if inspect.iscoroutinefunction(func):
+            raw = await func(user_id=user_id, device_id=device_id, device_type=device_type)
         else:
-            similar_devices = []
-        
-        # 5. 추론 모델 실행 및 결과 캐싱
-        inference_results_result = await mcp_tools._run_inference_models({
-            "similar_devices": similar_devices
-        })
-        # Redis에서 캐시된 추론 결과 가져오기
-        inference_results = []
-        if redis_client and similar_devices:
-            for device in similar_devices:
-                cache_key = f"inference_result:{device.get('product_id', 'unknown')}"
-                cached_data = redis_client.get(cache_key)
-                if cached_data:
-                    inference_results.append(json.loads(cached_data))
-        
-        # 6. MCP agent가 최적 기기 선택
-        best_recommendation_result = await mcp_tools._select_best_recommendation({
-            "similar_devices": similar_devices,
-            "inference_results": inference_results,
-            "user_device_info": user_device_info
-        })
-        
-        # 실제 데이터를 기반으로 최적 기기 선택
-        if inference_results:
-            # 절감 효과가 가장 높은 기기 선택
-            best_result = max(inference_results, key=lambda x: x.get('savings_percent', 0))
-            best_recommendation = {
-                "product_id": best_result.get('product_id', 323),
-                "score": best_result.get('savings_percent', 15) / 100,
-                "rationale": f"전력 효율 {best_result.get('savings_percent', 15)}% 절감 효과"
-            }
-        else:
-            # 기본값
-            best_recommendation = {
-                "product_id": 323,
-                "score": 0.92,
-                "rationale": "전력 효율 15% 절감 효과"
-            }
-        
+            raw = func(user_id=user_id, device_id=device_id, device_type=device_type)
+            if inspect.isawaitable(raw):
+                raw = await raw
+
+        if not isinstance(raw, dict):
+            raise TypeError(f"MCP agent 결과가 dict가 아닙니다: {type(raw)}")
+
+        # 타입 보정 (productId는 str 스키마)
+        product_id = str(raw.get("productId", raw.get("product_id", "")))
+        try:
+            score = float(raw.get("score", 0.0))
+        except Exception:
+            score = 0.0
+        rationale = str(raw.get("rationale", ""))
+
         return MCPRecommendationResponse(
-            productId=best_recommendation["product_id"],
-            score=best_recommendation["score"],
-            rationale=best_recommendation["rationale"]
+            productId=product_id,
+            score=score,
+            rationale=rationale
         )
-        
+
     except Exception as e:
-        logger.error(f"MCP 추천 파이프라인 실행 오류: {str(e)}")
-        raise e
+        logger.error(f"MCP 추천 파이프라인 오류: {e}")
+        return MCPRecommendationResponse(
+            productId="error_001",
+            score=0.0,
+            rationale=f"오류: {e}"
+        )
+
+
+
+async def _post_recommendation_to_business(result: MCPRecommendationResponse, user_id: str, device_id: str) -> None:
+    """
+    추천 결과를 비즈니스 서버로 전송.
+    실패해도 예외를 상위로 전파하지 않고 로그만 남긴다.
+    """
+    url = settings.business_server_url
+    timeout = settings.business_api_timeout
+    token = getattr(settings, "business_api_token", "") or ""
+
+    # 전송 페이로드 (요청 형식 요구사항에 맞춤)
+    payload = {
+        "productId": result.productId,
+        "score": result.score,
+        "rationale": result.rationale,
+        # 선택: 추후 추적/멱등성을 위해 메타 포함
+        "meta": {
+            "userId": user_id,
+            "deviceId": device_id,
+            "timestamp": datetime.now().isoformat(),
+        }
+    }
+
+    headers = {
+        "Content-Type": "application/json",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    # 3회 재시도(지수 백오프)
+    backoffs = [0.5, 1.0, 2.0]
+    for attempt, backoff in enumerate(backoffs, start=1):
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                print("비즈니스 서버에 추천 근거 전송")
+                resp = await client.post(url, json=payload, headers=headers)
+                if 200 <= resp.status_code < 300:
+                    logger.info(f"[BusinessAPI] 전송 성공 (status={resp.status_code})")
+                    return
+                else:
+                    logger.warning(
+                        f"[BusinessAPI] 전송 실패 (status={resp.status_code}, body={resp.text}) "
+                        f"attempt={attempt}/{len(backoffs)}"
+                    )
+        except Exception as e:
+            logger.error(f"[BusinessAPI] 전송 예외: {e} attempt={attempt}/{len(backoffs)}")
+
+        # 다음 시도 전 백오프
+        await asyncio.sleep(backoff)
+
+    # 최종 실패 로그
+    logger.error("[BusinessAPI] 전송 최종 실패: 재시도 소진")
 
 
 # 사용자 메타데이터 관련 엔드포인트들
@@ -245,7 +287,7 @@ async def _execute_mcp_recommendation_pipeline(request: MCPRecommendationRequest
 @app.get("/user-metadata/scheduler/status")
 async def get_scheduler_status():
     """사용자 메타데이터 스케줄러 상태 조회"""
-    try:
+    try: 
         status = user_metadata_scheduler.get_scheduler_status()
         return {
             "status": "success",

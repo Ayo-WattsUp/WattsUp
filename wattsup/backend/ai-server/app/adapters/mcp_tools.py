@@ -6,15 +6,21 @@ from mcp import types
 from mcp.server import Server
 from mcp.server.models import InitializationOptions
 from mcp.server.stdio import stdio_server
-import asyncio
-import logging
+import asyncio, time, json, copy, logging
 from datetime import datetime
-import time
+import numpy as np
+
 
 from app.databases.database import db_manager
-from app.adapters.ml_model import power_model, recommendation_model
-from app.schemas import UserInfo, ProductInfo, FeatureImportance, UserPreference
+# from app.adapters.ml_model import power_model, recommendation_model
+from app.schemas import UserInfo, ProductInfo
 from app.core.config import settings
+from app.adapters.window_orchestrator import WindowOrchestrator
+
+from app.services.sliding_window_store import SlidingWindowStore, DailyPowerSample
+from app.adapters.user_metadata_cache import user_metadata_cache
+from app.adapters.feature_mapper import map_daily_inputs_to_features
+from sentence_transformers import SentenceTransformer  # VectorManager에 필요
 
 logger = logging.getLogger(__name__)
 class VectorManager:
@@ -46,16 +52,19 @@ vector_manager = VectorManager()
 
 
 class WattsUpMCPTools:
-    """WattsUp AI 서버 MCP Tools 클래스"""
-    
     def __init__(self):
         self.server = Server(settings.mcp_server_name)
+        self.window_orchestrator = WindowOrchestrator(window_days=14)
+
+        # ✅ 런타임 접근자 보관용
+        self._list_tools_fn = None
+        self._call_tool_fn = None
+
         self.setup_tools()
-    
+
     def setup_tools(self):
         """MCP Tools 등록"""
-        
-        # Tool 1: 사용자 정보 조회
+
         @self.server.list_tools()
         async def list_tools() -> List[types.Tool]:
             return [
@@ -179,9 +188,20 @@ class WattsUpMCPTools:
                         },
                         "required": ["similar_devices", "inference_results", "user_device_info"]
                     }
+                ),
+                types.Tool(
+                    name = "get_final_recommendation",
+                    description = "최종 추천 결과(json)를 반환합니다",
+                    inputSchema = {
+                        "type": "object",
+                        "properties": {
+                        },
+                    }
                 )
             ]
         
+        self._list_tools_fn = list_tools
+
         # Tool 실행 핸들러
         @self.server.call_tool()
         async def call_tool(name: str, arguments: Dict[str, Any]) -> List[types.TextContent]:
@@ -200,6 +220,8 @@ class WattsUpMCPTools:
                     return await self._run_inference_models(arguments)
                 elif name == "select_best_recommendation":
                     return await self._select_best_recommendation(arguments)
+                elif name == "get_final_recommendation":
+                    return await self._get_final_recommendation(arguments)
                 else:
                     return [types.TextContent(
                         type="text",
@@ -211,7 +233,9 @@ class WattsUpMCPTools:
                     type="text",
                     text=f"오류 발생: {str(e)}"
                 )]
-    
+
+        self._call_tool_fn = call_tool
+
     # async def _get_user_info(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
     #     """사용자 정보 조회"""
     #     user_id = arguments.get("user_id")
@@ -229,33 +253,67 @@ class WattsUpMCPTools:
         
     #     return [types.TextContent(type="text", text=result)]
     
-    
+    async def list_tools_runtime(self) -> List[types.Tool]:
+        return await self._list_tools_fn()
+
+    async def call_tool_runtime(self, name: str, arguments: Dict[str, Any]) -> List[types.TextContent]:
+        return await self._call_tool_fn(name, arguments)
     # MongoDB의 사용자 기기 정보 스키마가 어떤지 아직 잘 모르겠음 추가 수정 필요!!!!!!!!!!!!!!!!!!
     async def _get_user_device_info_mongo(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """MongoDB에서 사용자 기기 정보 조회"""
-        user_id = arguments.get("user_id")
+        """캐시된 메타데이터와 슬라이딩 윈도우에서 사용자 기기 정보 조회"""
         device_id = arguments.get("device_id")
         
         try:
-            # TODO: MongoDB 연결 및 사용자 기기 정보 조회 로직 구현
-            logger.info(f"MongoDB에서 사용자 {user_id}의 디바이스 {device_id} 정보 조회")
+            # 1. 메타데이터 조회 (기존 캐시 활용)
+            metadata = user_metadata_cache.get_by_device(str(device_id))
+            if not metadata:
+                return [types.TextContent(type="text", text=f"디바이스 {device_id}의 메타데이터를 찾을 수 없습니다.")]
             
-            # 더미 데이터 반환???
-            result = f"MongoDB 사용자 기기 정보 조회 완료:\n"
-            result += f"- 사용자 ID: {user_id}\n"
-            result += f"- 디바이스 ID: {device_id}\n"
-            result += f"- 기기 정보: {{'type': 'refrigerator', 'brand': 'Samsung', 'model': 'RF28K9070SG'}}\n"
-            result += f"- 가족 구성원: [{{'name': '김철수', 'age': 35}}, {{'name': '이영희', 'age': 32}}]\n"
-            result += f"- 기타 사용 기기: [{{'type': 'washing_machine', 'brand': 'LG'}}, {{'type': 'air_conditioner', 'brand': 'Samsung'}}]\n"
+            house_id = metadata.get("houseId")
+            
+            # 2. 슬라이딩 윈도우 데이터 조회 (기존 store 활용)
+            window_ready = self.window_orchestrator.win_store.is_ready(str(device_id))
+            window_size = self.window_orchestrator.win_store.window_size(str(device_id))
+            window_samples = self.window_orchestrator.win_store.get_window(str(device_id))
+            
+            result = f"기기 정보 조회 완료:\n"
+            result += f"- House ID: {house_id}\n"
+            result += f"- Device ID: {device_id}\n"
+            result += f"- 가전제품 수: {len(metadata.get('appliances', []))}\n"
+            result += f"- 윈도우 준비 상태: {window_ready}\n"
+            result += f"- 윈도우 크기: {window_size}일\n"
+            
+            if window_samples:
+                result += f"- 최근 데이터: {window_samples[-1].day if window_samples else 'N/A'}\n"
+                result += f"- 최근 일일 소비: {window_samples[-1].total_wh:.1f}Wh\n"
+            
+            # MCP 프로세스용 임시 저장
+            redis_client = db_manager.redis
+            if redis_client:
+                temp_key = f"mcp:temp:device_context:{device_id}"
+                context_data = {
+                    "metadata": metadata,
+                    "house_id": house_id,
+                    "device_id": str(device_id),
+                    "window_ready": window_ready,
+                    "window_samples": [
+                        {
+                            "day": s.day,
+                            "hourly_wh": s.hourly_wh,
+                            "total_wh": s.total_wh
+                        } for s in window_samples
+                    ] if window_samples else []
+                }
+                redis_client.setex(temp_key, 600, json.dumps(context_data, default=str))
             
             return [types.TextContent(type="text", text=result)]
             
         except Exception as e:
-            logger.error(f"MongoDB 사용자 기기 정보 조회 오류: {str(e)}")
+            logger.error(f"기기 정보 조회 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
     
     async def _get_products_from_mysql(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """MySQL에서 products 데이터 조회"""
+        """MySQL에서 products 데이터 조회 - 개선된 버전"""
         limit = arguments.get("limit", 100)
         
         try:
@@ -314,7 +372,7 @@ class WattsUpMCPTools:
 
 
     async def _store_products_to_redis(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """Redis에 products 데이터 저장"""
+        """Redis에 products 데이터를 벡터 형태로 저장 - 개선된 버전"""
         products_data = arguments.get("products_data", [])
         
         try:
@@ -358,7 +416,7 @@ class WattsUpMCPTools:
                     # 벡터 데이터 저장 (numpy array를 bytes로 변환)
                     vector_data = {
                         "product_id": product_info.product_id,
-                        "vector": embedding.tobytes(),
+                        "vector": embedding.tobytes().decode('latin1'),
                         "vector_shape": embedding.shape,
                         "product_text": product_text
                     }
@@ -409,6 +467,7 @@ class WattsUpMCPTools:
         except Exception as e:
             logger.error(f"Redis products 벡터 저장 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
+
 
 
     async def _find_similar_devices_vector(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
@@ -524,113 +583,298 @@ class WattsUpMCPTools:
         return " ".join(text_parts)
         
     async def _run_inference_models(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """추론 모델 실행 및 결과 캐싱"""
+        """
+        시뮬레이션 전용 추론 - 기존 WindowOrchestrator 구조 활용
+        power_watts 값만 교체하여 시뮬레이션
+        """
         similar_devices = arguments.get("similar_devices", [])
         
         try:
-            logger.info(f"추론 모델 실행 및 결과 캐싱 ({len(similar_devices)}개 기기)")
+            logger.info(f"[SIMULATION] 추론 실행 - 원본 데이터 보존")
             
-            # Redis에서 products 데이터 가져오기
             redis_client = db_manager.redis
-            if not redis_client:
-                return [types.TextContent(type="text", text="Redis 연결이 비활성화되어 있습니다.")]
             
-            import json
-            products_json = redis_client.get("products:all")
-            if not products_json:
-                return [types.TextContent(type="text", text="Redis에서 products 데이터를 찾을 수 없습니다.")]
+            # 유사 기기 데이터
+            similar_data = redis_client.get("temp:similar_devices")
+            if not similar_data:
+                return [types.TextContent(type="text", text="유사 기기 데이터를 찾을 수 없습니다.")]
             
-            products_data = json.loads(products_json)
+            similar_devices_data = json.loads(similar_data)
             
-            # 실제 추론 모델 실행 (현재는 더미 로직)
-            # TODO: 실제 ML 모델을 사용한 추론 구현
+            # 원본 device_id 찾기
+            device_id = None
+            for key in redis_client.scan_iter("mcp:temp:device_context:*"):
+                device_id = key.split(":")[-1]
+                break
+            
+            if not device_id:
+                return [types.TextContent(type="text", text="원본 device_id를 찾을 수 없습니다.")]
+            
+            # 기존 데이터 가져오기
+            user_power_pattern = self._get_user_power_pattern(device_id)
+            user_metadata = self._get_user_metadata(device_id)
+            
             inference_results = []
+            result = f"[SIMULATION] 추론 실행:\n"
+            result += f"- 원본 기기: {device_id}\n"
+            result += f"- 시뮬레이션 대상: {len(similar_devices_data)}개\n\n"
             
-            result = f"추론 모델 실행 및 결과 캐싱 완료:\n"
-            result += f"- 처리된 기기 수: {len(similar_devices)}\n"
-            result += f"- 추론 결과:\n\n"
+            for i, device_item in enumerate(similar_devices_data):
+                device_info = device_item["product_info"]
+                new_power_watts = float(device_info.get('power_watts', 200))
+                
+                try:
+                    # 시뮬레이션용 패턴 생성 - power_watts 교체
+                    simulation_pattern = self._replace_power_pattern(
+                        user_power_pattern, 
+                        new_power_watts
+                    )
+                    
+                    # 시뮬레이션용 메타데이터 (deep copy로 원본 보호)
+                    simulation_meta = copy.deepcopy(user_metadata)
+                    
+                    # 시뮬레이션 입력 생성 - WindowOrchestrator 방식 활용
+                    simulation_inputs = self._build_simulation_inputs(
+                        simulation_pattern,
+                        simulation_meta,
+                        device_id,
+                        device_info
+                    )
+                    
+                    # TFT 모델 추론
+                    prediction = self._run_tft_inference(simulation_inputs)
+                    
+                    # 결과 분석
+                    predicted_30days = prediction.tolist() if hasattr(prediction, 'tolist') else prediction
+                    total_predicted = sum(predicted_30days) if isinstance(predicted_30days, list) else float(prediction)
+                    avg_daily = total_predicted / 30
+                    
+                    # 현재 대비 변화율 계산
+                    current_total = sum(sum(day) for day in user_power_pattern)
+                    current_avg = current_total / len(user_power_pattern) if user_power_pattern else 1
+                    change_percent = ((avg_daily - current_avg) / current_avg * 100) if current_avg > 0 else 0
+                    
+                    # 추론 결과 캐싱
+                    cache_key = f"simulation:inference:{device_info['product_id']}"
+                    inference_data = {
+                        "product_id": device_info['product_id'],
+                        "product_name": device_info['product_name'],
+                        "power_watts": new_power_watts,
+                        "predicted_30days_total": total_predicted,
+                        "avg_daily_wh": avg_daily,
+                        "change_percent": change_percent,
+                        "efficiency_score": max(0, min(100, 100 - abs(change_percent))),
+                        "similarity_score": device_item.get("similarity_score", 0.0),
+                        "is_simulation": True
+                    }
+                    
+                    redis_client.setex(cache_key, 1800, json.dumps(inference_data, default=str))
+                    inference_results.append(inference_data)
+                    
+                    result += f"{i+1}. {device_info['product_name']} (ID: {device_info['product_id']})\n"
+                    result += f"   - 제품 전력: {new_power_watts}W\n"
+                    result += f"   - 예측 변화율: {change_percent:+.1f}%\n"
+                    result += f"   - 효율 점수: {inference_data['efficiency_score']:.1f}/100\n\n"
+                    
+                except Exception as e:
+                    logger.warning(f"[SIMULATION] 기기 {device_info['product_id']} 추론 실패: {str(e)}")
+                    continue
             
-            for i, device in enumerate(similar_devices):
-                # 실제 제품 데이터에서 power_watts 값 사용
-                power_watts = device.get('power_watts', 200)
-                predicted_power = power_watts * 0.9  # 10% 절감 효과
-                predicted_efficiency = 85 + i * 2
-                savings_percent = 10 + i * 2
-                
-                # 추론 결과를 Redis에 캐싱
-                cache_key = f"inference_result:{device.get('product_id', f'device_{i}')}"
-                inference_data = {
-                    "product_id": device.get('product_id'),
-                    "power_watts": power_watts,
-                    "predicted_power": predicted_power,
-                    "predicted_efficiency": predicted_efficiency,
-                    "savings_percent": savings_percent
-                }
-                redis_client.setex(cache_key, 1800, json.dumps(inference_data))  # 30분 캐시
-                
-                inference_results.append(inference_data)
-                
-                result += f"{i+1}. 기기 ID: {device.get('product_id', f'device_{i}')}\n"
-                result += f"   - 원본 전력: {power_watts}W\n"
-                result += f"   - 예측 전력: {predicted_power:.1f}W\n"
-                result += f"   - 예측 효율: {predicted_efficiency}%\n"
-                result += f"   - 절감 효과: {savings_percent}%\n"
-                result += f"   - 캐시 키: {cache_key}\n\n"
+            # 임시 저장 (다음 tool에서 사용)
+            redis_client.setex("temp:inference_results", 300, json.dumps(inference_results, default=str))
             
+            result += f"총 {len(inference_results)}개 제품 시뮬레이션 완료"
             return [types.TextContent(type="text", text=result)]
             
         except Exception as e:
-            logger.error(f"추론 모델 실행 오류: {str(e)}")
+            logger.error(f"[SIMULATION] 추론 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
 
-    async def _select_best_recommendation(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
-        """최적 기기 선택"""
-        similar_devices = arguments.get("similar_devices", [])
-        inference_results = arguments.get("inference_results", [])
-        user_device_info = arguments.get("user_device_info", {})
+    def _get_active_hours(self, pattern: List[List[float]]) -> List[int]:
+        """패턴에서 활성 시간대 추출 - 재사용 가능"""
+        active_hours = set()
+        for day in pattern:
+            for hour, wh in enumerate(day):
+                if wh > 10:  # 임계값
+                    active_hours.add(hour)
+        return sorted(list(active_hours))
+
+    def _replace_power_pattern(self, original_pattern: List[List[float]], 
+                           new_power_watts: float) -> List[List[float]]:
+        """활성 시간대만 교체하는 로직 개선"""
+        simulation_pattern = []
         
+        # 활성 시간대 먼저 파악
+        active_hours = self._get_active_hours(original_pattern)
+        
+        for day in original_pattern:
+            simulated_day = []
+            for hour_idx, hour_wh in enumerate(day):
+                # 활성 시간대에만 새 전력값 적용
+                if hour_idx in active_hours and hour_wh > 10:
+                    simulated_day.append(new_power_watts)
+                else:
+                    simulated_day.append(0)
+            simulation_pattern.append(simulated_day)
+        
+        return simulation_pattern
+
+    def _build_simulation_inputs(self, simulation_pattern: List[List[float]],
+                             simulation_meta: Dict[str, Any],
+                             original_device_id: str,
+                             new_device_info: Dict[str, Any]) -> Dict[str, np.ndarray]:
+        """시뮬레이션용 모델 입력 생성"""
+        from app.adapters.feature_mapper import map_daily_inputs_to_features
+        
+        # 14일치 피처 생성
+        features_list = []
+        static_features = None
+        
+        # 활성 시간대 계산 - _get_active_hours 활용
+        active_hours = self._get_active_hours(simulation_pattern)
+        
+        # 시뮬레이션 기기 정보 추가
+        sim_device = {
+            "name": new_device_info.get("category", "appliance").lower(),
+            "deviceId": f"sim_{new_device_info['product_id']}",
+            "energy_efficiency": new_device_info.get("energy_efficiency", 85.0),
+            "active_inactive": active_hours  # 실제 활성 시간대 사용
+        }
+        
+        # 시뮬레이션용 메타데이터 (deep copy)
+        simulation_meta = copy.deepcopy(simulation_meta)
+        
+        # 기존 appliances에 시뮬레이션 기기 추가
+        if "appliances" not in simulation_meta:
+            simulation_meta["appliances"] = []
+        simulation_meta["appliances"] = simulation_meta["appliances"][:] + [sim_device]
+        
+        # 각 날짜별로 피처 생성
+        for day_idx, hourly_wh in enumerate(simulation_pattern[-14:]):
+            static_51, daily_59 = map_daily_inputs_to_features(
+                daily_meta=simulation_meta,
+                device_id=f"sim_{new_device_info['product_id']}",
+                hourly_wh=hourly_wh
+            )
+            
+            features_list.append(daily_59)
+            if static_features is None:
+                static_features = static_51
+        
+        # 텐서 형태로 변환
+        features = np.array(features_list)[None, None, :, :]  # (1, 1, 14, 59)
+        static_features = np.array(static_features)[None, :]   # (1, 51)
+        
+        return {
+            "features": features,
+            "static_features": static_features
+        }
+
+        
+    def _get_user_power_pattern(self, device_id: str = None) -> List[List[float]]:
+        """기존 슬라이딩 윈도우에서 14일 패턴 추출 (읽기 전용)"""
+        try:
+            # WindowOrchestrator의 슬라이딩 윈도우 활용
+            window_samples = self.window_orchestrator.win_store.get_window(str(device_id))
+            
+            if window_samples and len(window_samples) >= 14:
+                # DailyPowerSample 객체들에서 hourly_wh 추출
+                pattern = [sample.hourly_wh[:] for sample in window_samples[-14:]]
+                return pattern
+            
+            # Redis 임시 데이터에서 가져오기
+            redis_client = db_manager.redis
+            temp_key = f"mcp:temp:device_context:{device_id}"
+            temp_data = redis_client.get(temp_key)
+            
+            if temp_data:
+                context = json.loads(temp_data)
+                samples = context.get("window_samples", [])
+                if len(samples) >= 14:
+                    pattern = [s["hourly_wh"] for s in samples[-14:]]
+                    return pattern
+                    
+        except Exception as e:
+            logger.error(f"전력 패턴 추출 오류: {str(e)}")
+        
+        # fallback
+        return self._generate_dummy_pattern()
+    
+    def _get_user_metadata(self, device_id: str = None) -> Dict[str, Any]:
+        """캐시된 메타데이터 활용 (읽기 전용)"""
+        try:
+            # user_metadata_cache 직접 활용
+            metadata = user_metadata_cache.get_by_device(str(device_id))
+            if metadata:
+                return metadata
+            
+            # Redis 임시 데이터 확인
+            redis_client = db_manager.redis
+            temp_key = f"mcp:temp:device_context:{device_id}"
+            temp_data = redis_client.get(temp_key)
+            
+            if temp_data:
+                context = json.loads(temp_data)
+                return context.get("metadata", {})
+                
+        except Exception as e:
+            logger.error(f"메타데이터 조회 오류: {str(e)}")
+        
+        return self._generate_dummy_metadata()
+
+    async def _select_best_recommendation(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
+        """최적 기기 선택 - 기존 로직 유지"""
         try:
             logger.info("MCP agent를 통한 최적 기기 선택")
             
-            # Redis에서 캐시된 추론 결과들 가져오기
             redis_client = db_manager.redis
-            if not redis_client:
-                return [types.TextContent(type="text", text="Redis 연결이 비활성화되어 있습니다.")]
             
-            import json
-            cached_results = []
-            for device in similar_devices:
-                cache_key = f"inference_result:{device.get('product_id', 'unknown')}"
-                cached_data = redis_client.get(cache_key)
-                if cached_data:
-                    cached_results.append(json.loads(cached_data))
+            # 캐시된 추론 결과 가져오기
+            inference_data = redis_client.get("temp:inference_results")
+            if not inference_data:
+                return [types.TextContent(type="text", text="추론 결과를 찾을 수 없습니다.")]
             
-            result = f"MCP agent 최적 기기 선택 완료:\n"
-            result += f"- 후보 기기 수: {len(similar_devices)}\n"
-            result += f"- 캐시된 추론 결과 수: {len(cached_results)}\n"
-            result += f"- 사용자 기기 정보: {user_device_info}\n\n"
+            inference_results = json.loads(inference_data)
             
-            # 실제 데이터를 기반으로 최적 기기 선택
-            if cached_results:
-                # 절감 효과가 가장 높은 기기 선택
-                best_result = max(cached_results, key=lambda x: x.get('savings_percent', 0))
-                best_device = {
-                    "product_id": best_result.get('product_id'),
-                    "score": best_result.get('savings_percent', 0) / 100,
-                    "rationale": f"전력 효율 {best_result.get('savings_percent', 0)}% 절감 효과, 가격 대비 성능 우수, 사용자 패턴과 일치"
-                }
+            if not inference_results:
+                return [types.TextContent(type="text", text="추론 결과가 비어있습니다.")]
+            
+            # 종합 점수 계산
+            for res in inference_results:
+                res['combined_score'] = (
+                    res.get('efficiency_score', 0) * 0.5 +           # 효율 50%
+                    res.get('similarity_score', 0) * 100 * 0.3 +     # 유사도 30%
+                    (100 - min(100, abs(res.get('change_percent', 0)))) * 0.2  # 절감율 20%
+                )
+            
+            # 최고 점수 기기 선택
+            best_result = max(inference_results, key=lambda x: x.get('combined_score', 0))
+            
+            result = f"MCP Agent 최적 기기 선택:\n\n"
+            result += f"최종 선택: {best_result['product_name']}\n"
+            result += f"- 제품 ID: {best_result['product_id']}\n"
+            result += f"- 추천 점수: {best_result['combined_score']/100:.2f}\n"
+            result += f"- 전력 변화: {best_result['change_percent']:+.1f}%\n"
+            result += f"- 효율 점수: {best_result['efficiency_score']:.1f}/100\n"
+            result += f"- 유사도: {best_result['similarity_score']:.3f}\n\n"
+            
+            # 추천 근거
+            if best_result['change_percent'] < 0:
+                rationale = f"전력 효율 {abs(best_result['change_percent']):.1f}% 절감 효과"
             else:
-                # 캐시된 결과가 없으면 첫 번째 기기 선택
-                best_device = {
-                    "product_id": similar_devices[0].get('product_id', 323) if similar_devices else 323,
-                    "score": 0.92,
-                    "rationale": "전력 효율 15% 절감 효과, 가격 대비 성능 우수, 사용자 패턴과 일치"
-                }
+                rationale = f"성능 향상으로 {best_result['change_percent']:.1f}% 전력 증가"
             
-            result += f"선택된 최적 기기:\n"
-            result += f"- 제품 ID: {best_device['product_id']}\n"
-            result += f"- 추천 점수: {best_device['score']:.2f}\n"
-            result += f"- 선택 근거: {best_device['rationale']}\n"
+            result += f"추천 근거: {rationale}"
+            
+            # 최종 응답 포맷
+            final_response = {
+                "productId": best_result['product_id'],
+                "score": best_result['combined_score'] / 100,
+                "rationale": rationale
+            }
+            
+            # 임시 저장
+            redis_client.setex("mcp:final_recommendation", 300, json.dumps(final_response))
             
             return [types.TextContent(type="text", text=result)]
             
@@ -638,5 +882,127 @@ class WattsUpMCPTools:
             logger.error(f"최적 기기 선택 오류: {str(e)}")
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
 
+    
+    def _run_tft_inference(self, model_inputs: Dict[str, np.ndarray]) -> np.ndarray:
+        """실제 TFT 모델 추론 실행"""
+        import torch
+        import os
+        from pathlib import Path
+        
+        try:
+            # 모델 파일 경로
+            model_path = Path("ai-server/models/trained_tft_model.pth")
+            if not model_path.exists():
+                # 상대 경로로 시도
+                model_path = Path("models/trained_tft_model.pth")
+                if not model_path.exists():
+                    logger.warning("TFT 모델 파일을 찾을 수 없음. 더미 예측값 반환")
+                    return self._generate_dummy_prediction()
+            
+            # GPU 설정
+            device = torch.device("cuda:4" if torch.cuda.is_available() else "cpu")
+            
+            # 모델 로드
+            checkpoint = torch.load(model_path, map_location=device)
+            
+            # 모델 클래스 import 및 초기화
+            from models.multi_channel_tft_model import MultiChannelTemporalFusionTransformer
+            
+            model = MultiChannelTemporalFusionTransformer(
+                num_channels=1,              # 단일 기기 예측
+                sequence_length=14,          # 14일 입력
+                prediction_length=30,        # 30일 예측
+                feature_dim=59,              # 일일 피처 차원
+                static_feature_dim=51,       # 정적 피처 차원
+                hidden_size=64,
+                num_heads=4,
+                num_layers=2,
+                dropout=0.1
+            )
+            
+            model.load_state_dict(checkpoint.get("model_state_dict", checkpoint))
+            model.to(device)
+            model.eval()
+            
+            # 입력 텐서 변환
+            features = torch.FloatTensor(model_inputs["features"]).to(device)
+            static_features = torch.FloatTensor(model_inputs["static_features"]).to(device)
+            
+            # 추론 실행
+            with torch.no_grad():
+                prediction = model(features, static_features)
+                # (1, 1, 30) -> (30,)
+                prediction = prediction.squeeze().cpu().numpy()
+            
+            return prediction
+            
+        except Exception as e:
+            logger.error(f"TFT 모델 추론 중 오류: {str(e)}")
+            return self._generate_dummy_prediction()
+    
+    def _generate_dummy_prediction(self) -> np.ndarray:
+        """모델 추론 실패 시 더미 예측값 생성"""
+        import numpy as np
+        # 30일간 일정한 패턴의 더미 예측
+        np.random.seed(42)
+        base_daily = 2000  # 기본 일일 소비량 (Wh)
+        variation = np.random.normal(0, 200, 30)  # 일간 변동
+        prediction = np.maximum(base_daily + variation, 500)  # 최소 500Wh
+        return prediction
+    
+    def _generate_dummy_pattern(self) -> List[List[float]]:
+        """fallback용 더미 패턴 생성"""
+        import random
+        random.seed(42)
+        
+        pattern = []
+        for day in range(14):
+            daily_pattern = []
+            for hour in range(24):
+                if 6 <= hour <= 8 or 18 <= hour <= 22:  # 피크 시간
+                    base_power = random.uniform(150, 250)
+                elif 23 <= hour or hour <= 5:  # 야간
+                    base_power = random.uniform(50, 100)
+                else:  # 일반 시간
+                    base_power = random.uniform(100, 180)
+                daily_pattern.append(base_power)
+            pattern.append(daily_pattern)
+        
+        return pattern
+
+    def _generate_dummy_metadata(self) -> Dict[str, Any]:
+        """fallback용 더미 메타데이터"""
+        return {
+            "houseId": "dummy_house_001",
+            "houseType": 1,
+            "temperature": 22.5,
+            "humidity": 65.0,
+            "appliances": [
+                {
+                    "name": "refrigerator",
+                    "deviceId": "dummy_fridge",
+                    "energy_efficiency": 85.0,
+                    "active_inactive": list(range(24))
+                }
+            ]
+        }
+
+    async def _get_final_recommendation(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
+        try:
+            redis_client = db_manager.redis
+            final_recommendation = redis_client.get("mcp:final_recommendation")
+            if not final_recommendation:
+                return [types.TextContent(type="text", text="최종 추천 결과를 찾을 수 없습니다.")]
+
+            val = final_recommendation
+            if isinstance(val, bytes):
+                val = val.decode("utf-8", "ignore")
+            return [types.TextContent(type="text", text=val)]
+        except Exception as e:
+            logger.error(f"최종 추천 조회 오류: {str(e)}")
+            return [types.TextContent(type="text", text=json.dumps({"error": str(e) }))] 
+
+
+    
 # MCP 서버 인스턴스
 mcp_tools = WattsUpMCPTools()
