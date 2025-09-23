@@ -1,5 +1,6 @@
 import { useState } from "react";
 import wattsLogo from "../../../shared/assets/icons/watts.svg";
+import { useSmartThingsLogin } from "../../../features/user/application/hooks/useUsers";
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState<boolean | null>(null);
@@ -311,12 +312,4 @@ export default function Login() {
       )}
     </div>
   );
-}
-
-// SmartThings OAuth2 로그인 응답 DTO
-export interface SmartThingsOAuthResponseDto {
-  success: boolean;
-  data: {
-    redirectUrl: string;
-  };
 }

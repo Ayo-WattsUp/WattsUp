@@ -11,8 +11,6 @@ import type {
   SmartThingsOAuthResponseDto,
 } from "../dto/UserDto";
 
-
-
 interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -236,5 +234,16 @@ export const userApi = {
    */
   async deleteUser(userId: string): Promise<void> {
     await httpClient.delete(`/users/${userId}`);
+  },
+
+  /**
+   * SmartThings OAuth2 로그인 시작 API
+   * GET /smart/login
+   * @returns SmartThings 로그인 페이지 리다이렉트 URL
+   */
+  async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
+    const response =
+      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/login");
+    return response.data;
   },
 };
