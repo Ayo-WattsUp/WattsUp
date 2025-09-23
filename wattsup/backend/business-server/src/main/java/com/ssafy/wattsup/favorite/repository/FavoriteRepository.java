@@ -12,6 +12,10 @@ import com.ssafy.wattsup.favorite.domain.Favorite;
 public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
 
     Page<Favorite> findByUserId(Long userId, Pageable pageable);
+    
+    // Product 정보와 함께 즐겨찾기 목록 조회
+    @Query("SELECT f FROM Favorite f JOIN FETCH f.product p WHERE f.userId = :userId ORDER BY f.createdAt DESC")
+    Page<Favorite> findByUserIdWithProduct(@Param("userId") Long userId, Pageable pageable);
 
     boolean existsByUserIdAndProductId(Long userId, Long productId);
 

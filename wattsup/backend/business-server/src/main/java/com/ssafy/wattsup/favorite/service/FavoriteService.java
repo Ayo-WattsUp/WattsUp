@@ -29,7 +29,7 @@ public class FavoriteService {
         Pageable pageable = PageRequest.of(page, Math.min(limit, MAX_LIMIT), 
             Sort.by(Sort.Direction.DESC, "createdAt"));
             
-        return favoriteRepository.findByUserId(userId, pageable);
+        return favoriteRepository.findByUserIdWithProduct(userId, pageable);
     }
 
     @Transactional
