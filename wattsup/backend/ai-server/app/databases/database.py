@@ -22,13 +22,14 @@ if settings.database_url:
     try:
         from sqlalchemy import create_engine
         from sqlalchemy.orm import sessionmaker
-
+        print("MySQL 연결 시작")
         # 드라이버(예: psycopg2)가 없거나 URL이 잘못되면 여기서 예외가 납니다.
         engine = create_engine(
             settings.database_url,
             pool_pre_ping=True,
             future=True,
         )
+        
         SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, future=True)
         logger.info("SQLAlchemy engine initialized.")
     except Exception as e:

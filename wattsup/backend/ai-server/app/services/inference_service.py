@@ -200,7 +200,7 @@ class InferenceService:
                 results[dev_id].extend(seq[:take])
 
                 # 3-2) 창 업데이트: 예측한 하루 총합을 시간대별로 분배하여 24시각 배열로 만든 뒤 append
-                pattern = base_patterns.get(dev_id) or np.ones(24, dtype=np.float32) / 24.0
+                pattern = base_patterns.get(dev_id, np.ones(24, dtype=np.float32) / 24.0)
                 for i in range(take):
                     total = float(seq[i])
                     hourly = self._synthesize_hourly_from_total(total, pattern)  # 길이 24

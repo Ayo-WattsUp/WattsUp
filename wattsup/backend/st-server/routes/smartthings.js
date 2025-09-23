@@ -241,7 +241,7 @@ router.get("/", async (req, res) => {
 
 
 // Login Endpoint
-router.get('/login', (req, res) => {
+router.get('/signup', (req, res) => {
     const state = crypto.randomBytes(16).toString('hex');
     req.session.oauth_state = state;
 
@@ -295,13 +295,10 @@ router.get("/oauth/callback", async (req, res, next) => {
                 let releaseYear = null;
                 try {
                     if (d.ocf && d.ocf.modelNumber) {
-                        // modelNumber 예: 'DA_WM_A51_20_COMMON|20185442|30010101001211000203000000000000'
-                        // 가운데 값(20185442)에서 앞 4자리(2018)가 연식
                         const modelParts = d.ocf.modelNumber.split('|');
                         if (modelParts.length >= 2 && modelParts[1].length >= 4) {
                             const yearString = modelParts[1].substring(0, 4);
                             const year = parseInt(yearString);
-                            // 연도가 유효한 범위인지 확인 (1990~2030)
                             if (year >= 1990 && year <= 2030) {
                                 releaseYear = year;
                                 console.log(`📅 [OAuth] ${d.label} 연식 정보: ${releaseYear}년 (modelNumber: ${d.ocf.modelNumber})`);
@@ -318,7 +315,7 @@ router.get("/oauth/callback", async (req, res, next) => {
                     deviceName: d.label,
                     manufacturer: d.manufacturerName,
                     category: d.components[0].categories[0].name,
-                    releaseYear: releaseYear  // 추출된 연식 정보
+                    releaseYear: releaseYear
                 });
             });
             await Promise.all(devicePromises);
@@ -331,64 +328,44 @@ router.get("/oauth/callback", async (req, res, next) => {
 
         // 4. 구독을 재설정하여 최신 상태 유지
         await ctx.api.subscriptions.delete();
-        await ctx.api.subscriptions.subscribeToCapability("switch", "*", "switchHandler"); // 스위치 이벤트 핸들러
-        await ctx.api.subscriptions.subscribeToCapability("powerConsumptionReport", "*", "powerConsumptionReportHandler"); // 실시간 소비 전력 이벤트 핸들러
+        await ctx.api.subscriptions.subscribeToCapability("switch", "*", "switchHandler");
+        await ctx.api.subscriptions.subscribeToCapability("powerConsumptionReport", "*", "powerConsumptionReportHandler");
 
         console.log("기기 구독이 설정되었습니다.");
 
-        // 5. 리디렉션
-        const redirectUrl = `${serverUrl}/oauth/redirect?authToken=${authToken}&installedAppId=${installedAppId}`;
-        res.redirect(redirectUrl);
+        // 5. 쿠키에 토큰 정보 저장 및 프론트엔드로 리다이렉트
+        const cookieOptions = {
+            domain: '.p.ssafy.io', // 서브도메인에서도 접근 가능
+            httpOnly: false, // JavaScript에서 접근 가능하도록 설정
+            secure: true, // HTTPS에서만 전송
+            sameSite: 'lax', // CSRF 공격 방지
+            maxAge: 24 * 60 * 60 * 1000, // 24시간
+        };
+
+        const refreshTokenOptions = {
+            ...cookieOptions,
+            httpOnly: true, // refreshToken은 JavaScript 접근 불가
+            maxAge: 30 * 24 * 60 * 60 * 1000, // 30일
+        };
+
+        // 쿠키 설정
+        res.cookie('accessToken', authToken, cookieOptions);
+        res.cookie('locationId', locationId, cookieOptions);
+        res.cookie('refreshToken', refreshToken, refreshTokenOptions);
+        res.cookie('installedAppId', installedAppId, cookieOptions);
+
+        console.log(`🍪 토큰 정보를 쿠키에 저장했습니다. 프론트엔드로 리다이렉트합니다.`);
+
+        // 프론트엔드로 리다이렉트 (성공 플래그와 함께)
+        res.redirect(`https://j13a201a.p.ssafy.io/?auth=success&setup=complete`);
 
     } catch (error) {
         console.error("OAuth 콜백 오류:", error);
-        next(error);
+        
+        // 에러 발생 시 프론트엔드로 에러 정보와 함께 리다이렉트
+        const errorMessage = encodeURIComponent(error.message || '인증 처리 중 오류가 발생했습니다.');
+        res.redirect(`https://j13a201a.p.ssafy.io/?auth=error&message=${errorMessage}`);
     }
-});
-
-/*
-oaut redirect 임시 확인용
-*/
-router.get("/oauth/redirect", (req, res) => {
-    // 쿼리 매개변수에서 인증 토큰과 설치된 앱 ID를 가져옵니다.
-    const { authToken, refreshToken, installedAppId } = req.query;
-
-    console.log("authToken: ", authToken);
-    console.log("refreshToken: ", refreshToken);
-    console.log("installedAppId: ", installedAppId);
-
-    // 간단한 HTML 응답을 보냅니다.
-    const htmlResponse = `
-        <!DOCTYPE html>
-        <html lang="ko">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>인증 성공</title>
-            <style>
-                body { font-family: sans-serif; text-align: center; padding-top: 50px; }
-                .container { max-width: 600px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
-                h1 { color: #4CAF50; }
-                pre { background: #f4f4f4; padding: 10px; border-radius: 4px; overflow-x: auto; text-align: left; }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <h1>인증이 완료되었습니다!</h1>
-                <p>이제 SmartThings와의 연동이 완료되었으며, 백엔드 서버에서 데이터를 수신할 수 있습니다.</p>
-                <p>앱을 닫고 백엔드 콘솔 로그를 확인하세요.</p>
-                
-                <h2>전달된 정보</h2>
-                <pre>
-authToken: ${authToken}
-installedAppId: ${installedAppId}
-                </pre>
-            </div>
-        </body>
-        </html>
-    `;
-    
-    res.send(htmlResponse);
 });
 
 
