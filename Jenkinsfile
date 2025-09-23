@@ -204,7 +204,7 @@ pipeline {
                     steps {
                         echo "Deploying Spring Boot [business-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${A201A} '~/app/deploy.sh business-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh business-server'"
                         }
                     }
                 }
@@ -214,7 +214,7 @@ pipeline {
                     steps {
                         echo "Deploying React [frontend]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${A201A} '~/app/deploy.sh frontend'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh frontend'"
                         }
                     }
                 }
@@ -224,7 +224,7 @@ pipeline {
                     steps {
                         echo "Deploying Node.js [smartthings-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${A201A} 'cd ~/app && docker-compose pull st-server && docker-compose up -d --force-recreate st-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull st-server && docker-compose up -d --force-recreate st-server'"
                         }
                     }
                 }
@@ -234,7 +234,7 @@ pipeline {
                     steps {
                         echo "Deploying Python [batch-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${A201A} 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
                         }
                     }
                 }
@@ -244,7 +244,7 @@ pipeline {
                     steps {
                         echo "Deploying FastAPI [AI-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${A201A} 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
                         }
                     }
                 }
