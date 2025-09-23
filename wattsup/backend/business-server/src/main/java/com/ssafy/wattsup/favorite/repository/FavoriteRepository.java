@@ -7,19 +7,19 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.ssafy.wattsup.favorite.domain.Favorite;
+import com.ssafy.wattsup.favorite.entity.Favorite;
 
 public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
 
     Page<Favorite> findByUserId(Long userId, Pageable pageable);
-    
-    // Product 정보와 함께 즐겨찾기 목록 조회
-    @Query("SELECT f FROM Favorite f JOIN FETCH f.product p WHERE f.userId = :userId ORDER BY f.createdAt DESC")
-    Page<Favorite> findByUserIdWithProduct(@Param("userId") Long userId, Pageable pageable);
 
-    boolean existsByUserIdAndProductId(Long userId, Long productId);
+    /** rec_id 기준으로 추천을 즉시 로드하여 목록 조회 */
+    @Query("SELECT f FROM Favorite f JOIN FETCH f.recommendation r WHERE f.userId = :userId ORDER BY f.createdAt DESC")
+    Page<Favorite> findByUserIdWithRecommendation(@Param("userId") Long userId, Pageable pageable);
 
-    // 성능 개선을 위한 메서드 추가
+    /** userId + recId 중복 체크 */
+    boolean existsByUserIdAndRecId(Long userId, Long recId);
+
     @Modifying
     @Query("DELETE FROM Favorite f WHERE f.favoriteId = :favoriteId AND f.userId = :userId")
     int deleteByFavoriteIdAndUserId(@Param("favoriteId") Long favoriteId, @Param("userId") Long userId);
