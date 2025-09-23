@@ -11,7 +11,7 @@ const sequelize = new Sequelize(DB_NAME, DB_USER, DB_PASS, {
     port: DB_PORT,
     dialect: 'mysql',
     logging: false,
-    dialectOptions: {
+    dialectOptions: { //로컬 테스트 시 주석!!!
         ssl: {
             require: true, // SSL 연결을 필수로 설정
             rejectUnauthorized: false // 인증서 유효성 검사 비활성화 (개발 환경에서 유용)
