@@ -1,7 +1,7 @@
 import { TruckIcon, Star, UserRoundPen, Zap, FileDigit, Copy } from "lucide-react";
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { wishlistDeviceData } from "../../../shared/data/mockData";
 import { useCurrentProfile, useUpdateProfile } from "../../../features/user/application/hooks/useUsers";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
@@ -15,12 +15,20 @@ export default function UserInfo() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
   const [profileName, setProfileName] = useState("");
+  const [householdMembers, setHouseholdMembers] = useState<number>(1);
   const [uploading, setUploading] = useState(false);
   const [expandedDevice, setExpandedDevice] = useState(false);
   const [expandedCode, setExpandedCode] = useState(false);
   const [codeIssued, setCodeIssued] = useState(false);
   const [issuedCode, setIssuedCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
+
+  // 프로필 데이터가 로드되면 기존 값으로 초기화
+  useEffect(() => {
+    if (profileData?.data) {
+      setHouseholdMembers(profileData.data.householdMembers || 1);
+    }
+  }, [profileData]);
 
   const handleRemoveFromWishlist = (id: number) => {
     setWishlist(wishlist.filter(item => item.id !== id));
@@ -183,7 +191,8 @@ export default function UserInfo() {
         updateData.email = profileData.data.email;
       }
 
-      console.log("🚀 프로필 업데이트 데이터:", updateData);
+      // 가족수 포함
+      updateData.householdMembers = householdMembers;
 
       // 임시로 fetch 사용해서 에러 메시지 확인
       const response = await fetch("https://j13a201.p.ssafy.io/api/v1/users/me", {
@@ -584,15 +593,15 @@ export default function UserInfo() {
                   fontFamily: "Paperlogy-4Regular, sans-serif",
                   boxSizing: "border-box",
                 }}
-                defaultValue=""
+                value={householdMembers}
+                onChange={(e) => setHouseholdMembers(Number(e.target.value))}
               >
-                <option value="" disabled>선택해주세요</option>
-                <option>1명</option>
-                <option>2명</option>
-                <option>3명</option>
-                <option>4명</option>
-                <option>5명</option>
-                <option>6명 이상</option>
+                <option value={1}>1명</option>
+                <option value={2}>2명</option>
+                <option value={3}>3명</option>
+                <option value={4}>4명</option>
+                <option value={5}>5명</option>
+                <option value={6}>6명 이상</option>
               </select>
             </div>
 

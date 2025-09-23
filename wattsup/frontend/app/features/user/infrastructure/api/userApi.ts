@@ -28,6 +28,7 @@ const mockProfileData: ProfileResponseDto = {
   houseCode: "H09Z2K",
   email: "house@example.com",
   profileImageUrl: "https://s3.amazonaws.com/bucket/profile.png",
+  householdMembers: 1,
   timezone: "Asia/Seoul",
   createdAt: "2025-08-01T10:21:33+09:00",
   updatedAt: "2025-09-01T09:02:11+09:00"
@@ -73,6 +74,7 @@ export const userApi = {
         houseCode: "ABC123", // 하드코딩
         email: apiData.email,
         profileImageUrl: apiData.profileImgUrl || "", // API에서 받은 값 사용
+        householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
         updatedAt: apiData.updatedAt
@@ -111,6 +113,7 @@ export const userApi = {
         houseCode: "ABC123", // 하드코딩
         email: apiData.email,
         profileImageUrl: apiData.profileImgUrl || "",
+        householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
         updatedAt: apiData.updatedAt

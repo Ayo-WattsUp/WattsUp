@@ -21,6 +21,7 @@ export interface ApiUserResponseDto {
   email: string;
   nickname: string;
   profileImgUrl?: string; // 프로필 이미지 URL (실제 API 필드명)
+  householdMembers?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,6 +33,7 @@ export interface ProfileResponseDto {
   houseCode: string;
   email: string;
   profileImageUrl: string;
+  householdMembers: number;
   timezone: string;
   createdAt: string;
   updatedAt: string;
@@ -61,6 +63,7 @@ export interface UpdateProfileRequestDto {
   nickname?: string;
   profileImgUrl?: string;
   email?: string;
+  householdMembers?: number;
 }
 
 // 기관 코드 검증 요청 DTO
