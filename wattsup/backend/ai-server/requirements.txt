@@ -23,38 +23,71 @@ idna==3.10
 Jinja2==3.1.6
 joblib==1.5.2
 MarkupSafe==3.0.2
-motor==3.7.1
+matplotlib>=3.10.4
+mcp==1.14.0
+mdurl==0.1.2
+#menuinst @ file:///D:/bld/menuinst_1731146986828/work
 mpmath==1.3.0
 multidict==6.6.4
 networkx==3.5
-numpy==2.3.3
-packaging==25.0
-pillow==11.3.0
+numpy>=2.0.0
+opencv-python-headless==4.12.0.88
+opt-einsum==3.3.0
+packaging==24.2
+paddleocr==2.10.0
+paddlepaddle==3.0.0
+pandas>=2.2.3
+passlib==1.7.4
+pillow==11.2.1
+#platformdirs @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_platformdirs_1746710438/work
+#pluggy @ file:///home/conda/feedstock_root/build_artifacts/pluggy_1733222765875/work
 propcache==0.3.2
 pydantic==2.11.9
 pydantic_core==2.33.2
 pymongo==4.15.1
 PyMySQL==1.1.2
 python-dotenv==1.1.1
+python-jose==3.3.0
+python-multipart==0.0.20
+pytz==2025.2
 PyYAML==6.0.2
 redis==6.4.0
 regex==2025.9.18
 requests==2.32.5
-safetensors==0.6.2
-scikit-learn==1.7.2
-scipy==1.16.2
-sentence-transformers==5.1.0
-setuptools==80.9.0
+rich==14.1.0
+rpds-py==0.27.1
+rsa==4.9.1
+#ruamel.yaml @ file:///D:/bld/ruamel.yaml_1736248050795/work
+#ruamel.yaml.clib @ file:///D:/bld/ruamel.yaml.clib_1728724639208/work
+safetensors==0.5.3
+scikit-image==0.25.2
+scikit-learn>=1.4.3
+scipy>=1.16.1
+seaborn==0.13.2
+sentence-transformers>=4.1.0
+sentencepiece==0.2.0
+setuptools==80.1.0
+shapely==2.1.1
+shellingham==1.5.4
+simsimd==6.5.0
+six==1.17.0
+smmap==5.0.2
 sniffio==1.3.1
 SQLAlchemy==2.0.43
 starlette==0.48.0
 sympy==1.14.0
 threadpoolctl==3.6.0
-tokenizers==0.22.1
-torch==2.7.1+cpu
-torchvision==0.22.1+cpu
-tqdm==4.67.1
-transformers==4.56.2
+tifffile==2025.6.11
+tokenizers==0.21.2
+toml==0.10.2
+tomli==2.2.1
+torch>=2.3.1
+torchvision>=0.22.1
+tornado==6.5.1
+#tqdm @ file:///home/conda/feedstock_root/build_artifacts/tqdm_1735661334605/work
+transformers>=4.52.4
+#truststore @ file:///home/conda/feedstock_root/build_artifacts/bld/rattler-build_truststore_1739009763/work
+typer==0.17.4
 typing-inspection==0.4.1
 typing_extensions==4.15.0
 urllib3==2.5.0
