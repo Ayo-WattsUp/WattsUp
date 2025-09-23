@@ -29,6 +29,10 @@ public class FavoriteResponse {
         return new FavoriteResponse(f.getFavoriteId(), f.getProductId(), productName, productImageUrl, f.getCreatedAt());
     }
 
+    public Long getFavoriteId() {
+        return favoriteId;
+    }
+
     public Long favoriteId() {
         return favoriteId;
     }
