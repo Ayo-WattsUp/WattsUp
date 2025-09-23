@@ -4,7 +4,8 @@ import { useUserStore } from "../../../presentation/stores/userStore";
 import { DEFAULT_API_URL } from "../../constants/url";
 
 // 하드코딩된 토큰 (임시) - 프로필 API용
-const HARDCODED_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac';
+const HARDCODED_TOKEN =
+  "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac";
 
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
@@ -41,6 +42,11 @@ httpClient.interceptors.request.use(
 
     // analytics API용 하드코딩된 토큰 추가
     if (config.url?.includes("/analytics/")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // 추천 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/recommendations/")) {
       config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
     }
 

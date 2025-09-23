@@ -3,6 +3,13 @@ import wattsLogo from "../../../shared/assets/icons/watts.svg";
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState<boolean | null>(null);
+  const smartThingsLogin = useSmartThingsLogin();
+
+  // SmartThings 로그인 에러 처리
+  const handleSmartThingsLogin = () => {
+    if (smartThingsLogin.isPending) return;
+    smartThingsLogin.mutate();
+  };
 
   return (
     <div
@@ -105,9 +112,8 @@ export default function Login() {
 
       {/* 새로 연결하기 버튼 텍스트 */}
       <button
-        onClick={() =>
-          alert("API 연결 준비중입니다. 곧 외부 로그인 페이지로 연결됩니다.")
-        }
+        onClick={handleSmartThingsLogin}
+        disabled={smartThingsLogin.isPending}
         style={{
           width: "280px",
           height: "55px",
@@ -116,18 +122,43 @@ export default function Login() {
           position: "absolute",
           background: "transparent",
           border: "none",
-          color: "black",
+          color: smartThingsLogin.isPending ? "#999" : "black",
           fontSize: "16px",
           fontFamily: "Paperlogy-5Medium, sans-serif",
-          cursor: "pointer",
+          cursor: smartThingsLogin.isPending ? "not-allowed" : "pointer",
           zIndex: 3,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        새로 연결하기
+        {smartThingsLogin.isPending ? "연결 중..." : "새로 연결하기"}
       </button>
+
+      {/* 에러 메시지 표시 */}
+      {smartThingsLogin.error && (
+        <div
+          style={{
+            position: "absolute",
+            top: "720px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            background: "rgba(255, 59, 48, 0.9)",
+            color: "white",
+            fontSize: "14px",
+            fontFamily: "Paperlogy-4Regular, sans-serif",
+            padding: "10px 15px",
+            borderRadius: "8px",
+            zIndex: 3,
+            maxWidth: "320px",
+            textAlign: "center",
+          }}
+        >
+          {smartThingsLogin.error instanceof Error
+            ? smartThingsLogin.error.message
+            : "SmartThings 연결에 실패했습니다. 다시 시도해주세요."}
+        </div>
+      )}
 
       {/* 가족계정 연결 텍스트 링크 */}
       <button
@@ -280,4 +311,12 @@ export default function Login() {
       )}
     </div>
   );
+}
+
+// SmartThings OAuth2 로그인 응답 DTO
+export interface SmartThingsOAuthResponseDto {
+  success: boolean;
+  data: {
+    redirectUrl: string;
+  };
 }

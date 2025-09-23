@@ -1,3 +1,11 @@
+// SmartThings OAuth2 로그인 응답 DTO
+export interface SmartThingsOAuthResponseDto {
+  success: boolean;
+  data: {
+    redirectUrl: string;
+  };
+}
+
 // API 응답용 User DTO
 export interface UserResponseDto {
   id: number | null;

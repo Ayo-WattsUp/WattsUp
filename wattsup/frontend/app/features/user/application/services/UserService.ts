@@ -29,6 +29,42 @@ export class UserService {
     }
   }
 
+  async deleteUser(userId: string): Promise<void> {
+    try {
+      await userApi.deleteUser(userId);
+    } catch (error) {
+      throw new Error("Failed to delete user");
+    }
+  }
+
+  /**
+   * SmartThings OAuth2 로그인 시작
+   * @returns SmartThings 로그인 페이지 URL
+   */
+  async startSmartThingsLogin(): Promise<string> {
+    try {
+      const response = await userApi.startSmartThingsLogin();
+      return response.data.redirectUrl;
+    } catch (error) {
+      console.error("SmartThings 로그인 시작 실패:", error);
+      throw new Error("SmartThings 로그인을 시작할 수 없습니다.");
+    }
+  }
+}
+
+  /**
+   * 연결 코드로 로그인
+   */
+  async connectionLogin(connectionCode: string): Promise<boolean> {
+    try {
+      const response = await userApi.connectionLogin(connectionCode);
+      return response.success && response.data.cookieSet;
+    } catch (error) {
+      console.error("연결 로그인 실패:", error);
+      return false;
+    }
+  }
+
   /**
    * 현재 사용자 정보 조회
    */
