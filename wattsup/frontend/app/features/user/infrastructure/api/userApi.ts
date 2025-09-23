@@ -232,12 +232,12 @@ export const userApi = {
 
   /**
    * SmartThings OAuth2 로그인 시작 API
-   * GET /smart/login
+   * GET /smart/signup
    * @returns SmartThings 로그인 페이지 리다이렉트 URL
    */
   async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
     const response =
-      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/login");
+      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/signup");
     return response.data;
   },
 

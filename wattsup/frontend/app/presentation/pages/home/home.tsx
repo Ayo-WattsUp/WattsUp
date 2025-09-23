@@ -19,7 +19,7 @@ import {
   useUserTitle,
   useApplianceUsage,
   usePowerUsageSummary,
-} from "../../../features/analytics/application/hooks/useUserTitle";
+} from "../../../features/consumption/application/hooks/useUserTitle";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);

@@ -19,6 +19,40 @@ export interface UserTitleResponse {
   achievedAt: string;
 }
 
+// 전력 사용량 조회 API 응답 타입
+export interface PowerUsageReportResponse {
+  success: boolean;
+  data: {
+    userId: number;
+    range: {
+      from: string;
+      to: string;
+      daysRequested: number;
+      daysAvailable: number;
+    };
+    timezone: string;
+    devices: {
+      deviceId: number;
+      deviceName: string | null;
+      modelName: string | null;
+      manufacturer: string | null;
+      daily: {
+        date: string;
+        energyWh: number;
+        source: string;
+      }[];
+      totalWh: number;
+    }[];
+    summary: {
+      totalWh: number;
+      deviceCount: number;
+      daysRequested: number;
+      daysAvailable: number;
+    };
+  };
+  error: any;
+}
+
 export const analyticsApi = {
   // 가전제품별 사용량 조회
   getApplianceUsage: async (
@@ -43,6 +77,14 @@ export const analyticsApi = {
     const response = await httpClient.get(
       `/analytics/power-usage-summary?period=${period}`
     );
+    return response.data;
+  },
+
+  // 전력 사용량 조회 (새로 추가)
+  getPowerUsageReport: async (days: number): Promise<PowerUsageReportResponse> => {
+    const response = await httpClient.post(`/api/v1/reports`, null, {
+      params: { days }
+    });
     return response.data;
   },
 };
