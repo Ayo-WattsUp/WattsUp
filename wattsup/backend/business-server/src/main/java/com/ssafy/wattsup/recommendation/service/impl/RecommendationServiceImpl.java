@@ -16,15 +16,18 @@ import com.ssafy.wattsup.recommendation.dto.response.ForecastDoc;
 import com.ssafy.wattsup.recommendation.dto.response.ForecastResponse;
 import com.ssafy.wattsup.recommendation.dto.response.RecommendationResponse;
 import com.ssafy.wattsup.recommendation.dto.response.RecommendationResult;
+import com.ssafy.wattsup.recommendation.entity.RecommendationEntity;
 import com.ssafy.wattsup.recommendation.mongo.PredictionMongoRepository;
 import com.ssafy.wattsup.recommendation.mongo.PredictionMongoRepository.PredictionDoc;
+import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 추천 서비스
- * 1) 소유권/카테고리 확인 → 2) AI 후보 요청 → 3) 내 기기 예측 조회 → 4) 후보 제품 예측 조회 → 5) 응답 조립
+ * 1) 소유권/카테고리 확인 → 2) AI 후보 요청 → 3) 내 기기 예측 조회 → 4) 후보 제품 예측 조회 → 5) 응답 조립 → 6)
+ * RDB upsert 저장
  */
 @Slf4j
 @Service
@@ -36,10 +39,12 @@ public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendati
     private final ProductRepository productRepository;
     private final AiRecommendationClient aiClient;
     private final PredictionMongoRepository predictionMongoRepository;
+    private final RecommendationRepository recommendationRepository;
 
     private static final int HORIZON_DAYS = 30;
 
     @Override
+    @Transactional
     public RecommendationResponse getRecommendation(Long userId, Long deviceId) {
         if (userId == null || deviceId == null) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "userId/deviceId 누락");
@@ -56,13 +61,13 @@ public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendati
 
         // 2) BE → AI: 후보 요청(단일)
         Long chosenProductId;
-        Double aiScore;
+        Double score;
         String rationale;
 
         try {
             var ai = aiClient.requestCandidate(userId, deviceId, category);
             chosenProductId = ai.productId();
-            aiScore = ai.score();
+            score = ai.score();
             rationale = ai.rationale();
             if (chosenProductId == null) {
                 throw new ApiException(ErrorCode.RECOMMENDATION_FAILED, "AI 서버가 유효한 productId를 반환하지 않았습니다.");
@@ -78,9 +83,12 @@ public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendati
             }
             ProductEntity e = fallback.get();
             chosenProductId = e.getProductId();
-            aiScore = null;
+            score = null;
             rationale = "AI 서버 장애로 기본 제품을 추천합니다.";
         }
+
+        // 2.5) RDB upsert 저장
+        upsertRecommendation(userId, deviceId, chosenProductId, score, rationale);
 
         // 3) Mongo: 내 기기 예측 조회
         Optional<PredictionDoc> myDevicePredOpt = predictionMongoRepository.findLatestDeviceForecast(deviceId,
@@ -99,10 +107,27 @@ public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendati
                 .orElse(null);
 
         // 5) 응답 조립 (Mongo 원본 필드 유지)
-        RecommendationResult recommendation = new RecommendationResult(chosenProductId, aiScore, rationale);
+        RecommendationResult recommendation = new RecommendationResult(chosenProductId, score, rationale);
         ForecastResponse forecast = new ForecastResponse(myDeviceDoc, recoDoc);
 
         return new RecommendationResponse(recommendation, forecast);
+    }
+
+    /** userId+deviceId 기준 upsert (있으면 갱신, 없으면 생성) */
+    @Transactional
+    protected void upsertRecommendation(Long userId, Long deviceId, Long productId, Double score, String rationale) {
+        RecommendationEntity rec = recommendationRepository
+                .findByUserIdAndDeviceId(userId, deviceId)
+                .orElseGet(() -> RecommendationEntity.builder()
+                        .userId(userId)
+                        .deviceId(deviceId)
+                        .build());
+
+        rec.setProductId(productId);
+        rec.setScore(score); // ✅ AI 점수 저장
+        rec.setRationale(rationale);
+
+        recommendationRepository.save(rec);
     }
 
     private ForecastDoc mapForecast(PredictionDoc d) {
