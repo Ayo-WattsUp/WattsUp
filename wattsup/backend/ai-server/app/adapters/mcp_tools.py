@@ -654,6 +654,10 @@ class WattsUpMCPTools:
                     current_avg = current_total / len(user_power_pattern) if user_power_pattern else 1
                     change_percent = ((avg_daily - current_avg) / current_avg * 100) if current_avg > 0 else 0
                     
+                    from datetime import date, timedelta
+                    start_date = date.today() + timedelta(days=1)
+                    end_date = start_date + timedelta(days=29)
+                    
                     # 추론 결과 캐싱
                     cache_key = f"simulation:inference:{device_info['product_id']}"
                     inference_data = {
@@ -665,7 +669,10 @@ class WattsUpMCPTools:
                         "change_percent": change_percent,
                         "efficiency_score": max(0, min(100, 100 - abs(change_percent))),
                         "similarity_score": device_item.get("similarity_score", 0.0),
-                        "is_simulation": True
+                        "is_simulation": True,
+                        "daily_wh": [float(x) for x in (predicted_30days if isinstance(predicted_30days, list) else list(predicted_30days))],
+                        "start_date": start_date.isoformat(),
+                        "end_date": end_date.isoformat()
                     }
                     
                     redis_client.setex(cache_key, 1800, json.dumps(inference_data, default=str))
@@ -988,19 +995,103 @@ class WattsUpMCPTools:
         }
 
     async def _get_final_recommendation(self, arguments: Dict[str, Any]) -> List[types.TextContent]:
+        """최종 추천 결과를 반환하고 MongoDB에 저장"""
         try:
             redis_client = db_manager.redis
+            
+            # 1. Redis에서 최종 추천 결과 가져오기
             final_recommendation = redis_client.get("mcp:final_recommendation")
             if not final_recommendation:
                 return [types.TextContent(type="text", text="최종 추천 결과를 찾을 수 없습니다.")]
-
-            val = final_recommendation
-            if isinstance(val, bytes):
-                val = val.decode("utf-8", "ignore")
-            return [types.TextContent(type="text", text=val)]
+            
+            final_data = json.loads(final_recommendation)
+            product_id = final_data.get("productId")
+            
+            # 2. 해당 제품의 추론 결과 가져오기
+            inference_key = f"simulation:inference:{product_id}"
+            inference_data = redis_client.get(inference_key)
+            
+            if inference_data:
+                inference_result = json.loads(inference_data)
+                
+                # 3. device_id 찾기
+                device_id = None
+                for key in redis_client.scan_iter("mcp:temp:device_context:*"):
+                    device_id = key.split(":")[-1]
+                    break
+                
+                if device_id:
+                    # 4. MongoDB 저장용 문서 생성
+                    from datetime import date, timedelta
+                    start_date = date.today() + timedelta(days=1)
+                    
+                    # 일별 예측값을 날짜별 딕셔너리로 변환
+                    daily_predictions = {}
+                    daily_wh = inference_result.get("daily_wh", [])
+                    
+                    for i, wh_value in enumerate(daily_wh[:30]):  # 30일간
+                        pred_date = start_date + timedelta(days=i)
+                        daily_predictions[pred_date.isoformat()] = float(wh_value)
+                    
+                    # MongoDB 문서 구성
+                    recommendation_doc = {
+                        "device_id": str(device_id),
+                        "product_id": product_id,
+                        "product_name": inference_result.get("product_name"),
+                        "userId": f"user_{device_id}",  # 실제 user_id로 교체 필요
+                        "recommendation_type": "replacement",
+                        "generated_at": datetime.now(timezone.utc).isoformat(),
+                        "model": {
+                            "name": "MultiChannelTFT",
+                            "version": "v1",
+                            "prediction_length": 30,
+                            "simulation": True
+                        },
+                        "horizon_days": 30,
+                        "start_date": inference_result.get("start_date"),
+                        "end_date": inference_result.get("end_date"),
+                        "days": daily_predictions,  # 날짜별 예측값
+                        "metrics": {
+                            "total_predicted_wh": inference_result.get("predicted_30days_total"),
+                            "avg_daily_wh": inference_result.get("avg_daily_wh"),
+                            "change_percent": inference_result.get("change_percent"),
+                            "efficiency_score": inference_result.get("efficiency_score"),
+                            "similarity_score": inference_result.get("similarity_score"),
+                            "combined_score": final_data.get("score", 0) * 100
+                        },
+                        "original_power_watts": 200,  # 현재 기기의 전력 (실제 값으로 교체 필요)
+                        "new_power_watts": inference_result.get("power_watts"),
+                        "rationale": final_data.get("rationale")
+                    }
+                    
+                    # 5. MongoDB에 저장
+                    try:
+                        from app.databases.database_mongo import upsert_device_recommendation
+                        saved_key = await upsert_device_recommendation(recommendation_doc)
+                        
+                        if saved_key:
+                            logger.info(f"추천 결과 MongoDB 저장 완료: {saved_key}")
+                            
+                            # 응답에 MongoDB 저장 정보 추가
+                            final_data["mongodb_saved"] = True
+                            final_data["mongodb_key"] = saved_key
+                            final_data["daily_predictions_count"] = len(daily_predictions)
+                        else:
+                            logger.warning("추천 결과 MongoDB 저장 실패")
+                            final_data["mongodb_saved"] = False
+                            
+                    except Exception as e:
+                        logger.error(f"MongoDB 저장 오류: {e}")
+                        final_data["mongodb_saved"] = False
+                        final_data["mongodb_error"] = str(e)
+            
+            # 6. 최종 결과 반환
+            result_text = json.dumps(final_data, ensure_ascii=False, indent=2)
+            return [types.TextContent(type="text", text=result_text)]
+            
         except Exception as e:
-            logger.error(f"최종 추천 조회 오류: {str(e)}")
-            return [types.TextContent(type="text", text=json.dumps({"error": str(e) }))] 
+            logger.error(f"최종 추천 처리 오류: {str(e)}")
+            return [types.TextContent(type="text", text=json.dumps({"error": str(e)}))]
 
 
     
