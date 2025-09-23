@@ -111,11 +111,16 @@ router.get("/operations/:date", async (req, res) => {
 // 특정 날짜의 전력변화량 데이터 조회
 router.get("/power-deltas/:date", async (req, res) => {
     try {
-        const { date } = req.params; // YYYY-MM-DD 형식
+        const { date, houseId } = req.params; // YYYY-MM-DD 형식, userId
         console.log(`📅 [DailyAggregationAPI] ${date} 전력변화량 데이터 조회`);
         
         const targetDate = new Date(date + 'T00:00:00.000Z');
-        const powerDelta = await DailyPowerDelta.findOne({ timestamp: targetDate });
+        const powerDelta = null;
+        if(!houseId){
+            powerDelta = await DailyPowerDelta.findOne({ timestamp: targetDate });
+        }else{
+            powerDelta = await DailyPowerDelta.findOne({ timestamp: targetDate, 'houses.houseId': houseId });
+        }
         
         if (!powerDelta) {
             return res.status(404).json({
