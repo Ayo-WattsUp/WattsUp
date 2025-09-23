@@ -4,10 +4,11 @@ import jakarta.validation.constraints.NotNull;
 
 public class FavoriteCreateRequest {
 
+    /** productId → recId */
     @NotNull
-    private Long productId;
+    private Long recId;
 
-    public Long getProductId() {
-        return productId;
+    public Long getRecId() {
+        return recId;
     }
 }

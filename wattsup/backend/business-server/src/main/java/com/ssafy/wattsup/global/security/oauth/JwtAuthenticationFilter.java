@@ -83,7 +83,7 @@ public class JwtAuthenticationFilter implements Filter {
                         // principal은 필요한 최소 정보(userId/email)만 담아 전달
                         Map<String, Object> principal = Map.of(
                                 "userId", u.getUserId(),
-                                "email", u.getEmail());
+                                "locationId", u.getLocationId());
 
                         var authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
                         var authentication = new UsernamePasswordAuthenticationToken(
