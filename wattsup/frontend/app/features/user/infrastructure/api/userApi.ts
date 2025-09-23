@@ -13,6 +13,8 @@ import type {
   ApiUserResponseDto,
   SmartThingsOAuthResponseDto,
   SmartThingsOAuthCallbackResponseDto,
+  AccessTokenRequestDto,
+  AccessTokenResponseDto,
 } from "../dto/UserDto";
 
 interface ApiResponse<T> {
@@ -328,5 +330,35 @@ export const userApi = {
     ): Promise<SmartThingsOAuthCallbackResponseDto> {
       return userApi.handleSmartThingsCallback(code, state, true);
     },
+  },
+
+  /**
+   * 액세스 토큰 발급 API
+   * POST /smart/auth/token
+   * @param authorizationCode ST 콜백에서 받은 코드
+   * @param redirectUri 콜백 URI (선택사항)
+   * @param codeVerifier PKCE 코드 검증 값 (선택사항)
+   */
+  async issueAccessToken(
+    authorizationCode: string,
+    redirectUri?: string,
+    codeVerifier?: string
+  ): Promise<AccessTokenResponseDto> {
+    const requestData: AccessTokenRequestDto = {
+      authorizationCode,
+      ...(redirectUri && { redirectUri }),
+      ...(codeVerifier && { codeVerifier }),
+    };
+
+    const response = await httpClient.post<AccessTokenResponseDto>(
+      "/smart/auth/token",
+      requestData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    return response.data;
   },
 };

@@ -79,3 +79,21 @@ export interface SmartThingsOAuthCallbackResponseDto {
     state?: string;
   };
 }
+
+// 액세스 토큰 발급 요청 DTO
+export interface AccessTokenRequestDto {
+  authorizationCode: string;
+  redirectUri?: string;
+  codeVerifier?: string;
+}
+
+// 액세스 토큰 발급 응답 DTO
+export interface AccessTokenResponseDto {
+  success: boolean;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    tokenType: string;
+  };
+}
