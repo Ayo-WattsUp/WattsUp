@@ -8,6 +8,7 @@ import type {
   VerifyOrganizationCodeResultDto,
   ProfileResponseDto,
   ApiUserResponseDto,
+  SmartThingsOAuthResponseDto,
 } from "../dto/UserDto";
 
 interface ApiResponse<T> {
@@ -31,7 +32,7 @@ const mockProfileData: ProfileResponseDto = {
   householdMembers: 1,
   timezone: "Asia/Seoul",
   createdAt: "2025-08-01T10:21:33+09:00",
-  updatedAt: "2025-09-01T09:02:11+09:00"
+  updatedAt: "2025-09-01T09:02:11+09:00",
 };
 
 /**
@@ -47,13 +48,27 @@ export const userApi = {
   },
 
   /**
+   * 연결 코드로 로그인 API
+   * POST /api/v1/auth/connection-login
+   */
+  async connectionLogin(connectionCode: string): Promise<{
+    success: boolean;
+    data: { cookieSet: boolean };
+    error: null;
+  }> {
+    const response = await httpClient.post("/api/v1/auth/connection-login", {
+      connectionCode,
+    });
+    return response.data;
+  },
+
+  /**
    * 현재 사용자 정보 조회 API
    * GET /auth/me
    */
   getCurrentUser: async (): Promise<ApiResponse<UserResponseDto>> => {
-    const response = await httpClient.get<ApiResponse<UserResponseDto>>(
-      "/api/v1/users/me"
-    );
+    const response =
+      await httpClient.get<ApiResponse<UserResponseDto>>("/api/v1/users/me");
     return response.data;
   },
 
@@ -61,7 +76,9 @@ export const userApi = {
    * 현재 사용자 프로필 정보 조회 API
    * GET /api/v1/users/me
    */
-  getCurrentProfile: async (): Promise<ProfileApiResponse<ProfileResponseDto>> => {
+  getCurrentProfile: async (): Promise<
+    ProfileApiResponse<ProfileResponseDto>
+  > => {
     try {
       // 실제 API 호출
       const response = await httpClient.get("/api/v1/users/me");
@@ -77,19 +94,19 @@ export const userApi = {
         householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
-        updatedAt: apiData.updatedAt
+        updatedAt: apiData.updatedAt,
       };
 
       return {
         success: true,
-        data: profileData
+        data: profileData,
       };
     } catch (error) {
       // API 실패 시 목업 데이터 반환
       console.log("API 호출 실패, 목업 데이터 사용:", error);
       return {
         success: true,
-        data: mockProfileData
+        data: mockProfileData,
       };
     }
   },
@@ -116,19 +133,19 @@ export const userApi = {
         householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
         createdAt: apiData.createdAt,
-        updatedAt: apiData.updatedAt
+        updatedAt: apiData.updatedAt,
       };
 
       return {
         success: true,
-        data: updatedProfileData
+        data: updatedProfileData,
       };
     } catch (error) {
       // API 실패 시 현재 데이터 반환 (임시)
       console.log("프로필 업데이트 실패, 목업 데이터 사용:", error);
       return {
         success: false,
-        data: mockProfileData
+        data: mockProfileData,
       };
     }
   },
@@ -220,5 +237,16 @@ export const userApi = {
    */
   async deleteUser(userId: string): Promise<void> {
     await httpClient.delete(`/users/${userId}`);
+  },
+
+  /**
+   * SmartThings OAuth2 로그인 시작 API
+   * GET /smart/login
+   * @returns SmartThings 로그인 페이지 리다이렉트 URL
+   */
+  async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
+    const response =
+      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/login");
+    return response.data;
   },
 };

@@ -7,15 +7,17 @@ import RecommendAlert from "./RecommendAlert";
 interface CardListProps {
   deviceName: string;
   hasAlert?: boolean;
+  deviceId?: number; // deviceId 추가
   onClick?: () => void;
   className?: string;
 }
 
-export default function CardList({ 
-  deviceName, 
-  hasAlert = false, 
+export default function CardList({
+  deviceName,
+  hasAlert = false,
+  deviceId = 1, // 기본값 설정
   onClick,
-  className = "" 
+  className = "",
 }: CardListProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -24,12 +26,12 @@ export default function CardList({
   };
 
   const handleRecommendClick = () => {
-    // Recommend 페이지로 이동
-    window.location.href = "/recommend";
+    // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
+    window.location.href = `/recommend?deviceId=${deviceId}`;
   };
 
   return (
-    <div 
+    <div
       className={className}
       style={{
         width: "100%",
@@ -39,28 +41,28 @@ export default function CardList({
         boxSizing: "border-box",
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
         marginBottom: "8px",
-        transition: "height 0.3s ease-in-out"
+        transition: "height 0.3s ease-in-out",
       }}
     >
       {/* 카드 헤더 */}
-      <div 
+      <div
         style={{
           display: "flex",
           alignItems: "center",
           gap: "12px",
           cursor: "pointer",
-          marginBottom: isExpanded ? "16px" : "0"
+          marginBottom: isExpanded ? "16px" : "0",
         }}
         onClick={handleToggle}
       >
         <IconBox hasAlert={hasAlert} />
         <div style={{ flex: 1 }}>
-          <span 
+          <span
             style={{
               fontSize: "16px",
               fontWeight: "500",
               color: "#333",
-              fontFamily: "Paperlogy-5Medium"
+              fontFamily: "Paperlogy-5Medium",
             }}
           >
             {deviceName}
@@ -86,7 +88,7 @@ export default function CardList({
               />
             </div>
           )}
-          
+
           {/* ChartAppliances 직접 포함 */}
           <ChartAppliances />
         </>

@@ -3,10 +3,28 @@ import { UserRole, type User } from "../../domain/User";
 import { UserService } from "../services/UserService";
 import { useState, useEffect } from "react";
 import { userApi } from "../../infrastructure/api/userApi";
-import type { ProfileResponseDto, UpdateProfileRequestDto } from "../../infrastructure/dto/UserDto";
-
+import type {
+  ProfileResponseDto,
+  UpdateProfileRequestDto,
+} from "../../infrastructure/dto/UserDto";
 
 const userService = UserService.getInstance();
+
+/**
+ * SmartThings OAuth2 로그인 뮤테이션 훅
+ */
+export const useSmartThingsLogin = () => {
+  return useMutation({
+    mutationFn: () => userService.startSmartThingsLogin(),
+    onSuccess: (redirectUrl: string) => {
+      // SmartThings 로그인 페이지로 리다이렉트
+      window.location.href = redirectUrl;
+    },
+    onError: (error) => {
+      console.error("SmartThings 로그인 실패:", error);
+    },
+  });
+};
 
 /**
  * 사용자 목록 조회 훅 (관리자 전용)
@@ -102,7 +120,10 @@ interface UseCurrentProfileResult {
  * 현재 사용자 프로필 정보 조회 훅
  */
 export const useCurrentProfile = (): UseCurrentProfileResult => {
-  const [data, setData] = useState<{ success: boolean; data: ProfileResponseDto } | null>(null);
+  const [data, setData] = useState<{
+    success: boolean;
+    data: ProfileResponseDto;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,7 +135,11 @@ export const useCurrentProfile = (): UseCurrentProfileResult => {
         const result = await userApi.getCurrentProfile();
         setData(result);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "프로필을 불러오는데 실패했습니다");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "프로필을 불러오는데 실패했습니다"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -140,6 +165,6 @@ export const useUpdateProfile = () => {
     onError: (error) => {
       // 실패 시 처리
       console.error("프로필 업데이트 실패:", error);
-    }
+    },
   });
 };

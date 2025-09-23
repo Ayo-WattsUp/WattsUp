@@ -78,3 +78,11 @@ export interface VerifyOrganizationCodeResultDto {
   organizationName: string;
   role: "EMPLOYEE" | "GUARDIAN" | "ADMIN";
 }
+
+// SmartThings OAuth2 로그인 응답 DTO
+export interface SmartThingsOAuthResponseDto {
+  success: boolean;
+  data: {
+    redirectUrl: string;
+  };
+}
