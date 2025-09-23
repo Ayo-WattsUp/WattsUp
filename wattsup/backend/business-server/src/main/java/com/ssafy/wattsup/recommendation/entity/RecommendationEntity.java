@@ -10,8 +10,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,8 +19,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "recommendations", uniqueConstraints = {
-		@UniqueConstraint(name = "uq_reco_user_device", columnNames = { "user_id", "device_id" })
+@Table(name = "recommendations", indexes = {
+		@Index(name = "idx_reco_user", columnList = "user_id"),
+		@Index(name = "idx_reco_user_device", columnList = "user_id, device_id"),
+		@Index(name = "idx_reco_created_at", columnList = "created_at"),
+		@Index(name = "idx_reco_rec_id", columnList = "rec_id")
 })
 @Getter
 @Setter

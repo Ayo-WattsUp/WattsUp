@@ -20,20 +20,21 @@ import com.ssafy.wattsup.recommendation.entity.RecommendationEntity;
 import com.ssafy.wattsup.recommendation.mongo.PredictionMongoRepository;
 import com.ssafy.wattsup.recommendation.mongo.PredictionMongoRepository.PredictionDoc;
 import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
+import com.ssafy.wattsup.recommendation.service.RecommendationService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 추천 서비스
- * 1) 소유권/카테고리 확인 → 2) AI 후보 요청 → 3) 내 기기 예측 조회 → 4) 후보 제품 예측 조회 → 5) 응답 조립 → 6)
- * RDB upsert 저장
+ * 1) 소유권/카테고리 확인 → 2) AI 후보 요청 → 3) RDB 저장(항상 INSERT) →
+ * 4) 내 기기 예측 조회 → 5) 후보 제품 예측 조회 → 6) 응답 조립(recId 포함)
  */
 @Slf4j
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
-public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendation.service.RecommendationService {
+public class RecommendationServiceImpl implements RecommendationService {
 
     private final DeviceRepository deviceRepository;
     private final ProductRepository productRepository;
@@ -87,47 +88,40 @@ public class RecommendationServiceImpl implements com.ssafy.wattsup.recommendati
             rationale = "AI 서버 장애로 기본 제품을 추천합니다.";
         }
 
-        // 2.5) RDB upsert 저장
-        upsertRecommendation(userId, deviceId, chosenProductId, score, rationale);
+        // 3) ✅ 항상 INSERT: 새 추천 저장 → 생성된 recId 확보
+        RecommendationEntity saved = saveNewRecommendation(userId, deviceId, chosenProductId, score, rationale);
+        Long recId = saved.getRecId();
 
-        // 3) Mongo: 내 기기 예측 조회
+        // 4) Mongo: 내 기기 예측 조회
         Optional<PredictionDoc> myDevicePredOpt = predictionMongoRepository.findLatestDeviceForecast(deviceId,
                 HORIZON_DAYS);
 
-        // 4) Mongo: 후보 제품 예측 조회
+        // 5) Mongo: 후보 제품 예측 조회
         Optional<PredictionDoc> productPredOpt = predictionMongoRepository.findLatestProductForecast(chosenProductId,
                 HORIZON_DAYS);
 
-        ForecastDoc myDeviceDoc = myDevicePredOpt
-                .map(this::mapForecast)
-                .orElse(null);
+        ForecastDoc myDeviceDoc = myDevicePredOpt.map(this::mapForecast).orElse(null);
+        ForecastDoc recoDoc = productPredOpt.map(this::mapForecast).orElse(null);
 
-        ForecastDoc recoDoc = productPredOpt
-                .map(this::mapForecast)
-                .orElse(null);
-
-        // 5) 응답 조립 (Mongo 원본 필드 유지)
-        RecommendationResult recommendation = new RecommendationResult(chosenProductId, score, rationale);
+        // 6) 응답 조립
+        RecommendationResult recommendation = new RecommendationResult(recId, chosenProductId, score, rationale);
         ForecastResponse forecast = new ForecastResponse(myDeviceDoc, recoDoc);
 
         return new RecommendationResponse(recommendation, forecast);
     }
 
-    /** userId+deviceId 기준 upsert (있으면 갱신, 없으면 생성) */
+    /** upsert 대신 항상 새 레코드 INSERT 후 저장 엔티티 반환 */
     @Transactional
-    protected void upsertRecommendation(Long userId, Long deviceId, Long productId, Double score, String rationale) {
-        RecommendationEntity rec = recommendationRepository
-                .findByUserIdAndDeviceId(userId, deviceId)
-                .orElseGet(() -> RecommendationEntity.builder()
-                        .userId(userId)
-                        .deviceId(deviceId)
-                        .build());
-
-        rec.setProductId(productId);
-        rec.setScore(score); // ✅ AI 점수 저장
-        rec.setRationale(rationale);
-
-        recommendationRepository.save(rec);
+    protected RecommendationEntity saveNewRecommendation(Long userId, Long deviceId, Long productId, Double score,
+            String rationale) {
+        RecommendationEntity rec = RecommendationEntity.builder()
+                .userId(userId)
+                .deviceId(deviceId)
+                .productId(productId)
+                .score(score)
+                .rationale(rationale)
+                .build();
+        return recommendationRepository.save(rec);
     }
 
     private ForecastDoc mapForecast(PredictionDoc d) {
