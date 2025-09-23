@@ -73,7 +73,8 @@ pipeline {
                 // FastAPI (ai-Server)
                 stage('[Build] AI-Server') {
                     when { expression { env.CHANGED_FILES.contains('wattsup/backend/ai-server/') } }
-                    agent { docker { image 'python:3.11-slim' } }
+                    agent { docker { image 'python:3.12-slim' } }
+
                     steps {
                         dir('wattsup/backend/ai-server') {
                             echo "Building FastAPI AI-Server..."

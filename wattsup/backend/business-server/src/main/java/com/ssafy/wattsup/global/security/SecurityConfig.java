@@ -24,6 +24,8 @@ public class SecurityConfig {
 	private static final String[] SWAGGER_WHITELIST = {
 			"/api/swagger-ui.html",
 			"/api/swagger-ui/**",
+			"/swagger-ui.html",
+			"/swagger-ui/**",
 			"/v3/api-docs/**",
 			"/v3/api-docs.yaml"
 	};
@@ -33,9 +35,7 @@ public class SecurityConfig {
 			"/error",
 			"/favicon.ico",
 			"/actuator/**",
-			"/login/**",
-			"/api/v1/dev/**",
-			"/v1/dev/**"
+			"/api/v1/auth/connection-login"
 	};
 
 	private final TokenIssuer tokenIssuer;

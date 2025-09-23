@@ -10,7 +10,6 @@ import com.ssafy.wattsup.device.repository.DeviceRepository;
 import com.ssafy.wattsup.favorite.repository.FavoriteRepository;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
-import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.entity.UserEntity;
 import com.ssafy.wattsup.user.repository.UserRepository;
@@ -23,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final RecommendationRepository recommendationRepository;
     private final UserRepository userRepository;
     private final FavoriteRepository favoriteRepository;
     private final DeviceRepository deviceRepository;
@@ -31,10 +29,11 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserEntity provisionFromToken(String accessToken, String refreshToken) {
-        // SmartThings는 이메일을 제공하지 않으므로 임시 사용자 생성
+        // SmartThings는 이메일을 주지 않음 → locationId는 온보딩에서 받음
         UserEntity user = UserEntity.builder()
-                .email(null)
-                .nickname(null) // 온보딩에서 입력
+                .locationId(null)
+                .nickname(null)
+                .householdMembers(1)
                 .stAccessToken(accessToken)
                 .stRefreshToken(refreshToken)
                 .build();
@@ -43,17 +42,26 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void completeOnboarding(Long userId, String email, String nickname) {
-        if (email == null || email.isBlank())
-            throw new IllegalArgumentException("email is required");
+    public void updateUser(Long userId, String nickname, String profileImgUrl, Integer householdMembers) {
         if (nickname == null || nickname.isBlank()) {
             nickname = "User_" + UUID.randomUUID().toString().substring(0, 8);
         }
+        if (householdMembers != null && householdMembers < 1) {
+            throw new IllegalArgumentException("householdMembers must be >= 1");
+        }
+
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
-        user.setEmail(email);
+
         user.setNickname(nickname);
-        // JPA 변경감지로 업데이트
+        if (profileImgUrl != null && !profileImgUrl.isBlank()) {
+            user.setProfileImgUrl(profileImgUrl);
+        }
+        if (householdMembers != null) {
+            user.setHouseholdMembers(householdMembers);
+        } else if (user.getHouseholdMembers() == null) {
+            user.setHouseholdMembers(1);
+        }
     }
 
     @Override
@@ -62,23 +70,28 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Optional<UserEntity> findByEmail(String email) {
-        return userRepository.findByEmail(email);
+    public Optional<UserEntity> findByLocationId(String locationId) {
+        return userRepository.findByLocationId(locationId);
     }
 
     @Override
-    public UserMeResponse getMe(Long userId, String emailFromPrincipal) {
+    public UserMeResponse getMe(Long userId, String locationIdFromPrincipal) {
         UserEntity user = null;
-        if (userId != null)
+
+        if (userId != null) {
             user = userRepository.findById(userId).orElse(null);
-        if (user == null && emailFromPrincipal != null)
-            user = userRepository.findByEmail(emailFromPrincipal).orElse(null);
-        if (user == null)
+        }
+        if (user == null) {
             throw new IllegalArgumentException("user not found");
+        }
+
         return new UserMeResponse(
                 user.getUserId(),
-                user.getEmail(),
+                user.getLocationId(),
                 user.getNickname(),
+                user.getProfileImgUrl(),
+                user.getHouseholdMembers(),
+                user.getConnectionCode(),
                 user.getCreatedAt(),
                 user.getUpdatedAt());
     }
@@ -90,21 +103,11 @@ public class UserServiceImpl implements UserService {
             throw new ApiException(ErrorCode.UNAUTHORIZED, "로그인이 필요합니다.");
         }
 
-        // 존재 확인 + 엔티티 로드 (마지막에 delete(entity) 쓰려면 필요)
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
-        // 1) favorites (리포지토리 메서드명: deleteByUserId 로 맞추세요)
         favoriteRepository.deleteAllByUserId(userId);
-
-        // 2) recommendations (device 종속)
-        recommendationRepository.deleteByUserIdViaDevice(userId);
-
-        // 3) devices
         deviceRepository.deleteByUserId(userId);
-
-        // 4) user
         userRepository.delete(user);
     }
-
 }

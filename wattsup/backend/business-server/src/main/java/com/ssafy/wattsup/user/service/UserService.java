@@ -8,13 +8,13 @@ import com.ssafy.wattsup.user.entity.UserEntity;
 public interface UserService {
     UserEntity provisionFromToken(String accessToken, String refreshToken);
 
-    void completeOnboarding(Long userId, String email, String nickname);
+    void updateUser(Long userId, String nickname, String profileImgUrl, Integer householdMembers);
 
     Optional<UserEntity> findById(Long userId);
 
-    Optional<UserEntity> findByEmail(String email);
+    Optional<UserEntity> findByLocationId(String locationId);
 
-    UserMeResponse getMe(Long userId, String emailFromPrincipal);
+    UserMeResponse getMe(Long userId, String locationIdFromPrincipal);
 
     void deleteMe(Long userId);
 }
