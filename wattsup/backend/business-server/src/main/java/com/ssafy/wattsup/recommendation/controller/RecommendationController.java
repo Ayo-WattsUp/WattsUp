@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.wattsup.common.response.ApiResponse;
 import com.ssafy.wattsup.common.response.PageResponse;
-import com.ssafy.wattsup.common.util.SecurityUtil;
+import com.ssafy.wattsup.global.security.oauth.SecurityUtils;
 import com.ssafy.wattsup.recommendation.dto.request.RunRecommendationRequest;
 import com.ssafy.wattsup.recommendation.dto.response.RecommendationResponse;
 import com.ssafy.wattsup.recommendation.service.RecommendationService;
@@ -39,7 +39,7 @@ public class RecommendationController {
     @Operation(summary = "추천 생성(실행) - userId는 JWT에서 추출, body에는 deviceId만")
     @PostMapping("/run")
     public ResponseEntity<ApiResponse<RecommendationResponse>> run(@Valid @RequestBody RunRecommendationRequest req) {
-        Long userId = SecurityUtil.getCurrentUserIdOrThrow();
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
         RecommendationResponse resp = recommendationService.run(userId, req.getDeviceId());
         return ApiResponse.okEntity(resp);
     }
@@ -51,7 +51,7 @@ public class RecommendationController {
             @Parameter(description = "페이지 크기") @RequestParam(name = "size", defaultValue = "20") @Min(1) int size,
             @Parameter(description = "정렬: createdAt,desc | createdAt,asc") @RequestParam(name = "sort", defaultValue = "createdAt,desc") String sort) {
 
-        Long userId = SecurityUtil.getCurrentUserIdOrThrow();
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
 
         // === 정렬 화이트리스트(보안/안정성) ===
         String prop = "createdAt";
@@ -78,7 +78,7 @@ public class RecommendationController {
     @GetMapping("/{recId}")
     public ResponseEntity<ApiResponse<RecommendationResponse>> get(
             @Parameter(description = "추천 ID", required = true) @PathVariable("recId") Long recId) {
-        Long userId = SecurityUtil.getCurrentUserIdOrThrow();
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
         RecommendationResponse resp = recommendationService.getDetail(userId, recId);
         return ApiResponse.okEntity(resp);
     }

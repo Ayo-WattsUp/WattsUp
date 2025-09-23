@@ -9,7 +9,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public class UserMeResponse {
     private Long userId;
-    private String email;
+    private String locationId;
     private String nickname;
     private String profileImgUrl;
     private Integer householdMembers;

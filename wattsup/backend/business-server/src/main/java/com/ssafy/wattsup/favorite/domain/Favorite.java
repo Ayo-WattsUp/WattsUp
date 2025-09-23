@@ -5,6 +5,8 @@ import java.time.Instant;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
 
+import com.ssafy.wattsup.product.entity.ProductEntity;
+
 @Entity
 @Table(name = "favorites",
         indexes = {
@@ -26,6 +28,10 @@ public class Favorite {
 
     @Column(name = "product_id", nullable = false)
     private Long productId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "product_id", insertable = false, updatable = false)
+    private ProductEntity product;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -57,5 +63,9 @@ public class Favorite {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public ProductEntity getProduct() {
+        return product;
     }
 }
