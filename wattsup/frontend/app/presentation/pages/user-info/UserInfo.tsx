@@ -2,14 +2,18 @@ import { TruckIcon, Star, UserRoundPen, Zap, FileDigit, Copy } from "lucide-reac
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState, useEffect } from "react";
-import { wishlistDeviceData } from "../../../shared/data/mockData";
 import { useCurrentProfile, useUpdateProfile } from "../../../features/user/application/hooks/useUsers";
+import { useFavorites, useRemoveFavorite } from "../../../features/favorite/application/hooks/useFavorite";
+import { favoriteApi } from "../../../features/favorite/infrastructure/api/favoriteApi";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
   const updateProfileMutation = useUpdateProfile();
-  const [wishlist, setWishlist] = useState(wishlistDeviceData);
+
+  // 즐겨찾기 데이터 사용
+  const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
+  const removeFavoriteMutation = useRemoveFavorite();
   const [expandedProfile, setExpandedProfile] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -30,8 +34,16 @@ export default function UserInfo() {
     }
   }, [profileData]);
 
-  const handleRemoveFromWishlist = (id: number) => {
-    setWishlist(wishlist.filter(item => item.id !== id));
+  const handleRemoveFromFavorites = async (productId: number) => {
+    try {
+      // productId로 favoriteId 찾아서 삭제
+      const favoriteInfo = await favoriteApi.findFavoriteByProductId(productId);
+      if (favoriteInfo.favoriteId) {
+        await removeFavoriteMutation.mutateAsync(favoriteInfo.favoriteId);
+      }
+    } catch (error) {
+      console.error("즐겨찾기 삭제 실패:", error);
+    }
   };
 
   const handleProductClick = (name: string) => {
@@ -400,9 +412,24 @@ export default function UserInfo() {
           overflowY: "visible",
         }}
       >
-          {wishlist.map((item) => (
+        {favoritesLoading ? (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              height: "90px",
+              fontSize: "14px",
+              color: "#666",
+            }}
+          >
+            즐겨찾기 목록 로딩 중...
+          </div>
+        ) : favoritesData?.data.items && favoritesData.data.items.length > 0 ? (
+          favoritesData.data.items.map((item) => (
             <div
-              key={item.id}
+              key={item.productId}
               style={{
                 position: "relative",
                 flexShrink: 0,
@@ -412,7 +439,7 @@ export default function UserInfo() {
             >
               {/* 제품 이미지 영역 */}
               <div
-                onClick={() => handleProductClick(item.name)}
+                onClick={() => handleProductClick(item.productName)}
                 style={{
                   width: "90px",
                   height: "90px",
@@ -423,33 +450,68 @@ export default function UserInfo() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontSize: "12px",
-                  color: "#666",
-                  textAlign: "center",
-                  padding: "5px",
+                  backgroundImage: item.productImageUrl ? `url(${item.productImageUrl})` : "none",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  backgroundRepeat: "no-repeat",
                   boxSizing: "border-box",
+                  overflow: "hidden",
                 }}
               >
-                {item.name}
+                {!item.productImageUrl && (
+                  <div
+                    style={{
+                      fontSize: "12px",
+                      color: "#666",
+                      textAlign: "center",
+                      padding: "5px",
+                    }}
+                  >
+                    {item.productName}
+                  </div>
+                )}
               </div>
-              
+
               {/* 노란 별 아이콘 */}
               <button
-                onClick={() => handleRemoveFromWishlist(item.id)}
+                onClick={() => handleRemoveFromFavorites(item.productId)}
+                disabled={removeFavoriteMutation.isPending}
                 style={{
                   position: "absolute",
                   top: "5px",
                   right: "5px",
-                  background: "none",
+                  background: "rgba(255, 255, 255, 0.8)",
                   border: "none",
-                  cursor: "pointer",
-                  padding: "0",
+                  borderRadius: "50%",
+                  cursor: removeFavoriteMutation.isPending ? "not-allowed" : "pointer",
+                  padding: "2px",
+                  width: "20px",
+                  height: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: removeFavoriteMutation.isPending ? 0.5 : 1,
                 }}
               >
-                <Star size={16} fill="#FFD700" color="#FFD700" />
+                <Star size={12} fill="#FFD700" color="#FFD700" />
               </button>
             </div>
-          ))}
+          ))
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              height: "90px",
+              fontSize: "14px",
+              color: "#666",
+            }}
+          >
+            즐겨찾기한 제품이 없습니다
+          </div>
+        )}
       </div>
 
       {/* 추가 영역 1 */}
