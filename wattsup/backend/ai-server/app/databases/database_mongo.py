@@ -1,4 +1,4 @@
-# database_mongo.py
+# app/databases/database_mongo.py
 from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional
@@ -30,7 +30,7 @@ MONGODB_FORECAST_COLL = settings.mongodb_forecast_coll or "device_forecasts"
 async def init_mongo() -> None:
     """애플리케이션 시작 시 Mongo 연결 및 인덱스 보장"""
     global _mongo_client, _db
-    if _mongo_client:
+    if _mongo_client is not None:
         return
 
     if not settings.mongo_uri:
@@ -38,19 +38,19 @@ async def init_mongo() -> None:
         return
 
     dbname = settings.mongo_db_name or "wattsup"
-    
+
     try:
         _mongo_client = AsyncIOMotorClient(
             settings.mongo_uri,
             serverSelectionTimeoutMS=5000,  # 5초 타임아웃
-            maxPoolSize=10
+            maxPoolSize=10,
         )
         _db = _mongo_client[dbname]
-        
+
         # 연결 테스트
-        await _mongo_client.admin.command('ping')
+        await _mongo_client.admin.command("ping")
         logger.info(f"MongoDB 연결 성공: {dbname}")
-        
+
         # 인덱스 생성 시도 (권한이 있는 경우에만)
         try:
             await _db[MONGODB_FORECAST_COLL].create_index("device_id", unique=True)
@@ -58,21 +58,18 @@ async def init_mongo() -> None:
         except OperationFailure as e:
             if "not authorized" in str(e) or "Unauthorized" in str(e):
                 logger.warning(
-                    f"MongoDB 인덱스 생성 권한이 없습니다. "
-                    f"인덱스 없이 계속 진행합니다. (에러: {e})"
+                    "MongoDB 인덱스 생성 권한 없음. 인덱스 없이 계속 진행합니다. (에러: %s)", e
                 )
-                # 인덱스 생성 실패해도 계속 진행
             else:
-                logger.error(f"MongoDB 인덱스 생성 실패: {e}")
-                # 다른 에러는 재발생
+                logger.error("MongoDB 인덱스 생성 실패: %s", e)
                 raise
-                
+
     except ServerSelectionTimeoutError as e:
         logger.error(f"MongoDB 서버에 연결할 수 없습니다: {e}")
         logger.warning("MongoDB 없이 서버를 시작합니다. 일부 기능이 제한됩니다.")
         _mongo_client = None
         _db = None
-        
+
     except OperationFailure as e:
         if "Authentication failed" in str(e):
             logger.error(f"MongoDB 인증 실패: {e}")
@@ -81,30 +78,33 @@ async def init_mongo() -> None:
             logger.error(f"MongoDB 연결 실패: {e}")
         _mongo_client = None
         _db = None
-        
+
     except Exception as e:
         logger.error(f"MongoDB 초기화 중 예상치 못한 오류: {e}")
         _mongo_client = None
         _db = None
 
+
 async def close_mongo() -> None:
     """애플리케이션 종료 시 Mongo 연결 종료"""
     global _mongo_client
-    if _mongo_client:
+    if _mongo_client is not None:
         _mongo_client.close()
         _mongo_client = None
         logger.info("MongoDB 연결 종료")
 
+
 def _coll():
-    if not _db:
-        # MongoDB가 연결되지 않은 경우 None 반환 (오류 대신)
+    # PyMongo/Motor Database 객체는 truthy 체크가 금지(예외)되므로 None 비교로만 판단
+    if _db is None:
         logger.debug("MongoDB가 연결되지 않았습니다.")
         return None
     return _db[MONGODB_FORECAST_COLL]
 
+
 def is_mongo_connected() -> bool:
     """MongoDB 연결 상태 확인"""
-    return _mongo_client is not None and _db is not None
+    return (_mongo_client is not None) and (_db is not None)
 
 # ---------------------
 # 저장 로직 (덮어쓰기)
@@ -112,16 +112,17 @@ def is_mongo_connected() -> bool:
 def _utc_iso_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+
 async def upsert_device_forecast(doc: Dict[str, Any]) -> Optional[str]:
     """
     단일 디바이스 예측 문서를 device_id 기준으로 통째로 교체(upsert).
     MongoDB가 연결되지 않은 경우 None 반환
     """
     coll = _coll()
-    if not coll:
+    if coll is None:
         logger.warning("MongoDB가 연결되지 않아 forecast를 저장할 수 없습니다.")
         return None
-    
+
     device_id = doc.get("device_id")
     if not device_id:
         raise ValueError("forecast doc에는 device_id가 필요합니다.")
@@ -133,7 +134,7 @@ async def upsert_device_forecast(doc: Dict[str, Any]) -> Optional[str]:
     try:
         # 통째로 교체
         res = await coll.replace_one({"device_id": device_id}, doc, upsert=True)
-        if res.upserted_id:
+        if getattr(res, "upserted_id", None):
             logger.debug(f"[Mongo] inserted device_id={device_id}")
         else:
             logger.debug(f"[Mongo] replaced device_id={device_id}")
@@ -141,6 +142,7 @@ async def upsert_device_forecast(doc: Dict[str, Any]) -> Optional[str]:
     except Exception as e:
         logger.error(f"MongoDB 저장 실패: {e}")
         return None
+
 
 async def save_many_forecasts(docs: List[Dict[str, Any]]) -> int:
     """
@@ -150,13 +152,16 @@ async def save_many_forecasts(docs: List[Dict[str, Any]]) -> int:
     if not is_mongo_connected():
         logger.warning("MongoDB가 연결되지 않아 forecasts를 저장할 수 없습니다.")
         return 0
-    
+
     saved = 0
     for d in docs or []:
         try:
             result = await upsert_device_forecast(d)
-            if result:
+            if result is not None:
                 saved += 1
         except Exception as e:
-            logger.exception(f"[Mongo] save failed for device_id={d.get('device_id')}: {e}")
+            logger.exception(
+                f"[Mongo] save failed for device_id={d.get('device_id')}: {e}"
+            )
+    print(f"[Mongo] saved {saved} forecasts")
     return saved

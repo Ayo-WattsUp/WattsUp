@@ -33,6 +33,8 @@ from app.databases.database_mongo import init_mongo, close_mongo
 
 from app.services.mcp_http_agent import mcp_agent
 
+from app.adapters.external_api_client import BusinessAPIClient
+from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
@@ -335,7 +337,17 @@ async def get_pipeline_status():
     from app.workers import daily_pipeline
     return daily_pipeline.get_status()
 
-
+@app.post("/debug/pipeline/run-once")
+async def debug_pipeline_run_once():
+    client = BusinessAPIClient()
+    try:
+        res = await daily_pipeline_worker.run_once(client)
+        return {"status": "ok", "result": res, "timestamp": datetime.now().isoformat()}
+    finally:
+        # BusinessAPIClient에 close()가 없으면 생략 가능
+        if hasattr(client, "close") and callable(getattr(client, "close")):
+            await client.close()
+            
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
