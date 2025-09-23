@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ssafy.wattsup.common.util.SecurityUtil;
+import com.ssafy.wattsup.global.security.oauth.SecurityUtils;
 import com.ssafy.wattsup.report.dto.response.ReportResponseDto;
 import com.ssafy.wattsup.report.service.ReportService;
 
@@ -37,7 +37,7 @@ public class ReportController {
     public ResponseEntity<ReportResponseDto> getReport(
             @Parameter(description = "조회 일수(어제 포함 days일), 1 이상", required = true, example = "7") @RequestParam("days") @Min(1) int days) {
 
-        Long userId = SecurityUtil.getCurrentUserIdOrThrow();
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
         return ResponseEntity.ok(reportService.generateReport(userId, days));
     }
 }
