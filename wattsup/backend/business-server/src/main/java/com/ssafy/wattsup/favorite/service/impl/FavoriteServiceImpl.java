@@ -7,7 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ssafy.wattsup.favorite.domain.Favorite;
+import com.ssafy.wattsup.favorite.entity.Favorite;
 import com.ssafy.wattsup.favorite.repository.FavoriteRepository;
 import com.ssafy.wattsup.favorite.service.FavoriteService;
 import com.ssafy.wattsup.global.exception.ApiException;
@@ -27,32 +27,26 @@ public class FavoriteServiceImpl implements FavoriteService {
     @Override
     public Page<Favorite> listFavorites(Long userId, int page, int limit) {
         validatePaginationParams(page, limit);
-        
-        Pageable pageable = PageRequest.of(page, Math.min(limit, MAX_LIMIT), 
-            Sort.by(Sort.Direction.DESC, "createdAt"));
-            
-        return favoriteRepository.findByUserIdWithProduct(userId, pageable);
+        Pageable pageable = PageRequest.of(page, Math.min(limit, MAX_LIMIT),
+                Sort.by(Sort.Direction.DESC, "createdAt"));
+        return favoriteRepository.findByUserIdWithRecommendation(userId, pageable);
     }
 
     @Override
     @Transactional
-    public Favorite addFavorite(Long userId, Long productId) {
-        if (favoriteRepository.existsByUserIdAndProductId(userId, productId)) {
-            throw new ApiException(ErrorCode.CONFLICT, "이미 즐겨찾기에 추가된 제품입니다.");
+    public Favorite addFavorite(Long userId, Long recId) {
+        if (favoriteRepository.existsByUserIdAndRecId(userId, recId)) {
+            throw new ApiException(ErrorCode.CONFLICT, "이미 즐겨찾기에 추가된 추천입니다.");
         }
-        
-        Favorite favorite = Favorite.of(userId, productId);
+        Favorite favorite = Favorite.of(userId, recId);
         return favoriteRepository.save(favorite);
     }
 
     @Override
     @Transactional
     public void removeFavorite(Long userId, Long favoriteId) {
-        // 성능 개선: 한 번의 쿼리로 조건 확인 및 삭제
         int deletedCount = favoriteRepository.deleteByFavoriteIdAndUserId(favoriteId, userId);
-        
         if (deletedCount == 0) {
-            // 존재하지 않거나 소유자가 아님
             boolean exists = favoriteRepository.existsByFavoriteId(favoriteId);
             if (!exists) {
                 throw new ApiException(ErrorCode.NOT_FOUND, "즐겨찾기를 찾을 수 없습니다.");
@@ -68,8 +62,8 @@ public class FavoriteServiceImpl implements FavoriteService {
     }
 
     @Override
-    public boolean isFavorite(Long userId, Long productId) {
-        return favoriteRepository.existsByUserIdAndProductId(userId, productId);
+    public boolean isFavorite(Long userId, Long recId) {
+        return favoriteRepository.existsByUserIdAndRecId(userId, recId);
     }
 
     private void validatePaginationParams(int page, int limit) {
@@ -80,8 +74,8 @@ public class FavoriteServiceImpl implements FavoriteService {
             throw new ApiException(ErrorCode.BAD_REQUEST, "페이지 크기는 1 이상이어야 합니다.");
         }
         if (limit > MAX_LIMIT) {
-            throw new ApiException(ErrorCode.BAD_REQUEST, 
-                String.format("페이지 크기는 %d를 초과할 수 없습니다.", MAX_LIMIT));
+            throw new ApiException(ErrorCode.BAD_REQUEST,
+                    String.format("페이지 크기는 %d를 초과할 수 없습니다.", MAX_LIMIT));
         }
     }
 }
