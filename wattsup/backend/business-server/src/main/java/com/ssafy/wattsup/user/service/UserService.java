@@ -8,8 +8,7 @@ import com.ssafy.wattsup.user.entity.UserEntity;
 public interface UserService {
     UserEntity provisionFromToken(String accessToken, String refreshToken);
 
-    void completeOnboarding(Long userId, String locationId, String nickname,
-            String profileImgUrl, Integer householdMembers);
+    void updateUser(Long userId, String nickname, String profileImgUrl, Integer householdMembers);
 
     Optional<UserEntity> findById(Long userId);
 

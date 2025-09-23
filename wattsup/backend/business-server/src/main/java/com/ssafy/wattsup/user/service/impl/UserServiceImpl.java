@@ -10,7 +10,6 @@ import com.ssafy.wattsup.device.repository.DeviceRepository;
 import com.ssafy.wattsup.favorite.repository.FavoriteRepository;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
-import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.entity.UserEntity;
 import com.ssafy.wattsup.user.repository.UserRepository;
@@ -23,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final RecommendationRepository recommendationRepository;
     private final UserRepository userRepository;
     private final FavoriteRepository favoriteRepository;
     private final DeviceRepository deviceRepository;
@@ -44,11 +42,7 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void completeOnboarding(Long userId, String locationId, String nickname,
-            String profileImgUrl, Integer householdMembers) {
-        if (locationId == null || locationId.isBlank()) {
-            throw new IllegalArgumentException("locationId is required");
-        }
+    public void updateUser(Long userId, String nickname, String profileImgUrl, Integer householdMembers) {
         if (nickname == null || nickname.isBlank()) {
             nickname = "User_" + UUID.randomUUID().toString().substring(0, 8);
         }
@@ -59,7 +53,6 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("user not found"));
 
-        user.setLocationId(locationId); // ✅
         user.setNickname(nickname);
         if (profileImgUrl != null && !profileImgUrl.isBlank()) {
             user.setProfileImgUrl(profileImgUrl);
@@ -69,11 +62,6 @@ public class UserServiceImpl implements UserService {
         } else if (user.getHouseholdMembers() == null) {
             user.setHouseholdMembers(1);
         }
-    }
-
-    @Transactional
-    public void completeOnboarding(Long userId, String locationId, String nickname) {
-        completeOnboarding(userId, locationId, nickname, null, null);
     }
 
     @Override
@@ -119,7 +107,6 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
         favoriteRepository.deleteAllByUserId(userId);
-        recommendationRepository.deleteByUserIdViaDevice(userId);
         deviceRepository.deleteByUserId(userId);
         userRepository.delete(user);
     }

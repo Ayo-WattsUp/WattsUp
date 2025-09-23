@@ -1,5 +1,11 @@
 // app.js
 require("dotenv").config();
+// MongoDB 모델들 import (스키마 등록을 위해)
+require('./models/mongodb/weather');
+require('./models/mongodb/deviceEvent'); 
+require('./models/mongodb/dailyOperation');
+require('./models/mongodb/dailyPowerDelta');
+
 const path = require("path");
 const express = require("express");
 const cors = require("cors");
@@ -10,12 +16,41 @@ const { connectDatabases } = require('./config/database');
 const smartthingsRouter = require('./routes/smartthings');
 const weatherRouter = require('./routes/weather');
 const { initializeWeatherScheduler } = require('./schedulers/weatherScheduler');
+const dailyAggregationRouter = require('./routes/dailyAggregation');
+
 
 const port = process.env.PORT || 8080;
 const server = express();
 
+
+const corsOptions = {
+    origin: [
+        'https://j13a201a.p.ssafy.io',  // 프로덕션 프론트엔드
+        'https://j13a201.p.ssafy.io',  // 프로덕션 프론트엔드
+        'http://localhost:3000',        // 로컬 개발용
+        'http://localhost:5173',        // Vite 개발 서버
+        'http://127.0.0.1:3000',        // 로컬 개발용 (IP)
+        'http://127.0.0.1:5173'         // Vite 개발 서버 (IP)
+    ],
+    credentials: true,  // 쿠키 전송 허용
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type', 
+        'Authorization', 
+        'X-Location-ID', 
+        'X-Installed-App-ID',
+        'Accept',
+        'Origin',
+        'X-Requested-With'
+    ],
+    exposedHeaders: ['Set-Cookie'],
+    optionsSuccessStatus: 200  // IE11 등 구형 브라우저 지원
+};
+
 // Middleware 설정
-server.use(cors());
+server.use(cors(corsOptions));
+// 프리플라이트 요청 처리
+server.options('*', cors(corsOptions));
 server.set("views", path.join(__dirname, "views"));
 server.use(cookieSession({
     name: "session",
@@ -36,6 +71,7 @@ server.use(function (req, res, next) {
 // SmartThings 라우터 연결
 server.use('/smart', smartthingsRouter);
 server.use('/smart/weather', weatherRouter);
+server.use('/smart/daily', dailyAggregationRouter);
 
 // 서버 시작 함수
 async function startServer() {

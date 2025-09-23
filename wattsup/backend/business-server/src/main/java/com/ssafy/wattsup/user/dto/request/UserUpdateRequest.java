@@ -15,10 +15,6 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 public class UserUpdateRequest {
-
-    @NotBlank
-    private String locationId;
-
     @NotBlank
     private String nickname;
 
