@@ -8,7 +8,10 @@ import type {
   VerifyOrganizationCodeResultDto,
   ProfileResponseDto,
   ApiUserResponseDto,
+  SmartThingsOAuthResponseDto,
 } from "../dto/UserDto";
+
+
 
 interface ApiResponse<T> {
   success: boolean;

@@ -5,6 +5,25 @@ import { useState, useEffect } from "react";
 import { userApi } from "../../infrastructure/api/userApi";
 import type { ProfileResponseDto, UpdateProfileRequestDto } from "../../infrastructure/dto/UserDto";
 
+}
+});
+};
+
+/**
+* SmartThings OAuth2 로그인 뮤테이션 훅
+*/
+export const useSmartThingsLogin = () => {
+return useMutation({
+  mutationFn: () => userService.startSmartThingsLogin(),
+  onSuccess: (redirectUrl: string) => {
+    // SmartThings 로그인 페이지로 리다이렉트
+    window.location.href = redirectUrl;
+  },
+  onError: (error) => {
+    console.error("SmartThings 로그인 실패:", error);
+  }
+});
+};
 
 const userService = UserService.getInstance();
 
