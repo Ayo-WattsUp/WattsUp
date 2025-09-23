@@ -139,17 +139,42 @@ class DailyPipelineWorker:
             await client.close()
             self._running = False
 
-    async def run_once(self, client: BusinessAPIClient) -> Dict[str, Any]:
-        today = (self._now()).date().isoformat()
-        logger.info(f"[DailyPipeline] run_once start for day={today}")
+    async def run_once(
+        self,
+        client: BusinessAPIClient,
+        day: Optional[str] = None,
+        force_dummy: Optional[bool] = None,
+        force_external_fetch: bool = False,   # ✅ 외부 수집 강제
+        house_filter: Optional[str] = None,   # ✅ 특정 집만 추론
+    ) -> Dict[str, Any]:
 
-        users_meta = await client.fetch_all_users_metadata_today()
+        target_day = day or (self._now()).date().isoformat()
+        logger.info(f"[DailyPipeline] run_once start for day={target_day}")
+
+        # 1) ✅ operations(메타데이터) 즉시 조회
+        users_meta = await client.fetch_all_users_metadata_today(target_day)
         logger.info(f"[DailyPipeline] users_meta count={len(users_meta)}")
 
-        # ---- DEV: 빈 경우 더미 시드 ------------------------------------
+        # 2) ✅ power-deltas 강제 새로고침 옵션
+        if force_external_fetch:
+            try:
+                # 캐시 무시하고 지정한 날짜의 deltas를 다시 가져와 캐시에 채움
+                if hasattr(client, "refresh_power_cache"):
+                    await client.refresh_power_cache(target_day)
+                else:
+                    # 호환: 내부 캐시 키 제거 후 ensure 호출
+                    client._power_cache.pop(target_day, None)
+                    await client._ensure_power_cache(target_day, force=True)  # type: ignore
+                logger.info(f"[DailyPipeline] power-deltas refreshed for {target_day}")
+            except Exception as e:
+                logger.warning(f"[DailyPipeline] refresh_power_cache failed: {e}")
+
+        # 3) ✅ 더미 사용 여부 결정(명시 옵션이 기본설정보다 우선)
         dev_seed = getattr(settings, "dev_seed_on_empty", True)
+        use_dummy_seed = force_dummy if force_dummy is not None else dev_seed
+
         used_dummy = False
-        if dev_seed and not users_meta:
+        if use_dummy_seed and not users_meta:
             used_dummy = True
             # 더미 식별자
             house_id = "house_dummy_001"
@@ -176,48 +201,54 @@ class DailyPipelineWorker:
         pushed_total = 0
         ready_devices = 0
 
-        # ---- 실수집/또는 더미 이후 공통 추론 루프 -----------------------
+        # 4) ✅ 공통 루프 (더미/실수집 공통)
         for meta in users_meta:
-            house_id = str(meta.get("houseId"))
-            if not house_id:
+            hid = str(meta.get("houseId") or "")
+            if not hid:
+                continue
+            # 특정 집만 실행하고 싶을 때 필터
+            if house_filter and hid != str(house_filter):
                 continue
 
             if used_dummy:
-                # 시드 모드면 오늘(day=today)만 한 번 더 푸시해 보는 옵션 (원하면 유지)
+                # 시드 모드면 당일 데이터 한 번 더 푸시(옵션)
                 for ap in meta.get("appliances", []):
                     hourly = _gen_hourly_profile(ap["name"], 15)
-                    info = window_store.push_day(device_id=str(ap["deviceId"]), day=today, hourly_wh=hourly)
+                    info = window_store.push_day(device_id=str(ap["deviceId"]), day=target_day, hourly_wh=hourly)
                     pushed_total += 1
                     if info["ready"]:
                         ready_devices += 1
             else:
-                # 실제 수집
-                daily_payloads = await client.fetch_house_daily_power(house_id, today)
+                # 실수집: 강제 새로고침된 캐시에서 per-house 꺼내서 push
+                daily_payloads = await client.fetch_house_daily_power(hid, target_day)
                 for p in (daily_payloads or []):
-                    device_id = str(p.get("device_id"))
-                    day = str(p.get("date", today))
-                    hourly = p.get("hourly_wh", [])
+                    device_id = str(p.get("device_id") or "")
+                    day_str   = str(p.get("date", target_day))
+                    hourly    = p.get("hourly_wh", [])
                     if not device_id or len(hourly) != 24:
                         continue
-                    info = window_store.push_day(device_id=device_id, day=day, hourly_wh=hourly)
+                    info = window_store.push_day(device_id=device_id, day=day_str, hourly_wh=hourly)
                     pushed_total += 1
                     if info["ready"]:
                         ready_devices += 1
 
             # 추론 및 저장
             docs = await inference_service.run_for_house_async(meta_today=meta)
-            print(f"[DailyPipeline] docs={docs}")
+            logger.debug(f"[DailyPipeline] docs={docs}")
             saved = await save_many_forecasts(docs)
             saved_total += len(docs)
 
         return {
-            "day": today,
-            "houses": len(users_meta),
+            "day": target_day,
+            "houses": (len(users_meta) if not house_filter else 1),
             "pushed_device_days": pushed_total,
             "ready_devices": ready_devices,
             "saved_docs": saved_total,
             "dev_seed_used": used_dummy,
+            "forced_external_fetch": force_external_fetch,
+            "house_filter": house_filter,
         }
+
 
     async def start(self):
         if self._task and not self._task.done():
