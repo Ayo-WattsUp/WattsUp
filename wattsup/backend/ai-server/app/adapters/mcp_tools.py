@@ -6,7 +6,7 @@ from mcp import types
 from mcp.server import Server
 from mcp.server.models import InitializationOptions
 from mcp.server.stdio import stdio_server
-import asyncio, time, json, copy, logging
+import asyncio, time, json, copy, logging, pickle, os
 from datetime import datetime
 import numpy as np
 
@@ -19,7 +19,7 @@ from app.adapters.window_orchestrator import WindowOrchestrator
 
 from app.services.sliding_window_store import SlidingWindowStore, DailyPowerSample
 from app.adapters.user_metadata_cache import user_metadata_cache
-from app.adapters.feature_mapper import map_daily_inputs_to_features
+from app.adapters.feature_mapper import map_daily_inputs_to_features, appliance_slot_from_name
 from sentence_transformers import SentenceTransformer  # VectorManager에 필요
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,65 @@ class VectorManager:
     def __init__(self):
         # 제품 정보를 벡터로 변환하기 위한 임베딩 모델
         self.embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+        self.window_orchestrator = WindowOrchestrator(window_days=14)
+
+        self.feature_scaler = None
+        self.target_scaler = None
+        self.channel_scalers = None
+        self._load_scalers(os.path.join(str(settings.model_path), "scalers.pkl"))    
     
+    # === 스케일링 유틸 ===
+    def _load_scalers(self, path: str) -> None:
+        try:
+            with open(path, "rb") as f:
+                s = pickle.load(f)
+            self.feature_scaler = s.get("feature_scaler")
+            self.target_scaler  = s.get("target_scaler")
+            self.channel_scalers = s.get("channel_scalers")  # dict or None
+            logger.info("[MCP] scalers loaded: feature=%s, target=%s, by_channel=%s",
+                        type(self.feature_scaler).__name__ if self.feature_scaler else None,
+                        type(self.target_scaler).__name__ if self.target_scaler else None,
+                        self.channel_scalers is not None)
+        except Exception as e:
+            logger.warning(f"[MCP] scaler load failed ({path}): {e}")
+
+    def _scale_features(self, features: np.ndarray) -> np.ndarray:
+        """
+        features: (1, C, 14, 59) 또는 (1,1,14,59)
+        학습 때와 동일하게 59D에 대해 표준화 적용
+        """
+        if self.feature_scaler is None:
+            return features
+        shp = features.shape
+        X = features.reshape(-1, shp[-1])          # (*, 59)
+        X = self.feature_scaler.transform(X)       # 표준화
+        return X.reshape(shp)
+
+    def _inverse_targets(self, y: np.ndarray, channel_idx: Optional[int]) -> np.ndarray:
+        """
+        y: (pred_len,) 또는 (1,1,pred_len)
+        채널별 스케일러가 있으면 그걸, 없으면 target_scaler 사용
+        """
+        if y is None:
+            return y
+        y = np.asarray(y)
+        flat = y.reshape(-1, 1)
+
+        inv = flat
+        try:
+            if self.channel_scalers:
+                sc = self.channel_scalers.get(channel_idx, None)  # 0..23
+                if sc is None and self.target_scaler is not None:
+                    sc = self.target_scaler
+                if sc is not None:
+                    inv = sc.inverse_transform(flat)
+            elif self.target_scaler is not None:
+                inv = self.target_scaler.inverse_transform(flat)
+        except Exception as e:
+            logger.warning(f"[MCP] inverse scaling failed; pass through. err={e}")
+            inv = flat
+
+        return inv.reshape(y.shape)
     def create_product_text(self, product: ProductInfo) -> str:
         """제품 정보를 텍스트로 변환하여 임베딩을 위한 입력 생성"""
         specs_text = " ".join([f"{k}:{v}" for k, v in product.specifications.items()])
@@ -640,9 +698,13 @@ class WattsUpMCPTools:
                         device_id,
                         device_info
                     )
-                    
-                    # TFT 모델 추론
-                    prediction = self._run_tft_inference(simulation_inputs)
+
+                    cat = (device_info.get("category") or "etc").lower()
+                    ch_1based = appliance_slot_from_name(cat)    # 1..24
+                    ch_idx = ch_1based - 1                       # 0..23
+
+                    # TFT 모델 추론 (+ 역스케일 내부적용)
+                    prediction = self._run_tft_inference(simulation_inputs, channel_idx=ch_idx)
                     
                     # 결과 분석
                     predicted_30days = prediction.tolist() if hasattr(prediction, 'tolist') else prediction
@@ -769,9 +831,12 @@ class WattsUpMCPTools:
                 static_features = static_51
         
         # 텐서 형태로 변환
-        features = np.array(features_list)[None, None, :, :]  # (1, 1, 14, 59)
-        static_features = np.array(static_features)[None, :]   # (1, 51)
-        
+        features = np.array(features_list)[None, None, :, :]  # (1,1,14,59)
+        static_features = np.array(static_features)[None, :]   # (1,51)
+
+        # 입력 스케일링 적용
+        features = self._scale_features(features)
+
         return {
             "features": features,
             "static_features": static_features
@@ -890,62 +955,143 @@ class WattsUpMCPTools:
             return [types.TextContent(type="text", text=f"오류 발생: {str(e)}")]
 
     
-    def _run_tft_inference(self, model_inputs: Dict[str, np.ndarray]) -> np.ndarray:
-        """실제 TFT 모델 추론 실행"""
-        import torch
+    def _run_tft_inference(
+        self,
+        model_inputs: Dict[str, np.ndarray],
+        channel_idx: Optional[int],
+        base_pattern_24: np.ndarray,
+        daily_meta: Dict,
+        sim_device_id: str,
+    ) -> np.ndarray:
+        """
+        TFT 추론(롤링 30일) + 스케일/역스케일 일관 적용.
+        - model_inputs["features"]: (1,1,14,59)  ← '원본 스케일'이어도 OK (내부에서 스케일 적용)
+        - model_inputs["static_features"]: (1,51)
+        - channel_idx: 0..23 (채널별 target scaler 있을 때 사용), 없으면 전체 target_scaler 사용
+        - base_pattern_24: (24,) 합=1 인 시간대 비율
+        - daily_meta, sim_device_id: 59D 재생성(map_daily_inputs_to_features)용
+        """
         import os
         from pathlib import Path
-        
-        try:
-            # 모델 파일 경로
-            model_path = Path("ai-server/models/trained_tft_model.pth")
+        import numpy as np
+        import torch
+        from models.multi_channel_tft_model import MultiChannelTemporalFusionTransformer
+        from app.adapters.feature_mapper import map_daily_inputs_to_features
+
+        # -------- 내부 유틸(스케일러가 없을 때도 동작하도록 안전 가드) --------
+        feat_scaler  = getattr(self, "feature_scaler", None)        # StandardScaler or None
+        tgt_scaler   = getattr(self, "target_scaler", None)         # StandardScaler or None
+        ch_scalers   = getattr(self, "channel_target_scalers", None)  # dict[int->StandardScaler] or None
+        horizon      = int(getattr(settings, "prediction_horizon_days", 30))
+
+        def _scale_features(arr_1_1_T_59: np.ndarray) -> np.ndarray:
+            # arr shape: (1,1,T,59)
+            if feat_scaler is None:
+                return arr_1_1_T_59
+            T = arr_1_1_T_59.shape[2]
+            flat = arr_1_1_T_59.reshape(-1, arr_1_1_T_59.shape[-1])  # (T,59)
+            flat = feat_scaler.transform(flat)
+            return flat.reshape(1, 1, T, -1)
+
+        def _inverse_targets(vec_T: np.ndarray, ch_idx_opt: Optional[int]) -> np.ndarray:
+            # vec_T shape: (pred_len,) —> 역정규화 후 (pred_len,)
+            if ch_scalers and ch_idx_opt is not None and ch_idx_opt in ch_scalers:
+                s = ch_scalers[ch_idx_opt]
+                return s.inverse_transform(vec_T.reshape(-1, 1)).reshape(-1)
+            if tgt_scaler is not None:
+                return tgt_scaler.inverse_transform(vec_T.reshape(-1, 1)).reshape(-1)
+            return vec_T
+
+        def _norm_pattern(p: np.ndarray) -> np.ndarray:
+            p = np.asarray(p, dtype=np.float32)
+            s = float(p.sum())
+            if s <= 1e-8:
+                return np.ones(24, dtype=np.float32) / 24.0
+            return (p / s).astype(np.float32)
+
+        base_pattern = _norm_pattern(base_pattern_24)
+
+        # -------- 모델/체크포인트 로드 및 pred_len 감지 --------
+        device = torch.device("cuda:4" if torch.cuda.is_available() else "cpu")
+        model_path = Path("ai-server/models/trained_tft_model.pth")
+        if not model_path.exists():
+            model_path = Path("models/trained_tft_model.pth")
             if not model_path.exists():
-                # 상대 경로로 시도
-                model_path = Path("models/trained_tft_model.pth")
-                if not model_path.exists():
-                    logger.warning("TFT 모델 파일을 찾을 수 없음. 더미 예측값 반환")
-                    return self._generate_dummy_prediction()
-            
-            # GPU 설정
-            device = torch.device("cuda:4" if torch.cuda.is_available() else "cpu")
-            
-            # 모델 로드
-            checkpoint = torch.load(model_path, map_location=device)
-            
-            # 모델 클래스 import 및 초기화
-            from models.multi_channel_tft_model import MultiChannelTemporalFusionTransformer
-            
-            model = MultiChannelTemporalFusionTransformer(
-                num_channels=1,              # 단일 기기 예측
-                sequence_length=14,          # 14일 입력
-                prediction_length=30,        # 30일 예측
-                feature_dim=59,              # 일일 피처 차원
-                static_feature_dim=51,       # 정적 피처 차원
-                hidden_size=64,
-                num_heads=4,
-                num_layers=2,
-                dropout=0.1
-            )
-            
-            model.load_state_dict(checkpoint.get("model_state_dict", checkpoint))
-            model.to(device)
-            model.eval()
-            
-            # 입력 텐서 변환
-            features = torch.FloatTensor(model_inputs["features"]).to(device)
-            static_features = torch.FloatTensor(model_inputs["static_features"]).to(device)
-            
-            # 추론 실행
+                logger.warning("TFT 모델 파일을 찾을 수 없음. 더미 예측값 반환")
+                return self._generate_dummy_prediction()
+
+        ckpt = torch.load(model_path, map_location=device)
+        state = ckpt.get("model_state_dict", ckpt)
+
+        inferred_pred_len = None
+        for k, v in state.items():
+            # output head projection의 out_features (= pred_len) 감지
+            if k.startswith("output_layers.0") and k.endswith("3.weight") and getattr(v, "ndim", 0) == 2:
+                inferred_pred_len = int(v.shape[0])
+                break
+        pred_len = inferred_pred_len or 7  # fallback
+
+        model = MultiChannelTemporalFusionTransformer(
+            num_channels=1,              # 단일 디바이스 시뮬
+            sequence_length=14,
+            prediction_length=pred_len,  # 체크포인트와 일치
+            feature_dim=59,
+            static_feature_dim=51,
+            hidden_size=64,
+            num_heads=4,
+            num_layers=2,
+            dropout=0.1,
+        ).to(device)
+        model.load_state_dict(state)  # strict=True
+        model.eval()
+        torch.set_grad_enabled(False)
+
+        # -------- 입력 스케일 → 1회 추론 + 창 전진을 horizon까지 롤링 --------
+        # 원본 입력(feature)은 (1,1,14,59), static은 (1,51)
+        window = np.asarray(model_inputs["features"], dtype=np.float32).copy()
+        x_stat = torch.from_numpy(np.asarray(model_inputs["static_features"], np.float32)).to(device)
+
+        # feature 스케일 적용
+        window = _scale_features(window)
+
+        remain = horizon
+        outs: list[float] = []
+
+        while remain > 0:
+            # 1) 한 번 forward (pred_len)
             with torch.no_grad():
-                prediction = model(features, static_features)
-                # (1, 1, 30) -> (30,)
-                prediction = prediction.squeeze().cpu().numpy()
-            
-            return prediction
-            
-        except Exception as e:
-            logger.error(f"TFT 모델 추론 중 오류: {str(e)}")
-            return self._generate_dummy_prediction()
+                x_feat = torch.from_numpy(window).to(device)  # (1,1,14,59) (스케일된 상태)
+                y = model(x_feat, x_stat)                    # (1,1,pred_len)
+                y = y.squeeze().detach().cpu().numpy()       # (pred_len,)  --- 스케일된 타겟
+
+            # 2) 역스케일로 원본 Wh 복원
+            y = _inverse_targets(y, channel_idx)
+
+            take = min(pred_len, remain)
+            outs.extend(y[:take].tolist())
+
+            # 3) 창 전진: y[i] (일일 총합 Wh)을 시간대별 분배 → 59D 재생성 → **스케일 적용** 후 append
+            for i in range(take):
+                total_wh = float(max(y[i], 0.0))
+                hourly_wh = (base_pattern * total_wh).astype(np.float32).tolist()
+
+                # 59D 생성 (여기서 daily_meta & sim_device_id 필요)
+                _, daily_59 = map_daily_inputs_to_features(
+                    daily_meta=daily_meta,
+                    device_id=sim_device_id,
+                    hourly_wh=hourly_wh,
+                )
+                # (1,1,1,59)로 만들어 스케일 → 창 뒤에 붙이기
+                next_row = np.asarray(daily_59, dtype=np.float32)[None, None, None, :]  # (1,1,1,59)
+                next_row = _scale_features(next_row)
+
+                # 왼쪽 하나 빼고 오른쪽에 붙이는 sliding
+                window = np.concatenate([window[:, :, 1:, :], next_row], axis=2)
+
+            remain -= take
+
+        return np.asarray(outs, dtype=np.float32)
+
     
     def _generate_dummy_prediction(self) -> np.ndarray:
         """모델 추론 실패 시 더미 예측값 생성"""

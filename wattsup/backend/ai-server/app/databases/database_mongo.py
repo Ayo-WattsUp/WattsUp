@@ -170,7 +170,7 @@ async def save_many_forecasts(docs: List[Dict[str, Any]]) -> int:
     print(f"[Mongo] saved {saved} forecasts")
     return saved
 
-MONGODB_RECOMMENDATION_COLL = settings.mongodb_recommendation_coll or "device_recommendations"
+MONGODB_RECOMMENDATION_COLL = "device_recommendations"
 
 async def upsert_device_recommendation(doc: Dict[str, Any]) -> str:
     """

@@ -34,7 +34,8 @@ class BusinessAPIClient:
                  base_url: str | None = None,
                  st_base_url: str | None = None,  # deprecated
                  api_key: str | None = None):
-        self.base_url = (base_url or settings.business_server_url or "").rstrip("/")
+        # self.business_url = (settings.business_server_url or "").rstrip("/")
+        self.base_url = (settings.st_server_url or "").rstrip("/")
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
         self.timeout = aiohttp.ClientTimeout(total=60)
 
