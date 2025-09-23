@@ -53,7 +53,7 @@ export default function Login() {
             maxWidth: "400px",
             height: "auto",
             opacity: 1,
-            filter: "drop-shadow(0 4px 15px rgba(0,0,0,0.2))",
+            // filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.2))",
           }}
         />
       </div>
@@ -101,12 +101,12 @@ export default function Login() {
       <div
         style={{
           width: "280px",
-          height: "55px",
+          height: "50px",
           left: "60px",
           top: "660px",
           position: "absolute",
           background: "white",
-          borderRadius: "15px",
+          borderRadius: "10px",
           zIndex: 2,
         }}
       />
@@ -119,11 +119,11 @@ export default function Login() {
           width: "280px",
           height: "55px",
           left: "60px",
-          top: "660px",
+          top: "658px",
           position: "absolute",
           background: "transparent",
           border: "none",
-          color: smartThingsLogin.isPending ? "#999" : "black",
+          color: smartThingsLogin.isPending ? "#999" : "#477DF9",
           fontSize: "16px",
           fontFamily: "Paperlogy-5Medium, sans-serif",
           cursor: smartThingsLogin.isPending ? "not-allowed" : "pointer",
@@ -141,18 +141,19 @@ export default function Login() {
         <div
           style={{
             position: "absolute",
-            top: "720px",
+            top: "45%",
             left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(255, 59, 48, 0.9)",
-            color: "white",
-            fontSize: "14px",
-            fontFamily: "Paperlogy-4Regular, sans-serif",
-            padding: "10px 15px",
-            borderRadius: "8px",
+            transform: "translate(-50%, -50%)",
+            background: "white",
+            color: "#477DF9",
+            fontSize: "16px",
+            fontFamily: "Paperlogy-5Medium, sans-serif",
+            padding: "20px 20px",
+            borderRadius: "10px",
             zIndex: 3,
-            maxWidth: "320px",
+            maxWidth: "360px",
             textAlign: "center",
+            boxShadow: "0 1px 10px rgba(0,0,0,0.2)",
           }}
         >
           {smartThingsLogin.error instanceof Error
@@ -166,13 +167,13 @@ export default function Login() {
         onClick={() => alert("가족계정 연결 기능은 아직 준비중입니다.")}
         style={{
           position: "absolute",
-          bottom: "max(40px, env(safe-area-inset-bottom))",
+          bottom: "max(50px, env(safe-area-inset-bottom))",
           left: "50%",
           transform: "translateX(-50%)",
           background: "transparent",
           border: "none",
           color: "rgba(255, 255, 255, 0.8)",
-          fontSize: "13px",
+          fontSize: "14px",
           fontFamily: "Paperlogy-4Regular, sans-serif",
           cursor: "pointer",
           zIndex: 3,
