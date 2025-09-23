@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.ssafy.wattsup.device.entity.DeviceEntity;
+import com.ssafy.wattsup.product.entity.ProductCategory;
 
 public interface DeviceRepository extends JpaRepository<DeviceEntity, Long> {
 
@@ -29,4 +30,13 @@ public interface DeviceRepository extends JpaRepository<DeviceEntity, Long> {
     @org.springframework.transaction.annotation.Transactional
     @Query("DELETE FROM DeviceEntity d WHERE d.userId = :userId")
     void deleteByUserId(@Param("userId") Long userId);
+
+    @Query("""
+            SELECT p.category
+            FROM DeviceEntity d
+            LEFT JOIN d.product p
+            WHERE d.deviceId = :deviceId AND d.userId = :userId
+            """)
+    ProductCategory findCategoryByDeviceAndUser(@Param("deviceId") Long deviceId, @Param("userId") Long userId);
+
 }
