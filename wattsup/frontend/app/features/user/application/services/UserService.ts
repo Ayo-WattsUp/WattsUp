@@ -4,8 +4,6 @@ import { userApi } from "../../infrastructure/api/userApi";
 import { UserMapper } from "../mappers/UserMapper";
 
 export class UserService {
-  private readonly basePath = "/users";
-
   // 싱글톤 인스턴스
   private static instance: UserService | null = null;
 
@@ -32,7 +30,7 @@ export class UserService {
   async deleteUser(userId: string): Promise<void> {
     try {
       await userApi.deleteUser(userId);
-    } catch (error) {
+    } catch {
       throw new Error("Failed to delete user");
     }
   }
@@ -50,7 +48,6 @@ export class UserService {
       throw new Error("SmartThings 로그인을 시작할 수 없습니다.");
     }
   }
-}
 
   /**
    * 연결 코드로 로그인
@@ -81,7 +78,7 @@ export class UserService {
           ? parseDateTime(response.result.updatedAt)
           : null,
       };
-    } catch (error) {
+    } catch {
       throw new Error("Failed to get current user");
     }
   }
@@ -107,7 +104,7 @@ export class UserService {
           ? parseDateTime(response.result.updatedAt)
           : null,
       };
-    } catch (error) {
+    } catch {
       throw new Error("초기 정보 등록에 실패했습니다.");
     }
   }
@@ -136,7 +133,7 @@ export class UserService {
   }> {
     try {
       return await userApi.verifyOrganizationCode({ userInputCode });
-    } catch (error) {
+    } catch {
       throw new Error("기관코드 검증에 실패했습니다.");
     }
   }
@@ -150,9 +147,7 @@ export class UserService {
       const response = await userApi.getUsers(params);
 
       // TODO: needsAdditionalInfo가 true인 사용자는 아직 최종 가입이 완료되지 않아 없는 것처럼 간주
-      const filteredUsers = response.data.filter(
-        (user) => !user.needsAdditionalInfo
-      );
+      response.data.filter((user) => !user.needsAdditionalInfo);
 
       return response.data.map((data) => {
         return {
@@ -162,11 +157,18 @@ export class UserService {
           role: data.role ? UserMapper.userRoleToEntity(data.role) : null,
         };
       });
-    } catch (error) {
+    } catch {
       // API가 없는 경우 목업 데이터 반환
       console.warn("Users API not available, using mock data");
 
-      const mockUsers: any[] = [
+      const mockUsers: Array<{
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+        created_at: string;
+        updated_at: string;
+      }> = [
         {
           id: "user-1",
           name: "김사용자",
@@ -191,21 +193,21 @@ export class UserService {
 
       return filteredUsers.map((user) => {
         return {
-          ...user,
+          id: parseInt(user.id.replace(/\D/g, "")) || 0,
+          oauthUserId: 0,
+          organizationId: null,
           role: UserMapper.userRoleToEntity(user.role),
+          name: user.name,
+          email: user.email,
+          phoneNumber: null,
+          profileImageUrl: null,
+          address: null,
+          fcmToken: null,
+          createdAt: parseDateTime(user.created_at),
+          updatedAt: user.updated_at ? parseDateTime(user.updated_at) : null,
+          needsAdditionalInfo: false,
         };
       });
-    }
-  }
-
-  /**
-   * 사용자 삭제 (관리자 전용)
-   */
-  async deleteUser(userId: string): Promise<void> {
-    try {
-      await userApi.deleteUser(userId);
-    } catch (error) {
-      throw new Error("Failed to delete user");
     }
   }
 }
