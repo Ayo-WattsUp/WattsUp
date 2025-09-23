@@ -27,6 +27,26 @@ export const useSmartThingsLogin = () => {
 };
 
 /**
+ * SmartThings OAuth2 콜백 처리 뮤테이션 훅
+ */
+export const useSmartThingsCallback = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ code, state }: { code: string; state?: string }) =>
+      userService.handleSmartThingsCallback(code, state),
+    onSuccess: (result) => {
+      // 콜백 처리 성공 시 사용자 정보 갱신
+      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      console.log("SmartThings 콜백 처리 완료:", result);
+    },
+    onError: (error) => {
+      console.error("SmartThings 콜백 처리 실패:", error);
+    },
+  });
+};
+
+/**
  * 사용자 목록 조회 훅 (관리자 전용)
  */
 export const useUsers = (role?: UserRole) => {

@@ -18,7 +18,10 @@ export interface ApiResponse<T> {
 const baseUrl = DEFAULT_API_URL;
 
 // 디버깅용 로그
-console.log("🔧 VITE_USE_PROXY:", import.meta.env.VITE_USE_PROXY);
+console.log(
+  "🔧 VITE_USE_PROXY:",
+  (import.meta as { env?: { VITE_USE_PROXY?: string } }).env?.VITE_USE_PROXY
+);
 console.log("🔧 baseUrl:", baseUrl);
 
 // Vite Proxy를 사용하지 않을 경우에는 Base URL을 여기서 설정
@@ -47,6 +50,11 @@ httpClient.interceptors.request.use(
 
     // 추천 API용 하드코딩된 토큰 추가
     if (config.url?.includes("/api/v1/recommendations/")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // 전력 사용량 조회 API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/reports")) {
       config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
     }
 

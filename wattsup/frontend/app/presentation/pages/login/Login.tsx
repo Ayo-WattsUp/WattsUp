@@ -1,10 +1,45 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import wattsLogo from "../../../shared/assets/icons/watts.svg";
-import { useSmartThingsLogin } from "../../../features/user/application/hooks/useUsers";
+import {
+  useSmartThingsLogin,
+  useSmartThingsCallback,
+} from "../../../features/user/application/hooks/useUsers";
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState<boolean | null>(null);
+  const navigate = useNavigate();
   const smartThingsLogin = useSmartThingsLogin();
+  const smartThingsCallback = useSmartThingsCallback();
+
+  // SmartThings 콜백 처리
+  const handleSmartThingsCallback = useCallback(
+    async (code: string, state?: string | null) => {
+      try {
+        await smartThingsCallback.mutateAsync({
+          code,
+          state: state || undefined,
+        });
+        // 콜백 처리 성공 시 홈 화면으로 이동
+        navigate("/");
+      } catch (error) {
+        console.error("SmartThings 콜백 처리 실패:", error);
+      }
+    },
+    [smartThingsCallback, navigate]
+  );
+
+  // URL 파라미터에서 code와 state 확인
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const code = urlParams.get("code");
+    const state = urlParams.get("state");
+
+    if (code) {
+      // ST OAuth 콜백 처리
+      handleSmartThingsCallback(code, state);
+    }
+  }, [handleSmartThingsCallback]);
 
   // SmartThings 로그인 에러 처리
   const handleSmartThingsLogin = () => {
@@ -53,7 +88,7 @@ export default function Login() {
             maxWidth: "400px",
             height: "auto",
             opacity: 1,
-            filter: "drop-shadow(0 4px 15px rgba(0,0,0,0.2))",
+            // filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.2))",
           }}
         />
       </div>
@@ -101,12 +136,12 @@ export default function Login() {
       <div
         style={{
           width: "280px",
-          height: "55px",
+          height: "50px",
           left: "60px",
           top: "660px",
           position: "absolute",
           background: "white",
-          borderRadius: "15px",
+          borderRadius: "10px",
           zIndex: 2,
         }}
       />
@@ -119,11 +154,11 @@ export default function Login() {
           width: "280px",
           height: "55px",
           left: "60px",
-          top: "660px",
+          top: "658px",
           position: "absolute",
           background: "transparent",
           border: "none",
-          color: smartThingsLogin.isPending ? "#999" : "black",
+          color: smartThingsLogin.isPending ? "#999" : "#477DF9",
           fontSize: "16px",
           fontFamily: "Paperlogy-5Medium, sans-serif",
           cursor: smartThingsLogin.isPending ? "not-allowed" : "pointer",
@@ -141,18 +176,19 @@ export default function Login() {
         <div
           style={{
             position: "absolute",
-            top: "720px",
+            top: "45%",
             left: "50%",
-            transform: "translateX(-50%)",
-            background: "rgba(255, 59, 48, 0.9)",
-            color: "white",
-            fontSize: "14px",
-            fontFamily: "Paperlogy-4Regular, sans-serif",
-            padding: "10px 15px",
-            borderRadius: "8px",
+            transform: "translate(-50%, -50%)",
+            background: "white",
+            color: "#477DF9",
+            fontSize: "16px",
+            fontFamily: "Paperlogy-5Medium, sans-serif",
+            padding: "20px 20px",
+            borderRadius: "10px",
             zIndex: 3,
-            maxWidth: "320px",
+            maxWidth: "360px",
             textAlign: "center",
+            boxShadow: "0 1px 10px rgba(0,0,0,0.2)",
           }}
         >
           {smartThingsLogin.error instanceof Error
@@ -166,13 +202,13 @@ export default function Login() {
         onClick={() => alert("가족계정 연결 기능은 아직 준비중입니다.")}
         style={{
           position: "absolute",
-          bottom: "max(40px, env(safe-area-inset-bottom))",
+          bottom: "max(50px, env(safe-area-inset-bottom))",
           left: "50%",
           transform: "translateX(-50%)",
           background: "transparent",
           border: "none",
           color: "rgba(255, 255, 255, 0.8)",
-          fontSize: "13px",
+          fontSize: "14px",
           fontFamily: "Paperlogy-4Regular, sans-serif",
           cursor: "pointer",
           zIndex: 3,

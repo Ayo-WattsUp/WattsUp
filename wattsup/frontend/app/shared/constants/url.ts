@@ -1,5 +1,6 @@
 // Watt's Up API URL 설정
-export const DEFAULT_API_URL = "https://j13a201a.p.ssafy.io"; // 개발 서버
+export const DEFAULT_API_URL = "https://j13a201a.p.ssafy.io"; // 개발 서버 (임시)
+// export const DEFAULT_API_URL = "https://j13a201.p.ssafy.io"; // 개발 서버
 // export const DEFAULT_API_URL = "http://localhost:8080"; // 로컬 개발용
 // export const DEFAULT_API_URL = "https://api.wattsup.com"; // 프로덕션용
 

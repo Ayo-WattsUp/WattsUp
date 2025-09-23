@@ -66,23 +66,37 @@ export interface UpdateProfileRequestDto {
   householdMembers?: number;
 }
 
-// 기관 코드 검증 요청 DTO
-export interface VerifyOrganizationCodeRequestDto {
-  userInputCode: string;
-}
-
-// 기관 코드 검증 결과 DTO
-export interface VerifyOrganizationCodeResultDto {
-  phoneNumber: string;
-  organizationId: number;
-  organizationName: string;
-  role: "EMPLOYEE" | "GUARDIAN" | "ADMIN";
-}
-
 // SmartThings OAuth2 로그인 응답 DTO
 export interface SmartThingsOAuthResponseDto {
   success: boolean;
   data: {
     redirectUrl: string;
+  };
+}
+
+// SmartThings OAuth2 콜백 응답 DTO
+export interface SmartThingsOAuthCallbackResponseDto {
+  success: boolean;
+  data: {
+    authorizationCode: string;
+    state?: string;
+  };
+}
+
+// 액세스 토큰 발급 요청 DTO
+export interface AccessTokenRequestDto {
+  authorizationCode: string;
+  redirectUri?: string;
+  codeVerifier?: string;
+}
+
+// 액세스 토큰 발급 응답 DTO
+export interface AccessTokenResponseDto {
+  success: boolean;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    tokenType: string;
   };
 }

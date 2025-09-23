@@ -15,11 +15,12 @@ import type {
   UpdateUserRequestDto,
   UpdateProfileRequestDto,
   UserResponseDto,
-  VerifyOrganizationCodeRequestDto,
-  VerifyOrganizationCodeResultDto,
   ProfileResponseDto,
   ApiUserResponseDto,
   SmartThingsOAuthResponseDto,
+  SmartThingsOAuthCallbackResponseDto,
+  AccessTokenRequestDto,
+  AccessTokenResponseDto,
 } from "../dto/UserDto";
 
 interface ApiResponse<T> {
@@ -198,18 +199,6 @@ export const userApi = {
     return false;
   },
 
-  // 기관코드 검증
-  async verifyOrganizationCode(
-    request: VerifyOrganizationCodeRequestDto
-  ): Promise<VerifyOrganizationCodeResultDto> {
-    const response = await httpClient.post<{
-      success: boolean;
-      message: string;
-      result: VerifyOrganizationCodeResultDto;
-    }>("/api/v1/users/code/verify", request);
-    return response.data.result;
-  },
-
   /**
    * 사용자 목록 조회 API (관리자 전용)
    * GET /users
@@ -264,12 +253,133 @@ export const userApi = {
 
   /**
    * SmartThings OAuth2 로그인 시작 API
-   * GET /smart/login
+   * GET /smart/signup
    * @returns SmartThings 로그인 페이지 리다이렉트 URL
    */
   async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
     const response =
-      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/login");
+      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/signup");
+    return response.data;
+  },
+
+  /**
+   * SmartThings OAuth2 콜백 처리 API (Mock 데이터 사용)
+   * GET /smart/oauth/redirect
+   * @param code ST 인증 서버가 발급한 Authorization Code
+   * @param state 요청 시 전달된 state 값 (optional)
+   * @param useMock Mock 데이터 사용 여부 (기본값: true)
+   */
+  async handleSmartThingsCallback(
+    code: string,
+    state?: string,
+    useMock: boolean = true
+  ): Promise<SmartThingsOAuthCallbackResponseDto> {
+    if (useMock) {
+      // Mock 데이터 사용 - 실제 API 호출 시뮬레이션
+      console.log("Mock 데이터 사용: SmartThings OAuth 콜백 처리");
+      await simulateSmartThingsCallbackDelay(1000); // 1초 지연
+
+      // 다양한 시나리오 테스트
+      if (code === "success-code-123") {
+        return mockSmartThingsOAuthScenarios.success.response;
+      } else if (code === "no-state-code-789") {
+        return mockSmartThingsOAuthScenarios.noState.response;
+      } else if (code === "error-code-999") {
+        return mockSmartThingsOAuthScenarios.failure.response;
+      }
+
+      // 기본 mock 응답 생성
+      return createMockSmartThingsCallbackResponse(code, state, false);
+    }
+
+    // 실제 API 호출
+    const params = new URLSearchParams({ code });
+    if (state) {
+      params.append("state", state);
+    }
+
+    const response = await httpClient.get<SmartThingsOAuthCallbackResponseDto>(
+      `/smart/oauth/redirect?${params.toString()}`
+    );
+    return response.data;
+  },
+
+  /**
+   * SmartThings OAuth2 콜백 테스트 함수들
+   * Mock 데이터를 사용한 다양한 시나리오 테스트
+   */
+  testSmartThingsCallback: {
+    /**
+     * 성공 시나리오 테스트
+     */
+    async testSuccessScenario(): Promise<SmartThingsOAuthCallbackResponseDto> {
+      return userApi.handleSmartThingsCallback(
+        "success-code-123",
+        "success-state-456",
+        true
+      );
+    },
+
+    /**
+     * State 없는 시나리오 테스트
+     */
+    async testNoStateScenario(): Promise<SmartThingsOAuthCallbackResponseDto> {
+      return userApi.handleSmartThingsCallback(
+        "no-state-code-789",
+        undefined,
+        true
+      );
+    },
+
+    /**
+     * 실패 시나리오 테스트
+     */
+    async testFailureScenario(): Promise<SmartThingsOAuthCallbackResponseDto> {
+      return userApi.handleSmartThingsCallback(
+        "error-code-999",
+        "error-state-999",
+        true
+      );
+    },
+
+    /**
+     * 커스텀 시나리오 테스트
+     */
+    async testCustomScenario(
+      code: string,
+      state?: string
+    ): Promise<SmartThingsOAuthCallbackResponseDto> {
+      return userApi.handleSmartThingsCallback(code, state, true);
+    },
+  },
+
+  /**
+   * 액세스 토큰 발급 API
+   * POST /smart/auth/token
+   * @param authorizationCode ST 콜백에서 받은 코드
+   * @param redirectUri 콜백 URI (선택사항)
+   * @param codeVerifier PKCE 코드 검증 값 (선택사항)
+   */
+  async issueAccessToken(
+    authorizationCode: string,
+    redirectUri?: string,
+    codeVerifier?: string
+  ): Promise<AccessTokenResponseDto> {
+    const requestData: AccessTokenRequestDto = {
+      authorizationCode,
+      ...(redirectUri && { redirectUri }),
+      ...(codeVerifier && { codeVerifier }),
+    };
+
+    const response = await httpClient.post<AccessTokenResponseDto>(
+      "/smart/auth/token",
+      requestData,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
     return response.data;
   },
 };
