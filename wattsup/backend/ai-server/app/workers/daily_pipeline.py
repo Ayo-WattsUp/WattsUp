@@ -15,8 +15,57 @@ from app.core.config import settings
 from app.adapters.external_api_client import BusinessAPIClient
 from app.services.state import window_store, inference_service
 from app.databases.database_mongo import save_many_forecasts
+from random import gauss, random
+import uuid
 
 logger = logging.getLogger(__name__)
+
+########## 더미 테스트
+def _yesterday(dt: datetime) -> date:
+    return (dt - timedelta(days=1)).date()
+
+def _gen_hourly_profile(dev_name: str, day_idx: int) -> List[float]:
+    """
+    디바이스별 간단 패턴 생성 (Wh). day_idx로 약간 변동 주기.
+    - washer: 이른 아침 한 번 + 저녁 한 번
+    - dryer : 오후 피크 위주
+    """
+    arr = [0.0] * 24
+    if "washer" in dev_name.lower():
+        peaks = [5, 19]  # 05:00, 19:00
+        for h in peaks:
+            base = 400 + gauss(0, 30) + day_idx * 1.5
+            arr[h] = max(100.0, base)
+    elif "dryer" in dev_name.lower():
+        peaks = [15, 16]  # 15-16시
+        for h in peaks:
+            base = 600 + gauss(0, 40) + day_idx * 2.0
+            arr[h] = max(120.0, base)
+    else:
+        # generic: 저녁 완만
+        for h in range(18, 22):
+            arr[h] = max(80.0, 180 + gauss(0, 20))
+    # 잔여 소모 약간
+    for h in range(24):
+        if arr[h] == 0.0 and random() < 0.15:
+            arr[h] = max(10.0, 50 + gauss(0, 8))
+    return [float(x) for x in arr]
+
+def _make_dummy_meta(house_id: str, washer_id: str, dryer_id: str) -> Dict[str, Any]:
+    return {
+        "houseId": house_id,
+        "houseType": 1,  # 2~3인 가구
+        "temperature": 23.5,
+        "windchill": 22.0,
+        "humidity": 55.0,
+        "appliances": [
+            {"name": "washer", "deviceId": washer_id, "power_consumption": 400.0, "energy_efficiency": 0.85,
+             "active_inactive": [5, 19]},
+            {"name": "dryer",  "deviceId": dryer_id,  "power_consumption": 600.0, "energy_efficiency": 0.80,
+             "active_inactive": [15, 16]},
+        ],
+        "fetched_at": datetime.utcnow().isoformat(),
+    }
 
 class DailyPipelineWorker:
     """
@@ -91,43 +140,73 @@ class DailyPipelineWorker:
             self._running = False
 
     async def run_once(self, client: BusinessAPIClient) -> Dict[str, Any]:
-        """
-        오늘 날짜 기준으로 한 번 실행.
-        """
-        today = (self._now()).date().isoformat()  # 'YYYY-MM-DD'
+        today = (self._now()).date().isoformat()
         logger.info(f"[DailyPipeline] run_once start for day={today}")
 
-        # 1) 모든 사용자 메타데이터
         users_meta = await client.fetch_all_users_metadata_today()
         logger.info(f"[DailyPipeline] users_meta count={len(users_meta)}")
+
+        # ---- DEV: 빈 경우 더미 시드 ------------------------------------
+        dev_seed = getattr(settings, "dev_seed_on_empty", True)
+        used_dummy = False
+        if dev_seed and not users_meta:
+            used_dummy = True
+            # 더미 식별자
+            house_id = "house_dummy_001"
+            washer_id = "dev_" + uuid.uuid4().hex[:8]
+            dryer_id  = "dev_" + uuid.uuid4().hex[:8]
+
+            dummy_meta = _make_dummy_meta(house_id, washer_id, dryer_id)
+            users_meta = [dummy_meta]
+
+            # 어제를 마지막 날로 14일치 윈도우 채움
+            end_day = _yesterday(self._now()).isoformat()
+            start_dt = (self._now().date() - timedelta(days=14))
+            days = [(start_dt + timedelta(days=i)).isoformat() for i in range(1, 15)]
+
+            pushed = 0
+            for idx, d in enumerate(days):
+                for ap in dummy_meta["appliances"]:
+                    hourly = _gen_hourly_profile(ap["name"], idx)
+                    window_store.push_day(ap["deviceId"], d, hourly)
+                    pushed += 1
+            logger.info(f"[DailyPipeline][DEV] seeded {pushed} device-days for dummy house")
 
         saved_total = 0
         pushed_total = 0
         ready_devices = 0
 
-        # 2) 각 가구의 당일 전력 24시각 → 윈도우 push
+        # ---- 실수집/또는 더미 이후 공통 추론 루프 -----------------------
         for meta in users_meta:
             house_id = str(meta.get("houseId"))
             if not house_id:
                 continue
 
-            daily_payloads = await client.fetch_house_daily_power(house_id, today)
-            # daily_payloads: [{"device_id": "...", "date":"YYYY-MM-DD", "hourly_wh":[24]}...]
+            if used_dummy:
+                # 시드 모드면 오늘(day=today)만 한 번 더 푸시해 보는 옵션 (원하면 유지)
+                for ap in meta.get("appliances", []):
+                    hourly = _gen_hourly_profile(ap["name"], 15)
+                    info = window_store.push_day(device_id=str(ap["deviceId"]), day=today, hourly_wh=hourly)
+                    pushed_total += 1
+                    if info["ready"]:
+                        ready_devices += 1
+            else:
+                # 실제 수집
+                daily_payloads = await client.fetch_house_daily_power(house_id, today)
+                for p in (daily_payloads or []):
+                    device_id = str(p.get("device_id"))
+                    day = str(p.get("date", today))
+                    hourly = p.get("hourly_wh", [])
+                    if not device_id or len(hourly) != 24:
+                        continue
+                    info = window_store.push_day(device_id=device_id, day=day, hourly_wh=hourly)
+                    pushed_total += 1
+                    if info["ready"]:
+                        ready_devices += 1
 
-            for p in (daily_payloads or []):
-                device_id = str(p.get("device_id"))
-                day = str(p.get("date", today))
-                hourly = p.get("hourly_wh", [])
-                if not device_id or len(hourly) != 24:
-                    continue
-
-                info = window_store.push_day(device_id=device_id, day=day, hourly_wh=hourly)
-                pushed_total += 1
-                if info["ready"]:
-                    ready_devices += 1
-
-            # 3) 이 가구의 추론 수행 (윈도우가 준비인 디바이스는 추론에 포함되고, 부족한 채널은 서비스 내부에서 보정)
+            # 추론 및 저장
             docs = await inference_service.run_for_house_async(meta_today=meta)
+            print(f"[DailyPipeline] docs={docs}")
             saved = await save_many_forecasts(docs)
             saved_total += len(docs)
 
@@ -137,6 +216,7 @@ class DailyPipelineWorker:
             "pushed_device_days": pushed_total,
             "ready_devices": ready_devices,
             "saved_docs": saved_total,
+            "dev_seed_used": used_dummy,
         }
 
     async def start(self):
