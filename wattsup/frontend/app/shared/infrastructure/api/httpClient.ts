@@ -32,7 +32,8 @@ export const httpClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true, // 쿠키 포함
+  // SmartThings API는 withCredentials를 false로 설정
+  withCredentials: false, // CORS 문제 해결을 위해 false로 변경
 });
 
 // 요청 인터셉터

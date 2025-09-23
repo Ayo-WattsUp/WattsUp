@@ -9,7 +9,7 @@ import {
 
 // 유저 전용 HTTP 클라이언트 (다른 서버 사용)
 const userHttpClient = axios.create({
-  baseURL: "https://j13a201.p.ssafy.io", // a 없는 서버
+  baseURL: "https://j13a201a.p.ssafy.io",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
@@ -265,12 +265,13 @@ export const userApi = {
 
   /**
    * SmartThings OAuth2 로그인 시작 API
-   * GET /smart/signup
+   * GET /smart/login
    * @returns SmartThings 로그인 페이지 리다이렉트 URL
    */
   async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
+    // 프록시를 통해 요청 (baseURL 없는 axios 인스턴스 사용)
     const response =
-      await httpClient.get<SmartThingsOAuthResponseDto>("/smart/signup");
+      await axios.get<SmartThingsOAuthResponseDto>("/smart/login");
     return response.data;
   },
 
