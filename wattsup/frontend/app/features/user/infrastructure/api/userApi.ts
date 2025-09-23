@@ -265,13 +265,14 @@ export const userApi = {
 
   /**
    * SmartThings OAuth2 로그인 시작 API
-   * GET /smart/login
+   * GET /smart/signup
    * @returns SmartThings 로그인 페이지 리다이렉트 URL
    */
   async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
-    // 프록시를 통해 요청 (baseURL 없는 axios 인스턴스 사용)
-    const response =
-      await axios.get<SmartThingsOAuthResponseDto>("/smart/login");
+    // 원래 서버로 직접 요청
+    const response = await axios.get<SmartThingsOAuthResponseDto>(
+      "https://j13a201a.p.ssafy.io/smart/signup"
+    );
     return response.data;
   },
 
