@@ -10,7 +10,6 @@ import com.ssafy.wattsup.device.repository.DeviceRepository;
 import com.ssafy.wattsup.favorite.repository.FavoriteRepository;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
-import com.ssafy.wattsup.recommendation.repository.RecommendationRepository;
 import com.ssafy.wattsup.user.dto.response.UserMeResponse;
 import com.ssafy.wattsup.user.entity.UserEntity;
 import com.ssafy.wattsup.user.repository.UserRepository;
@@ -23,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class UserServiceImpl implements UserService {
 
-    private final RecommendationRepository recommendationRepository;
     private final UserRepository userRepository;
     private final FavoriteRepository favoriteRepository;
     private final DeviceRepository deviceRepository;
@@ -109,7 +107,6 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
         favoriteRepository.deleteAllByUserId(userId);
-        recommendationRepository.deleteByUserIdViaDevice(userId);
         deviceRepository.deleteByUserId(userId);
         userRepository.delete(user);
     }
