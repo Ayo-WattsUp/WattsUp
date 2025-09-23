@@ -24,7 +24,7 @@ export const favoriteApi = {
     console.log("🔍 즐겨찾기 확인 (실제 API):", productId);
 
     try {
-      const response = await httpClient.get<FavoriteCheckResponseDto>(
+      const response = await favoriteHttpClient.get<FavoriteCheckResponseDto>(
         `/api/v1/favorites/check/${productId}`,
         {
           headers: {
@@ -59,7 +59,7 @@ export const favoriteApi = {
     console.log("📋 즐겨찾기 목록 조회 (실제 API):", params);
 
     try {
-      const response = await httpClient.get<FavoriteListResponseDto>(
+      const response = await favoriteHttpClient.get<FavoriteListResponseDto>(
         "/api/v1/favorites",
         {
           params,
@@ -105,7 +105,7 @@ export const favoriteApi = {
     };
 
     try {
-      const response = await httpClient.post<FavoriteCreateResponseDto>(
+      const response = await favoriteHttpClient.post<FavoriteCreateResponseDto>(
         "/api/v1/favorites",
         requestBody,
         {
@@ -136,7 +136,7 @@ export const favoriteApi = {
     console.log("➖ 즐겨찾기 삭제 (실제 API):", favoriteId);
 
     try {
-      const response = await httpClient.delete<FavoriteDeleteResponseDto>(
+      const response = await favoriteHttpClient.delete<FavoriteDeleteResponseDto>(
         `/api/v1/favorites/${favoriteId}`,
         {
           headers: {

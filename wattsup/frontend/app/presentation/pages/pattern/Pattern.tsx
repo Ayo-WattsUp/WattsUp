@@ -25,6 +25,7 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
+import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
 
 export default function ConsumptionPattern() {
   // 토글 스위치 상태 관리
@@ -32,6 +33,24 @@ export default function ConsumptionPattern() {
 
   // 기기 선택 상태 관리
   const [selectedAppliance, setSelectedAppliance] = useState("냉장고");
+
+  // 당월 1일부터 어제까지의 일수 계산
+  const getMonthlyDays = () => {
+    const today = new Date();
+    const koreaToday = new Date(today.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+    const firstDayOfMonth = new Date(koreaToday.getFullYear(), koreaToday.getMonth(), 1);
+    const yesterday = new Date(koreaToday);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    const timeDiff = yesterday.getTime() - firstDayOfMonth.getTime();
+    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1; // +1 to include first day
+    return Math.max(1, daysDiff); // 최소 1일
+  };
+
+  // API 데이터 조회
+  const monthlyDays = getMonthlyDays();
+  const { data: monthlyReportData, isLoading: monthlyLoading, error: monthlyError } = useConsumptionReport(monthlyDays); // 기간별 탭용
+  const { data: weeklyReportData, isLoading: weeklyLoading, error: weeklyError } = useConsumptionReport(7); // 기기별 탭용
 
   // 전체 패턴 분석 데이터
   const [patternAnalysis, setPatternAnalysis] = useState({
