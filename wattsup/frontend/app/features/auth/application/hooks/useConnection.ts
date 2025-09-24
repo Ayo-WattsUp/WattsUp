@@ -31,17 +31,34 @@ export const useConnectionLogin = () => {
       console.log("🔄 connectionApi.connectionLogin 호출 시작:", connectionCode);
       return connectionApi.connectionLogin(connectionCode);
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables, context) => {
       console.log("🎉 연결 로그인 훅 성공:", data.data.cookieSet);
       console.log("📋 로그인 전체 응답:", data);
       console.log("🍪 쿠키 설정 상태:", data.data.cookieSet);
 
-      // OAuth 콜백에서는 자동으로 페이지 이동하지 않고, 콜백 페이지에서 처리
-      if (data.data.cookieSet) {
-        console.log("✅ 인증 쿠키가 설정되었습니다 (OAuth 콜백에서 처리 중)");
-        console.log("🍪 현재 쿠키 상태:", document.cookie);
+      if (data.success && data.data.cookieSet) {
+        console.log("🎉 계정 연결 성공!");
+
+        // Set-Cookie 헤더는 JavaScript에서 읽을 수 없음 (CORS 보안 정책)
+        // 하지만 브라우저가 자동으로 쿠키를 설정함
+        console.log("🍪 쿠키 설정 완료 (Set-Cookie 헤더는 JavaScript에서 읽을 수 없지만 정상 동작)");
+
+        // 임시: 응답에 토큰이 있다면 localStorage에 저장
+        if (data.data.token) {
+          console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
+          localStorage.setItem('jwt_token', data.data.token);
+        }
+
+        console.log("🏠 3초 후 홈으로 이동...");
+
+        // 쿠키 설정이 완료되길 기다린 후 이동
+        setTimeout(() => {
+          console.log("🏠 홈으로 이동 중...");
+          console.log("🍪 이동 전 쿠키 상태:", document.cookie);
+          window.location.href = "/";
+        }, 3000);
       } else {
-        console.warn("⚠️ 쿠키가 설정되지 않았습니다");
+        console.error("❌ 로그인 실패:", data);
       }
     },
     onError: (error) => {
