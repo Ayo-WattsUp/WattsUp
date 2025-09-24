@@ -124,9 +124,21 @@ export default function HomeCode() {
         position: "relative",
         overflow: "hidden",
         margin: "0 auto",
-        backgroundColor: "#f8f9fa",
       }}
     >
+      {/* 메인 그라데이션 배경 */}
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          left: 0,
+          top: 0,
+          position: "absolute",
+          background:
+            "linear-gradient(224deg, #B1FFDC 0%, #35A9FF 47%, #477DF9 75%, #585AF5 89%, #61A2E2 100%)",
+        }}
+      />
+
       {/* 뒤로가기 버튼 */}
       <button
         onClick={handleBack}
@@ -163,6 +175,7 @@ export default function HomeCode() {
           padding: "32px 24px",
           boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
           textAlign: "center",
+          zIndex: 2,
         }}
       >
         {/* 제목 */}
@@ -188,7 +201,7 @@ export default function HomeCode() {
             lineHeight: "1.5",
           }}
         >
-          가족의 6자리 코드를 입력해주세요
+          6자리 코드를 입력해주세요
         </p>
 
         {/* 코드 입력 필드 컨테이너 */}
@@ -312,7 +325,7 @@ export default function HomeCode() {
             lineHeight: "1.4",
           }}
         >
-          계정 공유를 위해서는 가족 코드가 필요합니다.
+          계정 연결을 위해 가족 코드가 필요합니다.
         </p>
       </div>
 
