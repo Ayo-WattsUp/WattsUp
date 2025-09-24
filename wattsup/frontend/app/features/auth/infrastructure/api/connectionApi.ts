@@ -83,6 +83,7 @@ export const connectionApi = {
           headers: {
             "Content-Type": "application/json",
           },
+          withCredentials: true,
         }
       );
       console.log("✅ 연결 로그인 API 성공");
