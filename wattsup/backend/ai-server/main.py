@@ -35,6 +35,8 @@ from app.services.mcp_http_agent import mcp_agent
 
 from app.adapters.external_api_client import BusinessAPIClient
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
@@ -83,6 +85,11 @@ app = FastAPI(
     description="WattsUp AI Server - 전력 사용량 예측 및 제품 추천 서비스",
     lifespan=lifespan
 )
+
+# 🔥 Prometheus metrics 등록
+@app.on_event("startup")
+async def _startup():
+    Instrumentator().instrument(app).expose(app)
 
 # CORS 설정
 app.add_middleware(
