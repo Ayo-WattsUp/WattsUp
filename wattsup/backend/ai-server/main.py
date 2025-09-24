@@ -117,17 +117,23 @@ mcp_app = FastAPI(
     title="wattsup-ai-server",
     docs_url=None,
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
+    servers=[{"url": "/mcp/"}],
 )
 
 
 
-@mcp_app.api_route("/", methods=["GET", "HEAD"])
-async def mcp_root():
-    return {
-        "service": "WattsUp MCP Server",
-        "version": settings.mcp_server_version,
-        "status": "running"
-    }
+@mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
+async def mcp_root_all(request: Request):
+    # 간단한 헬스/프루브용. POST도 200으로 응답
+    if request.method == "OPTIONS":
+        return Response(status_code=204)
+    return JSONResponse({
+        "ok": True,
+        "app": "mcp_app",
+        "accepts": ["GET","HEAD","POST","OPTIONS"],
+        "openapi": "/mcp/openapi.json",
+        "note": "MCP root accepts POST for external probes."
+    })
 
 # 서브앱 인입 로깅
 @mcp_app.middleware("http")
