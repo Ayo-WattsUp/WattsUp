@@ -117,7 +117,7 @@ mcp_app = FastAPI(
     title="wattsup-ai-server",
     docs_url=None,
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
-    servers=[{"url": "/mcp/"}],
+    servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp"}],
 )
 
 
