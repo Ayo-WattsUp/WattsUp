@@ -132,6 +132,7 @@ export default function Home() {
       // 파라미터 정리
       setSearchParams({}, { replace: true });
     }
+
   }, [searchParams, setSearchParams]);
 
   // API 훅들 사용
