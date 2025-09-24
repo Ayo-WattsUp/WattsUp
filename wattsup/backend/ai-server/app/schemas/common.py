@@ -17,15 +17,15 @@ class BaseTimestamped(BaseModel):
     updated_at: Optional[datetime] = None
 
 
-class RealTimeData(BaseModel):
-    """실시간(스트리밍) 계측 단건"""
-    user_id: str
-    device_id: str
-    timestamp: datetime
-    active_power: float
-    voltage: float
-    current: float
-    power_factor: float
+# class RealTimeData(BaseModel):
+#     """실시간(스트리밍) 계측 단건"""
+#     user_id: str
+#     device_id: str
+#     timestamp: datetime
+#     active_power: float
+#     voltage: float
+#     current: float
+#     power_factor: float
 
 
 class ModelInferenceResult(BaseModel):
@@ -39,17 +39,17 @@ class ModelInferenceResult(BaseModel):
     feature_importance: Dict[str, float]
 
 
-class FeatureImportance(BaseTimestamped):
-    """사용자별 피처 중요도(옵션)"""
-    user_id: str
-    feature_name: str
-    importance_score: float
-    time_importance: float
+# class FeatureImportance(BaseTimestamped):
+#     """사용자별 피처 중요도(옵션)"""
+#     user_id: str
+#     feature_name: str
+#     importance_score: float
+#     time_importance: float
 
 
-class UserPreference(BaseTimestamped):
-    """사용자 선호도(옵션)"""
-    user_id: str
-    preference_type: str
-    preference_value: str
-    weight: float
+# class UserPreference(BaseTimestamped):
+#     """사용자 선호도(옵션)"""
+#     user_id: str
+#     preference_type: str
+#     preference_value: str
+#     weight: float

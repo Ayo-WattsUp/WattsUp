@@ -8,7 +8,7 @@ export default defineConfig({
     proxy: {
       // API 요청을 프록시로 우회
       "/api": {
-        target: "https://j13a201.p.ssafy.io",
+        target: "https://j13a201a.p.ssafy.io",
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
@@ -18,13 +18,13 @@ export default defineConfig({
               req.method,
               req.url,
               "→",
-              "https://j13a201.p.ssafy.io" + req.url
+              "https://j13a201a.p.ssafy.io" + req.url
             );
           });
         },
       },
       "/analytics": {
-        target: "https://j13a201.p.ssafy.io",
+        target: "https://j13a201a.p.ssafy.io",
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
@@ -34,14 +34,14 @@ export default defineConfig({
               req.method,
               req.url,
               "→",
-              "https://j13a201.p.ssafy.io" + req.url
+              "https://j13a201a.p.ssafy.io" + req.url
             );
           });
         },
       },
       // SmartThings API 프록시 설정
       "/smart": {
-        target: "https://j13a201.p.ssafy.io:8080", // st-server 포트
+        target: "https://j13a201a.p.ssafy.io", // 일반 포트 사용
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
@@ -51,7 +51,7 @@ export default defineConfig({
               req.method,
               req.url,
               "→",
-              "https://j13a201.p.ssafy.io:8080" + req.url
+              "https://j13a201a.p.ssafy.io" + req.url
             );
           });
         },
