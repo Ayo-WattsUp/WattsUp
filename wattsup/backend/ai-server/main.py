@@ -35,6 +35,8 @@ from app.services.mcp_http_agent import mcp_agent
 from app.adapters.mcp_tools import router as mcp_tools_router
 from app.adapters.external_api_client import BusinessAPIClient
 
+from prometheus_fastapi_instrumentator import Instrumentator
+
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
