@@ -102,22 +102,59 @@ export default function HomeCode() {
     setIsLoading(true);
     setIsError(false);
     try {
-      // 가족코드로 로그인 API 호출
-      const response = await httpClient.post("/api/v1/auth/connection-login", {
-        connectionCode: code,
-      });
+      console.log("🔄 가족코드로 연결 로그인 시도:", code);
 
-      console.log("API 응답:", response.data); // 디버깅용
+      // 요청 전 쿠키 상태 확인
+      console.log("📋 요청 전 쿠키 상태:", document.cookie);
+
+      // 가족코드로 로그인 API 호출 (withCredentials 직접 설정)
+      const response = await httpClient.post(
+        "/api/v1/auth/connection-login",
+        {
+          connectionCode: code,
+        },
+        {
+          withCredentials: true,
+        }
+      );
+
+      console.log("✅ API 응답:", response.data);
+      console.log("🍪 응답 후 쿠키 상태:", document.cookie);
+      console.log("📋 전체 응답 헤더:", response.headers);
+      console.log("📋 Set-Cookie 헤더:", response.headers['set-cookie']);
+      console.log("📋 withCredentials 설정:", response.config.withCredentials);
 
       if (response.data.success && response.data.data.cookieSet) {
-        // 로그인 성공 - JWT가 HttpOnly 쿠키로 설정됨
-        console.log("가족계정 연결 성공!");
-        navigate("/");
+        console.log("🎉 가족계정 연결 성공!");
+
+        // Set-Cookie 헤더가 없는 경우 경고
+        if (!response.headers['set-cookie']) {
+          console.warn("⚠️ Set-Cookie 헤더가 없습니다. 서버에서 실제로 쿠키를 설정하지 않았습니다.");
+          console.warn("💡 백엔드 팀에게 /api/v1/auth/connection-login에서 Set-Cookie 헤더 설정을 요청하세요.");
+
+          // 임시: 응답에 토큰이 있다면 localStorage에 저장
+          if (response.data.data.token) {
+            console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
+            localStorage.setItem('jwt_token', response.data.data.token);
+          }
+        } else {
+          console.log("🍪 쿠키가 정상적으로 설정되었습니다.");
+        }
+
+        console.log("🏠 3초 후 홈으로 이동...");
+
+        // 쿠키 설정이 완료되길 기다린 후 이동
+        setTimeout(() => {
+          console.log("🏠 홈으로 이동 중...");
+          console.log("🍪 이동 전 쿠키 상태:", document.cookie);
+          navigate("/");
+        }, 3000);
       } else {
+        console.error("❌ 로그인 실패:", response.data);
         setIsError(true);
       }
     } catch (error: unknown) {
-      console.error("코드 검증 실패:", error);
+      console.error("❌ 코드 검증 실패:", error);
       setIsError(true);
     } finally {
       setIsLoading(false);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { userApi } from "../../../features/user/infrastructure/api/userApi";
+import { useConnectionProcess } from "../../../features/auth/application/hooks/useConnection";
 
 const OAuthCallback: React.FC = () => {
   const location = useLocation();
@@ -8,13 +9,40 @@ const OAuthCallback: React.FC = () => {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("OAuth 콜백 처리 중...");
 
+  // 새로운 연결 프로세스 훅
+  const connectionProcess = useConnectionProcess();
+
   useEffect(() => {
     const handleOAuthCallback = async () => {
       try {
         const searchParams = new URLSearchParams(location.search);
         const code = searchParams.get("code");
         const state = searchParams.get("state");
+        const locationId = searchParams.get("locationId");
 
+        console.log("🔍 수신된 파라미터:", { code, state, locationId });
+
+        // locationId가 있으면 새로운 연결 방식 사용
+        if (locationId) {
+          console.log("🔗 새로운 연결 방식 사용:", locationId);
+          setMessage("연결 코드 발급 중...");
+
+          await connectionProcess.startConnectionProcess(locationId);
+
+          if (connectionProcess.isSuccess) {
+            setStatus("success");
+            setMessage("연결 성공! 홈으로 이동합니다.");
+            setTimeout(() => {
+              navigate("/", { replace: true });
+            }, 1500);
+          } else if (connectionProcess.isError) {
+            setStatus("error");
+            setMessage(connectionProcess.error || "연결 중 오류가 발생했습니다.");
+          }
+          return;
+        }
+
+        // 기존 OAuth 방식
         if (!code) {
           setStatus("error");
           setMessage("인증 코드가 없습니다.");
