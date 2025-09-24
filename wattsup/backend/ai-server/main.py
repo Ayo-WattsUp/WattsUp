@@ -206,10 +206,21 @@ async def mcp_debug_ping(
         "body_len": body_len,
         "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
     }
-    
+
 FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app)
+
+# mcp_app 만들고 나서:
+@mcp_app.middleware("http")
+async def _log_all_mcp(req, call_next):
+    start = time.time()
+    resp = await call_next(req)
+    dur = (time.time()-start)*1000
+    logger.info("[MCP IN] %s %s -> %s %.1fms UA=%s XFF=%s",
+                req.method, req.url.path, resp.status_code, dur,
+                req.headers.get("user-agent"), req.headers.get("x-forwarded-for"))
+    return resp
 
 # ────────────────────────────────────────────────────────────────────────────────
 # 베이직 엔드포인트(메인)
