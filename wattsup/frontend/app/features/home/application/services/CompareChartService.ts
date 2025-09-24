@@ -1,7 +1,6 @@
 import { compareChartApi } from "../../infrastructure/api/compareChartApi";
 import type {
   CompareChartResponse,
-  CompareChartRequest,
   ChartData,
 } from "../../domain/CompareChart";
 

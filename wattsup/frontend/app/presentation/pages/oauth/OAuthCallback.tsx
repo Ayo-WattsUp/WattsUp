@@ -29,15 +29,15 @@ const OAuthCallback: React.FC = () => {
         if (!callbackResult.success) {
           console.error("❌ 1단계 실패:", callbackResult);
           setStatus("error");
-          setMessage(callbackResult.message || "OAuth 콜백 처리에 실패했습니다.");
+          setMessage("OAuth 콜백 처리에 실패했습니다.");
           return;
         }
 
         setMessage("토큰 발급 중...");
 
         // 2단계: 실제 액세스 토큰 발급
-        console.log("🔄 2단계: 액세스 토큰 발급 중...", callbackResult.authorizationCode);
-        const tokenResult = await userApi.issueAccessToken(callbackResult.authorizationCode);
+        console.log("🔄 2단계: 액세스 토큰 발급 중...", callbackResult.data.authorizationCode);
+        const tokenResult = await userApi.issueAccessToken(callbackResult.data.authorizationCode);
         console.log("✅ 2단계 완료:", tokenResult);
 
         if (tokenResult.success) {
