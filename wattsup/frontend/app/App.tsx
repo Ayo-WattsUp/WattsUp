@@ -10,6 +10,7 @@ import UserInfo from "./presentation/pages/user-info/UserInfo";
 import Login from "./presentation/pages/login/Login";
 import Notifications from "./presentation/pages/notifications/Notifications";
 import Recommend from "./presentation/pages/recommend/Recommend";
+import SavedRecommendation from "./presentation/pages/saved-recommendation/SavedRecommendation";
 import OAuthCallback from "./presentation/pages/oauth/OAuthCallback";
 
 // QueryClient 인스턴스 생성
@@ -33,6 +34,7 @@ function App() {
           <Route path="/oauth/callback" element={<OAuthCallback />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/recommend" element={<Recommend />} />
+          <Route path="/saved-recommendation" element={<SavedRecommendation />} />
           <Route path="/" element={<AppLayout />}>
             <Route index element={<Home />} />
             <Route path="appliances" element={<Appliances />} />

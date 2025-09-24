@@ -6,6 +6,7 @@ import {
   FileDigit,
   Copy,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState, useEffect } from "react";
@@ -46,6 +47,8 @@ export default function UserInfo() {
     }
   }, [profileData]);
 
+  const navigate = useNavigate();
+
   const handleRemoveFromFavorites = async (productId: number) => {
     try {
       // productId로 favoriteId 찾아서 삭제
@@ -58,8 +61,9 @@ export default function UserInfo() {
     }
   };
 
-  const handleProductClick = (name: string) => {
-    alert(`${name} 상세 페이지 준비중입니다.`);
+  const handleProductClick = (recId: number) => {
+    // 저장된 추천 상세 페이지로 이동
+    navigate(`/saved-recommendation?recId=${recId}`);
   };
 
   const handleProfileClick = () => {
@@ -525,7 +529,7 @@ export default function UserInfo() {
             >
               {/* 제품 이미지 영역 */}
               <div
-                onClick={() => handleProductClick(item.productName)}
+                onClick={() => handleProductClick(item.recId)}
                 style={{
                   width: "90px",
                   height: "90px",
