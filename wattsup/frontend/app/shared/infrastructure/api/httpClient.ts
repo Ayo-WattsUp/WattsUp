@@ -2,10 +2,12 @@ import axios, { HttpStatusCode } from "axios";
 import { UserService } from "../../../features/user/application/services/UserService";
 import { useUserStore } from "../../../presentation/stores/userStore";
 import { DEFAULT_API_URL } from "../../constants/url";
+import { getJWTFromCookie } from "../../utils/cookieUtils";
 
-// 하드코딩된 토큰 (임시) - 프로필 API용
-const HARDCODED_TOKEN =
-  "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac";
+// JWT 토큰을 쿠키에서 가져오는 함수
+const getAuthToken = (): string | null => {
+  return getJWTFromCookie();
+};
 
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
@@ -32,36 +34,24 @@ export const httpClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  // SmartThings API는 withCredentials를 false로 설정
-  withCredentials: false, // CORS 문제 해결을 위해 false로 변경
+  // 기본적으로 쿠키 포함
+  withCredentials: true,
 });
 
 // 요청 인터셉터
 httpClient.interceptors.request.use(
   (config) => {
-    // 프로필 API용 하드코딩된 토큰 추가
-    if (config.url?.includes("/api/v1/users/me")) {
-      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
-    }
+    // 모든 API에서 withCredentials를 true로 유지 (쿠키 포함)
+    // SmartThings API도 쿠키가 필요할 수 있으므로 true로 설정
+    config.withCredentials = true;
 
-    // analytics API용 하드코딩된 토큰 추가
-    if (config.url?.includes("/analytics/")) {
-      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
-    }
-
-    // 추천 API용 하드코딩된 토큰 추가
-    if (config.url?.includes("/api/v1/recommendations/")) {
-      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
-    }
-
-    // 전력 사용량 조회 API용 하드코딩된 토큰 추가
-    if (config.url?.includes("/api/v1/reports")) {
-      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
-    }
-
-    // billing API용 하드코딩된 토큰 추가
-    if (config.url?.includes("/api/v1/billing/")) {
-      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    // 쿠키에서 JWT 토큰을 가져와서 Authorization 헤더에 추가
+    const token = getAuthToken();
+    if (token) {
+      config.headers["Authorization"] = `Bearer ${token}`;
+      console.log("🔑 쿠키에서 JWT 토큰 추가:", config.url);
+    } else {
+      console.log("⚠️ 쿠키에서 JWT 토큰을 찾을 수 없습니다:", config.url);
     }
 
     return config;
@@ -85,6 +75,7 @@ httpClient.interceptors.response.use(
     const nonLoginRoutes = [
       "/",
       "/login",
+      "/oauth/callback",
       "/onboarding/organization-code",
       "/onboarding/additional-info",
     ];
