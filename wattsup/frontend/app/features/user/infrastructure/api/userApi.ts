@@ -86,11 +86,6 @@ export const userApi = {
   getCurrentUser: async (): Promise<ApiResponse<UserResponseDto>> => {
     const response = await userHttpClient.get<ApiResponse<UserResponseDto>>(
       "/api/v1/users/me",
-      {
-        headers: {
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-        },
-      }
     );
     return response.data;
   },
@@ -104,11 +99,7 @@ export const userApi = {
   > => {
     try {
       // 실제 API 호출
-      const response = await userHttpClient.get("/api/v1/users/me", {
-        headers: {
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-        },
-      });
+      const response = await userHttpClient.get("/api/v1/users/me");
       const apiData: ApiUserResponseDto = response.data.data;
 
       // API 데이터를 UI용 데이터로 변환 (하우스 코드만 하드코딩)
@@ -150,11 +141,6 @@ export const userApi = {
       const response = await userHttpClient.post(
         "/api/v1/users/me",
         profileData,
-        {
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
-        }
       );
       const apiData: ApiUserResponseDto = response.data.data;
 

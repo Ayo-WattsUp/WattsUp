@@ -16,11 +16,6 @@ export const reportsApi = {
       const response = await httpClient.post<ReportsResponseDto>(
         `/api/v1/reports?days=${days}`,
         {}, // 빈 body
-        {
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
-          }
-        }
       );
       console.log("✅ 소비 패턴 데이터 조회 성공:", response.data);
       return response.data;

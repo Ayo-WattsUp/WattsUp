@@ -17,9 +17,6 @@ export const savedRecommendationApi = {
         "/api/v1/recommendations/saved",
         {
           params: { recId },
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
         }
       );
       console.log("✅ 저장된 추천 상세 조회 성공:", response.data);

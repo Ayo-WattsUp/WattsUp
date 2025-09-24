@@ -20,11 +20,6 @@ export const favoriteApi = {
     try {
       const response = await httpClient.get<FavoriteCheckResponseDto>(
         `/api/v1/favorites/check/${productId}`,
-        {
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
-        }
       );
       console.log("✅ 즐겨찾기 확인 성공:", response.data);
       return response.data;
@@ -55,9 +50,6 @@ export const favoriteApi = {
         "/api/v1/favorites",
         {
           params,
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
         }
       );
       console.log("✅ 즐겨찾기 목록 조회 성공:", response.data);
@@ -105,7 +97,6 @@ export const favoriteApi = {
         {
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
           },
         }
       );
@@ -132,11 +123,6 @@ export const favoriteApi = {
     try {
       const response = await httpClient.delete<FavoriteDeleteResponseDto>(
         `/api/v1/favorites/${favoriteId}`,
-        {
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
-        }
       );
       console.log("✅ 즐겨찾기 삭제 성공:", response.data);
       return response.data;
