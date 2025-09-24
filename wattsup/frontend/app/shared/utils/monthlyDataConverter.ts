@@ -1,4 +1,4 @@
-import { MonthlyReportResponse } from "../types/chartTypes";
+import type { MonthlyReportResponse } from "../types/chartTypes";
 
 interface MonthlyData {
   day: number;
@@ -19,12 +19,12 @@ export function convertToMonthlyData(
   const result: MonthlyData[] = [];
 
   // baseDate를 기준으로 월의 첫날과 마지막날 계산
-  const base = new Date(baseDate + 'T00:00:00+09:00'); // 한국 시간
+  const base = new Date(baseDate + "T00:00:00+09:00"); // 한국 시간
   const year = base.getFullYear();
   const month = base.getMonth();
 
   // 해당 월의 첫날과 마지막날
-  const firstDay = new Date(year, month, 1);
+  // const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
   const totalDaysInMonth = lastDay.getDate();
 
@@ -37,8 +37,8 @@ export function convertToMonthlyData(
   const dailyTotals: { [date: string]: number } = {};
 
   // 모든 기기의 데이터를 순회하며 일별 총합 계산
-  data.devices.forEach(device => {
-    device.daily.forEach(dailyData => {
+  data.devices.forEach((device) => {
+    device.daily.forEach((dailyData) => {
       const dateKey = dailyData.date;
       if (!dailyTotals[dateKey]) {
         dailyTotals[dateKey] = 0;
@@ -47,13 +47,12 @@ export function convertToMonthlyData(
     });
   });
 
-
   // 월간 누적 데이터 생성 (1일부터 해당 월 마지막날까지)
   let cumulativeUsage = 0;
 
   for (let day = 1; day <= totalDaysInMonth; day++) {
     const currentDate = new Date(year, month, day);
-    const dateString = currentDate.toISOString().split('T')[0];
+    const dateString = currentDate.toISOString().split("T")[0];
 
     // 해당 날짜의 총 사용량
     const dayUsage = dailyTotals[dateString] || 0;
@@ -72,9 +71,8 @@ export function convertToMonthlyData(
       date: dateString,
       actualUsage: isBeforeToday ? cumulativeUsage : null,
       predictedUsage: null, // 예측 데이터는 나중에 API로 추가
-      isToday
+      isToday,
     });
-
   }
 
   return result;
@@ -86,13 +84,13 @@ export function convertToMonthlyData(
 export function calculateMaxUsage(monthlyData: MonthlyData[]): number {
   const maxActual = Math.max(
     ...monthlyData
-      .map(d => d.actualUsage)
+      .map((d) => d.actualUsage)
       .filter((usage): usage is number => usage !== null)
   );
 
   const maxPredicted = Math.max(
     ...monthlyData
-      .map(d => d.predictedUsage)
+      .map((d) => d.predictedUsage)
       .filter((usage): usage is number => usage !== null)
   );
 
@@ -106,7 +104,7 @@ export function getCurrentMonthInfo(baseDate: string): {
   monthName: string;
   today: number;
 } {
-  const base = new Date(baseDate + 'T00:00:00+09:00');
+  const base = new Date(baseDate + "T00:00:00+09:00");
   const todayDate = new Date(base);
   todayDate.setDate(base.getDate() + 1); // baseDate는 어제이므로 오늘은 +1
 
@@ -115,6 +113,6 @@ export function getCurrentMonthInfo(baseDate: string): {
 
   return {
     monthName,
-    today
+    today,
   };
 }

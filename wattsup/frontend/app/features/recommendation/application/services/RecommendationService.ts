@@ -1,8 +1,5 @@
 import { recommendationApi } from "../../infrastructure/api/recommendationApi";
-import type {
-  RecommendationResponse,
-  ApiResponse,
-} from "../../domain/Recommendation";
+import type { RecommendationResponse } from "../../domain/Recommendation";
 
 export class RecommendationService {
   /**

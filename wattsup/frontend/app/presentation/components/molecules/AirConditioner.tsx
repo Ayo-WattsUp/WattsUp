@@ -1,4 +1,4 @@
-import React from "react";
+// import React from "react";
 import "./AirConditioner.css";
 
 interface AirConditionerProps {
@@ -242,7 +242,7 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
       </div>
 
       {/* CSS 애니메이션을 inline으로 추가 */}
-      <style jsx>{`
+      <style>{`
         @keyframes paperWave {
           0% {
             transform: rotateZ(0deg) skewX(0deg);

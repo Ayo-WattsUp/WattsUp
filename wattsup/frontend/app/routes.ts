@@ -1,4 +1,4 @@
-import { type RouteConfig, index, route } from "@react-router/dev/routes";
+// import { type RouteConfig, route } from "@react-router/dev/routes";
 
 // //
 // // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -8,10 +8,11 @@ import { type RouteConfig, index, route } from "@react-router/dev/routes";
 // // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // //
 
-// 공용 라우트
-export const commonRoutes = [
-  // index("presentation/pages/home/Home.tsx"),
-  route("recommend", "presentation/pages/recommend/Recommend.tsx"),
-];
+// 공용 라우트 - 현재 사용되지 않음 (App.tsx에서 직접 라우팅 처리)
+// export const commonRoutes = [
+//   // index("presentation/pages/home/Home.tsx"),
+//   // route("recommend", "presentation/pages/recommend/Recommend.tsx"),
+// ];
 
-export default [...commonRoutes] satisfies RouteConfig;
+// export default [...commonRoutes] satisfies RouteConfig;
+export default [];
