@@ -402,7 +402,6 @@ router.get("/oauth/callback", async (req, res, next) => {
     }
 });
 
-
 // SSE Event Stream Endpoint
 //클라이언트가 서버로부터 실시간 알림이나 데이터를 받아볼 수 있는 "구독 채널" 역할
 router.get("/events", (req, res) => {
