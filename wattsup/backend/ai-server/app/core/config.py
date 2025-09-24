@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     business_api_timeout: int | None = Field(None, env="BUSINESS_SERVER_TIMEOUT")
     # business_server_api_key: Optional[SecretStr] = Field(None, env="BUSINESS_SERVER_API_KEY")
 
+    st_server_url: str | None = Field(None, env="ST_SERVER_URL")
+    
     # 공용 API 키
     mcp_api_key: Optional[SecretStr] = Field(None, env="MCP_API_KEY")
     mcp_model: str | None = Field(None, env="MCP_MODEL")

@@ -34,7 +34,8 @@ class BusinessAPIClient:
                  base_url: str | None = None,
                  st_base_url: str | None = None,  # deprecated
                  api_key: str | None = None):
-        self.base_url = (base_url or settings.business_server_url or "").rstrip("/")
+        # self.business_url = (settings.business_server_url or "").rstrip("/")
+        self.base_url = (settings.st_server_url or "").rstrip("/")
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
         self.timeout = aiohttp.ClientTimeout(total=60)
 
@@ -128,10 +129,28 @@ class BusinessAPIClient:
         logger.info(f"[BusinessAPIClient] operations 정규화 완료 houses={len(out)} day={day}")
         return out
 
+    async def refresh_power_cache(self, day: str) -> None:
+        """해당 날짜의 power-deltas 캐시를 강제로 갱신."""
+        # 캐시 제거 후 다시 로드
+        self._power_cache.pop(day, None)
+        await self._ensure_power_cache(day, force=True)
+
+    async def clear_cache(self, day: Optional[str] = None) -> None:
+        """(옵션) 전체/특정일 캐시 지우기."""
+        if day is None:
+            self._power_cache.clear()
+        else:
+            self._power_cache.pop(day, None)
     # ------------------------------------------------------------------
     # 2) 하루치 전체 power-deltas를 미리 받아 캐싱 → per-house 서빙
     # ------------------------------------------------------------------
-    async def _ensure_power_cache(self, day: str) -> None:
+    async def _ensure_power_cache(self, day: str, force: bool = False) -> None:
+        if not force and day in self._power_cache:
+            return
+        # 나머지 본문 동일, 다만 맨 앞에서 force일 때는 기존 캐시 삭제
+        if force:
+            self._power_cache.pop(day, None)
+            
         if day in self._power_cache:
             return
 
