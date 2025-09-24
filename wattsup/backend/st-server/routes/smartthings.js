@@ -387,6 +387,7 @@ router.get("/oauth/callback", async (req, res, next) => {
             res.cookie('locationId', locationId, cookieOptions);
             res.cookie('refreshToken', refreshToken, refreshTokenOptions);
             res.cookie('installedAppId', installedAppId, cookieOptions);
+            res.cookie('connectionCode', connectionCode, cookieOptions);
 
             console.log(`🍪 토큰 정보를 쿠키에 저장했습니다. 프론트엔드로 리다이렉트합니다.`);
             res.redirect(`${frontendUrl}/?auth=success&setup=complete`);

@@ -6,7 +6,7 @@ router.get("/code", async (req, res) => {
     const { locationId } = req.query;
     const user = await User.findOne({ where: { locationId } });
     if (user) {
-        res.send({ code: user.connectionCode });
+        res.send({ connectionCode: user.connectionCode });
     } else {
         res.status(404).send('User not found');
     }
