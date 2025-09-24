@@ -81,6 +81,7 @@ class BusinessAPIClient:
                         logger.warning(f"[BusinessAPIClient] operations 조회 실패: {resp.status} {text[:300]}")
                         return []
                     raw = await resp.json()
+                    print(raw)
         except aiohttp.ClientError as e:
             logger.warning(f"[BusinessAPIClient] operations 연결 오류: {e}")
             return []
@@ -160,6 +161,7 @@ class BusinessAPIClient:
                         self._power_cache[day] = {}
                         return
                     raw = await resp.json()
+                    print(raw)
         except aiohttp.ClientError as e:
             logger.warning(f"[BusinessAPIClient] power-deltas 연결 오류: {e}")
             self._power_cache[day] = {}
@@ -222,7 +224,7 @@ class BusinessAPIClient:
         except Exception:
             return False
 
-            
+
     async def close(self) -> None:
         """Compatibility no-op: this client does not hold a persistent session."""
         return None

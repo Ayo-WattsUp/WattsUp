@@ -98,15 +98,17 @@ app.add_middleware(
 mcp_server = FastApiMCP(
     app,
     name="wattsup-ai-server",
-    description="MCP Server for WattsUp AI Server")
+    description="MCP Server for WattsUp AI Server",)
 
-mcp_server.mount_http()
+
 
 # 사용자 메타데이터 라우터 등록
 app.include_router(user_metadata_router)
 # (!!) MCP 툴 라우터 등록
 app.include_router(mcp_tools_router)   # prefix는 라우터 내에서 지정
 # API 엔드포인트들
+
+mcp_server.mount_http()
 
 @app.get("/")
 async def root():
@@ -129,23 +131,6 @@ async def health_check():
         # "model_loaded": power_model.is_loaded
     }
 
-# @app.post("/realtime-data")
-# async def receive_realtime_data(data: RealTimeData):
-#     """실시간 데이터 수신"""
-#     try:
-#         realtime_processor.add_data(data)
-#         return {"status": "success", "message": "데이터 수신 완료"}
-#     except Exception as e:
-#         logger.error(f"실시간 데이터 수신 오류: {str(e)}")
-#         raise HTTPException(status_code=500, detail=str(e))
-
-# @app.get("/user/{user_id}/stats")
-# async def get_user_stats(user_id: str):
-#     """사용자 통계 조회"""
-#     stats = realtime_processor.get_user_stats(user_id)
-#     if not stats:
-#         raise HTTPException(status_code=404, detail="사용자 통계를 찾을 수 없습니다")
-#     return stats
 
 
 
@@ -159,16 +144,7 @@ async def run_recommendations(request: MCPRecommendationRequest):
         recommendation_result = await _execute_mcp_recommendation_pipeline(request)
         print("######### MCP 추천 파이프라인 실행 완료 #########")
         print(recommendation_result)
-        # ✅ 비즈니스 서버로 결과 전송 (실패해도 raise 안 함)
-        try:
-            await _post_recommendation_to_business(
-                recommendation_result,
-                user_id=request.userId,
-                device_id=request.deviceId,
-            )
-        except Exception as e:
-            # 이 레벨까지 예외가 올라오진 않지만, 혹시 모를 보호 차원
-            logger.error(f"비즈니스 서버 전송 중 예외: {e}")
+        
 
         # 클라이언트에는 기존과 동일하게 결과 반환
         return recommendation_result
@@ -188,7 +164,13 @@ async def _execute_mcp_recommendation_pipeline(
         # 요청 필드
         user_id = getattr(request, "userId", getattr(request, "user_id", None))
         device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
-        device_type = getattr(request, "deviceType", getattr(request, "device_type", None))
+
+        # device_type 은 deviceType 우선, 없으면 category 사용
+        device_type = getattr(request, "deviceType", None)
+        if not device_type:
+            # pydantic 모델에 category 필드가 추가되어 있으므로 여기서 접근 가능
+            device_type = getattr(request, "category", None)
+
         if user_id is None or device_id is None:
             raise ValueError("userId/deviceId가 누락되었습니다.")
 
@@ -199,7 +181,7 @@ async def _execute_mcp_recommendation_pipeline(
         if func is None:
             raise RuntimeError("mcp_agent에 execute_recommendation[_chain]이 없습니다.")
 
-        # 디버그(한 번만 확인해보세요)
+        # 디버그
         logger.info(f"execute_recommendation is_coro={inspect.iscoroutinefunction(func)}")
 
         # sync/async 안전 호출
@@ -236,58 +218,6 @@ async def _execute_mcp_recommendation_pipeline(
         )
 
 
-
-async def _post_recommendation_to_business(result: MCPRecommendationResponse, user_id: str, device_id: str) -> None:
-    """
-    추천 결과를 비즈니스 서버로 전송.
-    실패해도 예외를 상위로 전파하지 않고 로그만 남긴다.
-    """
-    url = settings.business_server_url
-    timeout = settings.business_api_timeout
-    token = getattr(settings, "business_api_token", "") or ""
-
-    # 전송 페이로드 (요청 형식 요구사항에 맞춤)
-    payload = {
-        "productId": result.productId,
-        "score": result.score,
-        "rationale": result.rationale,
-        # 선택: 추후 추적/멱등성을 위해 메타 포함
-        "meta": {
-            "userId": user_id,
-            "deviceId": device_id,
-            "timestamp": datetime.now().isoformat(),
-        }
-    }
-
-    headers = {
-        "Content-Type": "application/json",
-    }
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-
-    # 3회 재시도(지수 백오프)
-    backoffs = [0.5, 1.0, 2.0]
-    for attempt, backoff in enumerate(backoffs, start=1):
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                print("비즈니스 서버에 추천 근거 전송")
-                resp = await client.post(url, json=payload, headers=headers)
-                if 200 <= resp.status_code < 300:
-                    logger.info(f"[BusinessAPI] 전송 성공 (status={resp.status_code})")
-                    return
-                else:
-                    logger.warning(
-                        f"[BusinessAPI] 전송 실패 (status={resp.status_code}, body={resp.text}) "
-                        f"attempt={attempt}/{len(backoffs)}"
-                    )
-        except Exception as e:
-            logger.error(f"[BusinessAPI] 전송 예외: {e} attempt={attempt}/{len(backoffs)}")
-
-        # 다음 시도 전 백오프
-        await asyncio.sleep(backoff)
-
-    # 최종 실패 로그
-    logger.error("[BusinessAPI] 전송 최종 실패: 재시도 소진")
 
 
 # 사용자 메타데이터 관련 엔드포인트들
