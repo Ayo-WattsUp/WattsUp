@@ -40,9 +40,9 @@ const colorStyles = {
 };
 
 export default function Badge({
-  title,
-  description,
-  icon,
+  // title,
+  // description,
+  // icon,
   color,
   className = "",
 }: BadgeProps) {

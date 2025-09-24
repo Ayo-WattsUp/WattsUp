@@ -1,15 +1,27 @@
-import { TruckIcon, Star, UserRoundPen, Zap, FileDigit, Copy } from "lucide-react";
+import {
+  TruckIcon,
+  Star,
+  UserRoundPen,
+  Zap,
+  FileDigit,
+  Copy,
+} from "lucide-react";
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState, useEffect } from "react";
-import { useCurrentProfile, useUpdateProfile } from "../../../features/user/application/hooks/useUsers";
-import { useFavorites, useRemoveFavorite } from "../../../features/favorite/application/hooks/useFavorite";
+import {
+  useCurrentProfile,
+} from "../../../features/user/application/hooks/useUsers";
+import {
+  useFavorites,
+  useRemoveFavorite,
+} from "../../../features/favorite/application/hooks/useFavorite";
 import { favoriteApi } from "../../../features/favorite/infrastructure/api/favoriteApi";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
-  const updateProfileMutation = useUpdateProfile();
+  // const updateProfileMutation = useUpdateProfile();
 
   // 즐겨찾기 데이터 사용
   const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
@@ -96,7 +108,7 @@ export default function UserInfo() {
   const handleCodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     // 영어, 숫자만 허용하고 6자리 제한
-    const filteredValue = value.replace(/[^A-Za-z0-9]/g, '');
+    const filteredValue = value.replace(/[^A-Za-z0-9]/g, "");
     if (filteredValue.length <= 6) {
       setCodeInput(filteredValue.toUpperCase());
     }
@@ -115,14 +127,14 @@ export default function UserInfo() {
     const file = event.target.files?.[0];
     if (file) {
       // 이미지 파일 타입 검사
-      if (!file.type.startsWith('image/')) {
-        alert('이미지 파일만 선택해주세요.');
+      if (!file.type.startsWith("image/")) {
+        alert("이미지 파일만 선택해주세요.");
         return;
       }
 
       // 파일 크기 검사 (5MB 제한)
       if (file.size > 5 * 1024 * 1024) {
-        alert('파일 크기는 5MB 이하로 선택해주세요.');
+        alert("파일 크기는 5MB 이하로 선택해주세요.");
         return;
       }
 
@@ -211,9 +223,9 @@ export default function UserInfo() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`
+          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
         },
-        body: JSON.stringify(updateData)
+        body: JSON.stringify(updateData),
       });
 
       const responseText = await response.text();
@@ -231,7 +243,6 @@ export default function UserInfo() {
 
       // 페이지 새로고침 대신 데이터 갱신 (필요시 useCurrentProfile을 useQuery로 변경하여 invalidateQueries 사용)
       window.location.reload();
-
     } catch (error) {
       console.error("프로필 저장 오류:", error);
       alert("프로필 저장 중 오류가 발생했습니다.");
@@ -246,9 +257,9 @@ export default function UserInfo() {
 
     const baseHeight = 150; // 기본 높이 (헤더, 버튼 등)
     const deviceItemHeight = 120; // 각 기기 항목당 높이
-    const deviceCount = wishlist.length;
+    const deviceCount = favoritesData?.data?.items?.length || 0;
 
-    return `${baseHeight + (deviceCount * deviceItemHeight)}px`;
+    return `${baseHeight + deviceCount * deviceItemHeight}px`;
   };
   return (
     <div>
@@ -267,14 +278,40 @@ export default function UserInfo() {
         }}
       >
         {isLoading ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-            <div style={{ fontSize: "16px", fontFamily: "Paperlogy-4Regular, sans-serif", color: "white" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              height: "100%",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "16px",
+                fontFamily: "Paperlogy-4Regular, sans-serif",
+                color: "white",
+              }}
+            >
               프로필 정보를 불러오는 중...
             </div>
           </div>
         ) : error ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%" }}>
-            <div style={{ fontSize: "16px", fontFamily: "Paperlogy-4Regular, sans-serif", color: "white" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              height: "100%",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "16px",
+                fontFamily: "Paperlogy-4Regular, sans-serif",
+                color: "white",
+              }}
+            >
               프로필 정보를 불러올 수 없습니다
             </div>
           </div>
@@ -322,31 +359,63 @@ export default function UserInfo() {
                 )}
               </div>
               <div>
-                <div style={{ fontSize: "24px", fontFamily: "Paperlogy-6SemiBold, sans-serif", marginBottom: "5px", color: "white" }}>
+                <div
+                  style={{
+                    fontSize: "24px",
+                    fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                    marginBottom: "5px",
+                    color: "white",
+                  }}
+                >
                   {profileData?.data.houseName || "사용자"}
                 </div>
-                <div style={{ fontSize: "14px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.9, color: "white" }}>
+                <div
+                  style={{
+                    fontSize: "14px",
+                    fontFamily: "Paperlogy-4Regular, sans-serif",
+                    opacity: 0.9,
+                    color: "white",
+                  }}
+                >
                   {profileData?.data.email}
                 </div>
               </div>
             </div>
 
             {/* 하단 - 하우스 코드와 가입일 */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "end",
+              }}
+            >
               <div>
-                <div style={{ fontSize: "12px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.8, marginBottom: "2px", color: "white" }}>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontFamily: "Paperlogy-4Regular, sans-serif",
+                    opacity: 0.8,
+                    marginBottom: "2px",
+                    color: "white",
+                  }}
+                >
                   하우스 코드
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <div style={{
-                    fontSize: "18px",
-                    fontFamily: "Paperlogy-6SemiBold, sans-serif",
-                    backgroundColor: "rgba(255, 255, 255, 0.2)",
-                    padding: "5px 12px",
-                    borderRadius: "8px",
-                    letterSpacing: "1px",
-                    color: "white"
-                  }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <div
+                    style={{
+                      fontSize: "18px",
+                      fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                      backgroundColor: "rgba(255, 255, 255, 0.2)",
+                      padding: "5px 12px",
+                      borderRadius: "8px",
+                      letterSpacing: "1px",
+                      color: "white",
+                    }}
+                  >
                     {profileData?.data.houseCode || "H09Z2K"}
                   </div>
                   <button
@@ -363,7 +432,7 @@ export default function UserInfo() {
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "center"
+                      justifyContent: "center",
                     }}
                   >
                     <Copy size={16} color="white" />
@@ -371,11 +440,28 @@ export default function UserInfo() {
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: "12px", fontFamily: "Paperlogy-4Regular, sans-serif", opacity: 0.8, color: "white" }}>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    fontFamily: "Paperlogy-4Regular, sans-serif",
+                    opacity: 0.8,
+                    color: "white",
+                  }}
+                >
                   가입일
                 </div>
-                <div style={{ fontSize: "14px", fontFamily: "Paperlogy-5Medium, sans-serif", color: "white" }}>
-                  {profileData?.data.createdAt ? new Date(profileData.data.createdAt).toLocaleDateString('ko-KR') : '2025.08.01'}
+                <div
+                  style={{
+                    fontSize: "14px",
+                    fontFamily: "Paperlogy-5Medium, sans-serif",
+                    color: "white",
+                  }}
+                >
+                  {profileData?.data.createdAt
+                    ? new Date(profileData.data.createdAt).toLocaleDateString(
+                        "ko-KR"
+                      )
+                    : "2025.08.01"}
                 </div>
               </div>
             </div>
@@ -450,7 +536,9 @@ export default function UserInfo() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundImage: item.productImageUrl ? `url(${item.productImageUrl})` : "none",
+                  backgroundImage: item.productImageUrl
+                    ? `url(${item.productImageUrl})`
+                    : "none",
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                   backgroundRepeat: "no-repeat",
@@ -483,7 +571,9 @@ export default function UserInfo() {
                   background: "rgba(255, 255, 255, 0.8)",
                   border: "none",
                   borderRadius: "50%",
-                  cursor: removeFavoriteMutation.isPending ? "not-allowed" : "pointer",
+                  cursor: removeFavoriteMutation.isPending
+                    ? "not-allowed"
+                    : "pointer",
                   padding: "2px",
                   width: "20px",
                   height: "20px",
@@ -536,10 +626,23 @@ export default function UserInfo() {
           <div style={{ marginTop: "15px", color: "black" }}>
             {/* 프로필 이미지 변경 */}
             <div style={{ marginBottom: "20px", textAlign: "center" }}>
-              <div style={{ marginBottom: "10px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+              <div
+                style={{
+                  marginBottom: "10px",
+                  fontSize: "16px",
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                }}
+              >
                 프로필 이미지
               </div>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "10px",
+                }}
+              >
                 <div
                   style={{
                     width: "80px",
@@ -618,7 +721,13 @@ export default function UserInfo() {
 
             {/* 프로필 명 */}
             <div style={{ marginBottom: "15px" }}>
-              <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+              <div
+                style={{
+                  marginBottom: "8px",
+                  fontSize: "16px",
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                }}
+              >
                 프로필 명
               </div>
               <input
@@ -641,7 +750,13 @@ export default function UserInfo() {
 
             {/* 가족 수 */}
             <div style={{ marginBottom: "20px" }}>
-              <div style={{ marginBottom: "8px", fontSize: "16px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
+              <div
+                style={{
+                  marginBottom: "8px",
+                  fontSize: "16px",
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                }}
+              >
                 가족 수
               </div>
               <select
@@ -668,7 +783,9 @@ export default function UserInfo() {
             </div>
 
             {/* 버튼 영역 */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+            <div
+              style={{ display: "flex", gap: "10px", justifyContent: "center" }}
+            >
               <button
                 style={{
                   width: "160px",
@@ -738,7 +855,7 @@ export default function UserInfo() {
           <div style={{ marginTop: "20px", color: "black" }}>
             {/* 기기 목록 */}
             {[1, 2, 3].map((index) => (
-              <div 
+              <div
                 key={index}
                 style={{
                   backgroundColor: "#F9FAFB",
@@ -748,7 +865,14 @@ export default function UserInfo() {
                 }}
               >
                 {/* 기기 정보 상단 */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "15px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginBottom: "15px",
+                  }}
+                >
                   <div style={{ display: "flex", alignItems: "center" }}>
                     {/* 기기 아이콘 */}
                     <div
@@ -767,19 +891,32 @@ export default function UserInfo() {
                     </div>
 
                     {/* 기기명 */}
-                    <div style={{ fontSize: "18px", fontFamily: "Paperlogy-5Medium, sans-serif" }}>
+                    <div
+                      style={{
+                        fontSize: "18px",
+                        fontFamily: "Paperlogy-5Medium, sans-serif",
+                      }}
+                    >
                       기기명
                     </div>
                   </div>
 
                   {/* 구매 년월 */}
-                  <div style={{ fontSize: "14px", color: "#595959", fontFamily: "Paperlogy-4Regular, sans-serif" }}>
+                  <div
+                    style={{
+                      fontSize: "14px",
+                      color: "#595959",
+                      fontFamily: "Paperlogy-4Regular, sans-serif",
+                    }}
+                  >
                     구매 년월
                   </div>
                 </div>
 
                 {/* 입력 필드들 */}
-                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                <div
+                  style={{ display: "flex", gap: "10px", alignItems: "center" }}
+                >
                   {/* 년도 입력 */}
                   <select
                     style={{
@@ -802,12 +939,14 @@ export default function UserInfo() {
                   </select>
 
                   {/* 년 텍스트 */}
-                  <div style={{
-                    fontSize: "16px",
-                    color: "#595959",
-                    fontFamily: "Paperlogy-5Medium, sans-serif",
-                    margin: "0 5px"
-                  }}>
+                  <div
+                    style={{
+                      fontSize: "16px",
+                      color: "#595959",
+                      fontFamily: "Paperlogy-5Medium, sans-serif",
+                      margin: "0 5px",
+                    }}
+                  >
                     년
                   </div>
 
@@ -843,7 +982,14 @@ export default function UserInfo() {
             ))}
 
             {/* 버튼 영역 */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "20px" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                justifyContent: "center",
+                marginTop: "20px",
+              }}
+            >
               <button
                 style={{
                   width: "160px",
@@ -912,9 +1058,9 @@ export default function UserInfo() {
           isExpanded={expandedCode}
         />
         {expandedCode && (
-          <div 
-            style={{ 
-              marginTop: "20px", 
+          <div
+            style={{
+              marginTop: "20px",
               display: "flex",
               flexDirection: "column",
               gap: "20px",
@@ -930,7 +1076,9 @@ export default function UserInfo() {
                 lineHeight: "1.4",
               }}
             >
-              다른 기기에서 같은 계정으로<br />연결 할 수 있습니다
+              다른 기기에서 같은 계정으로
+              <br />
+              연결 할 수 있습니다
             </div>
 
             {/* 연결 코드 발급 버튼 또는 코드 발급 후 표시 영역 */}
@@ -951,11 +1099,11 @@ export default function UserInfo() {
                   }}
                   onClick={handleCodeIssue}
                 >
-                  <span 
-                    style={{ 
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif", 
-                      fontSize: "20px", 
-                      color: "black" 
+                  <span
+                    style={{
+                      fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                      fontSize: "20px",
+                      color: "black",
                     }}
                   >
                     연결 코드 발급
@@ -963,11 +1111,11 @@ export default function UserInfo() {
                 </button>
 
                 {/* 구분선 */}
-                <div 
-                  style={{ 
-                    height: "1px", 
-                    backgroundColor: "#D3D3D3", 
-                    margin: "10px 0" 
+                <div
+                  style={{
+                    height: "1px",
+                    backgroundColor: "#D3D3D3",
+                    margin: "10px 0",
                   }}
                 />
               </>
@@ -979,7 +1127,8 @@ export default function UserInfo() {
                     width: "100%",
                     height: "120px",
                     borderRadius: "10px",
-                    background: "linear-gradient(180deg, #F1F5FE 0%, #F2F5FE 7%, #F3F5FE 18%, #F4F5FE 35%, #F6F5FE 52%, #F8F6FE 72%)",
+                    background:
+                      "linear-gradient(180deg, #F1F5FE 0%, #F2F5FE 7%, #F3F5FE 18%, #F4F5FE 35%, #F6F5FE 52%, #F8F6FE 72%)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -1003,7 +1152,7 @@ export default function UserInfo() {
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "center"
+                      justifyContent: "center",
                     }}
                   >
                     <Copy size={16} color="#4960F2" />
@@ -1018,7 +1167,7 @@ export default function UserInfo() {
                       letterSpacing: "4px",
                     }}
                   >
-                    {issuedCode.split('').join(' ')}
+                    {issuedCode.split("").join(" ")}
                   </div>
                 </div>
               </>
@@ -1061,11 +1210,11 @@ export default function UserInfo() {
                   }}
                   onClick={handleAccountConnect}
                 >
-                  <span 
-                    style={{ 
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif", 
-                      fontSize: "20px", 
-                      color: "black" 
+                  <span
+                    style={{
+                      fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                      fontSize: "20px",
+                      color: "black",
                     }}
                   >
                     계정 연결하기

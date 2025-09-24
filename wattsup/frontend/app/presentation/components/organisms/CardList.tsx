@@ -16,7 +16,7 @@ export default function CardList({
   deviceName,
   hasAlert = false,
   deviceId = 1, // 기본값 설정
-  onClick,
+  // onClick,
   className = "",
 }: CardListProps) {
   const [isExpanded, setIsExpanded] = useState(false);

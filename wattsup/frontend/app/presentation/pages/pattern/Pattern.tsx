@@ -9,6 +9,7 @@ import CardList from "../../components/organisms/CardList";
 import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
 import HamsterWheel from "../../components/molecules/HamsterWheel";
 import { mockMonthlyReportData } from "../../../shared/data/mockData";
+import type { MonthlyReportResponse } from "../../../shared/types/chartTypes";
 import {
   calculateWeeklyAverageUsageHours,
   calculateMostUsedDayOfWeek,
@@ -17,7 +18,7 @@ import {
   calculateSingleDeviceMostUsedDay,
   calculateDeviceEfficiency,
   convertDeviceDataForChart,
-  getDeviceCategory,
+  // getDeviceCategory,
 } from "../../../shared/utils/patternCalculations";
 import PatternCacheManager from "../../../shared/utils/patternCache";
 import {
@@ -25,7 +26,7 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
-import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
+// import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
 
 export default function ConsumptionPattern() {
   // 토글 스위치 상태 관리
@@ -34,23 +35,29 @@ export default function ConsumptionPattern() {
   // 기기 선택 상태 관리
   const [selectedAppliance, setSelectedAppliance] = useState("냉장고");
 
-  // 당월 1일부터 어제까지의 일수 계산
-  const getMonthlyDays = () => {
-    const today = new Date();
-    const koreaToday = new Date(today.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
-    const firstDayOfMonth = new Date(koreaToday.getFullYear(), koreaToday.getMonth(), 1);
-    const yesterday = new Date(koreaToday);
-    yesterday.setDate(yesterday.getDate() - 1);
+  // 당월 1일부터 어제까지의 일수 계산 (현재 사용되지 않음)
+  // const getMonthlyDays = () => {
+  //   const today = new Date();
+  //   const koreaToday = new Date(
+  //     today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+  //   );
+  //   const firstDayOfMonth = new Date(
+  //     koreaToday.getFullYear(),
+  //     koreaToday.getMonth(),
+  //     1
+  //   );
+  //   const yesterday = new Date(koreaToday);
+  //   yesterday.setDate(yesterday.getDate() - 1);
 
-    const timeDiff = yesterday.getTime() - firstDayOfMonth.getTime();
-    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1; // +1 to include first day
-    return Math.max(1, daysDiff); // 최소 1일
-  };
+  //   const timeDiff = yesterday.getTime() - firstDayOfMonth.getTime();
+  //   const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1; // +1 to include first day
+  //   return Math.max(1, daysDiff); // 최소 1일
+  // };
 
   // API 데이터 조회
-  const monthlyDays = getMonthlyDays();
-  const { data: monthlyReportData, isLoading: monthlyLoading, error: monthlyError } = useConsumptionReport(monthlyDays); // 기간별 탭용
-  const { data: weeklyReportData, isLoading: weeklyLoading, error: weeklyError } = useConsumptionReport(7); // 기기별 탭용
+  // const monthlyDays = getMonthlyDays();
+  // const { data: monthlyReportData, isLoading: monthlyLoading, error: monthlyError } = useConsumptionReport(monthlyDays); // 기간별 탭용
+  // const { data: weeklyReportData, isLoading: weeklyLoading, error: weeklyError } = useConsumptionReport(7); // 기기별 탭용
 
   // 전체 패턴 분석 데이터
   const [patternAnalysis, setPatternAnalysis] = useState({
@@ -115,7 +122,7 @@ export default function ConsumptionPattern() {
     console.log(`🔄 ${category} 패턴: 새로 계산`);
 
     const deviceName = getDeviceNameByCategory(category);
-    const data = mockMonthlyReportData;
+    const data = mockMonthlyReportData as MonthlyReportResponse;
 
     const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
       data,
@@ -182,8 +189,8 @@ export default function ConsumptionPattern() {
         const data = await response.json();
         */
 
-        // 목업 데이터 사용
-        const data = mockMonthlyReportData;
+        // 목업 데이터 사용 (타입 캐스팅)
+        const data = mockMonthlyReportData as MonthlyReportResponse;
 
         // 패턴 분석 계산
         const weeklyAverageHours = calculateWeeklyAverageUsageHours(
@@ -217,7 +224,10 @@ export default function ConsumptionPattern() {
   }, [selectedAppliance, baseDate]);
 
   // 실제 누적 데이터 생성
-  const monthlyData = convertToMonthlyData(mockMonthlyReportData, baseDate);
+  const monthlyData = convertToMonthlyData(
+    mockMonthlyReportData as MonthlyReportResponse,
+    baseDate
+  );
   const maxUsage = calculateMaxUsage(monthlyData);
   const currentMonthInfo = getCurrentMonthInfo(baseDate);
 

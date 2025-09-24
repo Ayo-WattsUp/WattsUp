@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 
 interface HamsterWheelProps {
   averageHours: number;
@@ -14,7 +14,7 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
     const increment = averageHours / (duration / interval);
 
     const timer = setInterval(() => {
-      setCurrentTime(prev => {
+      setCurrentTime((prev) => {
         const newTime = prev + increment;
         if (newTime >= averageHours) {
           setIsAnimationComplete(true);
@@ -432,7 +432,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
             {/* 햄스터 */}
             <div
               style={{
-                animation: isAnimationComplete ? "none" : "hamster 1s linear infinite",
+                animation: isAnimationComplete
+                  ? "none"
+                  : "hamster 1s linear infinite",
                 position: "absolute",
                 width: "8.5em",
                 height: "3.75em",
@@ -443,7 +445,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
             >
               <div
                 style={{
-                  animation: isAnimationComplete ? "none" : "hamsterBody 1s ease-in-out infinite",
+                  animation: isAnimationComplete
+                    ? "none"
+                    : "hamsterBody 1s ease-in-out infinite",
                   background: "hsl(30,90%,90%)",
                   borderRadius: "50% 30% 50% 30% / 15% 60% 40% 40%",
                   boxShadow:
@@ -459,7 +463,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                 {/* 햄스터 머리 */}
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterHead 1s ease-in-out infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterHead 1s ease-in-out infinite",
                     background: "hsl(30,90%,55%)",
                     borderRadius: "70% 30% 0 100% / 40% 25% 25% 60%",
                     boxShadow:
@@ -475,7 +481,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   {/* 귀 */}
                   <div
                     style={{
-                      animation: isAnimationComplete ? "none" : "hamsterEar 1s ease-in-out infinite",
+                      animation: isAnimationComplete
+                        ? "none"
+                        : "hamsterEar 1s ease-in-out infinite",
                       background: "hsl(0,90%,85%)",
                       borderRadius: "50%",
                       boxShadow: "-0.25em 0 hsl(30,90%,55%) inset",
@@ -490,7 +498,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   {/* 눈 */}
                   <div
                     style={{
-                      animation: isAnimationComplete ? "none" : "hamsterEye 1s linear infinite",
+                      animation: isAnimationComplete
+                        ? "none"
+                        : "hamsterEye 1s linear infinite",
                       backgroundColor: "hsl(0,0%,0%)",
                       borderRadius: "50%",
                       position: "absolute",
@@ -527,7 +537,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                       "radial-gradient(ellipse at 70% 80%, rgba(200, 230, 255, 0.9), rgba(70, 130, 180, 0.9))",
                     borderRadius: "0% 50% 50% 50%",
                     transform: "rotate(0deg)",
-                    animation: isAnimationComplete ? "none" : "sweatDropDown1 1.2s ease-out infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "sweatDropDown1 1.2s ease-out infinite",
                     border: "1px solid rgba(30, 80, 120, 0.6)",
                     boxShadow:
                       "inset 0.1em 0.1em 0.3em rgba(255, 255, 255, 0.7), 0 0.1em 0.3em rgba(0,0,0,0.2)",
@@ -547,7 +559,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                       "radial-gradient(ellipse at 30% 20%, rgba(200, 230, 255, 0.8), rgba(70, 130, 180, 0.8))",
                     borderRadius: "0% 50% 50% 50%",
                     transform: "rotate(20deg)",
-                    animation: isAnimationComplete ? "none" : "sweatDropRight1 1.4s ease-out infinite 0.2s",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "sweatDropRight1 1.4s ease-out infinite 0.2s",
                     border: "1px solid rgba(30, 80, 120, 0.5)",
                     boxShadow:
                       "inset 0.1em 0.1em 0.25em rgba(255, 255, 255, 0.6), 0 0.05em 0.2em rgba(0,0,0,0.15)",
@@ -567,7 +581,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                       "radial-gradient(ellipse at 30% 20%, rgba(200, 230, 255, 0.7), rgba(70, 130, 180, 0.7))",
                     borderRadius: "0% 50% 50% 50%",
                     transform: "rotate(60deg)",
-                    animation: isAnimationComplete ? "none" : "sweatDropDiagonal1 1.6s ease-out infinite 0.4s",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "sweatDropDiagonal1 1.6s ease-out infinite 0.4s",
                     border: "1px solid rgba(30, 80, 120, 0.4)",
                     boxShadow:
                       "inset 0.05em 0.05em 0.2em rgba(255, 255, 255, 0.5), 0 0.05em 0.15em rgba(0,0,0,0.1)",
@@ -587,7 +603,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                       "radial-gradient(ellipse at 30% 20%, rgba(200, 230, 255, 0.6), rgba(70, 130, 180, 0.6))",
                     borderRadius: "0% 50% 50% 50%",
                     transform: "rotate(15deg)",
-                    animation: isAnimationComplete ? "none" : "sweatDropRight2 1.8s ease-out infinite 0.6s",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "sweatDropRight2 1.8s ease-out infinite 0.6s",
                     border: "1px solid rgba(30, 80, 120, 0.3)",
                     boxShadow:
                       "inset 0.05em 0.05em 0.15em rgba(255, 255, 255, 0.4)",
@@ -607,7 +625,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                       "radial-gradient(ellipse at 30% 20%, rgba(200, 230, 255, 0.5), rgba(70, 130, 180, 0.5))",
                     borderRadius: "0% 50% 50% 50%",
                     transform: "rotate(50deg)",
-                    animation: isAnimationComplete ? "none" : "sweatDropDown2 1s ease-out infinite 0.8s",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "sweatDropDown2 1s ease-out infinite 0.8s",
                     border: "1px solid rgba(30, 80, 120, 0.2)",
                     boxShadow:
                       "inset 0.03em 0.03em 0.1em rgba(255, 255, 255, 0.3)",
@@ -618,7 +638,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                 {/* 앞다리들 */}
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterFRLimb 1s linear infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterFRLimb 1s linear infinite",
                     background:
                       "linear-gradient(hsl(30,90%,80%) 80%,hsl(0,90%,75%) 80%)",
                     clipPath:
@@ -635,7 +657,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
 
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterFLLimb 1s linear infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterFLLimb 1s linear infinite",
                     background:
                       "linear-gradient(hsl(30,90%,90%) 80%,hsl(0,90%,85%) 80%)",
                     clipPath:
@@ -653,7 +677,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                 {/* 뒷다리들 */}
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterBRLimb 1s linear infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterBRLimb 1s linear infinite",
                     background:
                       "linear-gradient(hsl(30,90%,80%) 90%,hsl(0,90%,75%) 90%)",
                     borderRadius: "0.75em 0.75em 0 0",
@@ -671,7 +697,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
 
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterBLLimb 1s linear infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterBLLimb 1s linear infinite",
                     background:
                       "linear-gradient(hsl(30,90%,90%) 90%,hsl(0,90%,85%) 90%)",
                     borderRadius: "0.75em 0.75em 0 0",
@@ -690,7 +718,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                 {/* 꼬리 */}
                 <div
                   style={{
-                    animation: isAnimationComplete ? "none" : "hamsterTail 1s linear infinite",
+                    animation: isAnimationComplete
+                      ? "none"
+                      : "hamsterTail 1s linear infinite",
                     background: "hsl(0,90%,85%)",
                     borderRadius: "0.25em 50% 50% 0.25em",
                     boxShadow: "0 -0.2em 0 hsl(0,90%,75%) inset",
@@ -709,7 +739,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
             {/* 스포크 */}
             <div
               style={{
-                animation: isAnimationComplete ? "none" : "spoke 1s linear infinite",
+                animation: isAnimationComplete
+                  ? "none"
+                  : "spoke 1s linear infinite",
                 background:
                   "radial-gradient(100% 100% at center,hsl(0,0%,60%) 4.8%,hsla(0,0%,60%,0) 5%), linear-gradient(hsla(0,0%,55%,0) 46.9%,hsl(0,0%,65%) 47% 52.9%,hsla(0,0%,65%,0) 53%) 50% 50% / 99% 99% no-repeat",
                 position: "absolute",
@@ -803,7 +835,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   border: "1px solid rgba(200,200,200,0.5)",
                   boxShadow:
                     "inset 0 0.1em 0.3em rgba(255,255,255,0.8), inset 0 -0.1em 0.2em rgba(0,0,0,0.1)",
-                  animation: isAnimationComplete ? "lightBulbOn 1s ease-in-out infinite" : "lightBulb1 2s ease-in-out infinite",
+                  animation: isAnimationComplete
+                    ? "lightBulbOn 1s ease-in-out infinite"
+                    : "lightBulb1 2s ease-in-out infinite",
                 }}
               >
                 {/* 필라멘트 */}
@@ -944,7 +978,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   border: "1px solid rgba(200,200,200,0.5)",
                   boxShadow:
                     "inset 0 0.1em 0.3em rgba(255,255,255,0.8), inset 0 -0.1em 0.2em rgba(0,0,0,0.1)",
-                  animation: isAnimationComplete ? "lightBulbOn 1s ease-in-out infinite" : "lightBulb2 2s ease-in-out infinite 0.3s",
+                  animation: isAnimationComplete
+                    ? "lightBulbOn 1s ease-in-out infinite"
+                    : "lightBulb2 2s ease-in-out infinite 0.3s",
                 }}
               >
                 {/* 필라멘트 */}
@@ -1086,7 +1122,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   border: "1px solid rgba(200,200,200,0.5)",
                   boxShadow:
                     "inset 0 0.1em 0.3em rgba(255,255,255,0.8), inset 0 -0.1em 0.2em rgba(0,0,0,0.1)",
-                  animation: isAnimationComplete ? "lightBulbOn 1s ease-in-out infinite" : "lightBulb3 2s ease-in-out infinite 0.6s",
+                  animation: isAnimationComplete
+                    ? "lightBulbOn 1s ease-in-out infinite"
+                    : "lightBulb3 2s ease-in-out infinite 0.6s",
                 }}
               >
                 {/* 필라멘트 */}
@@ -1227,7 +1265,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   border: "1px solid rgba(200,200,200,0.5)",
                   boxShadow:
                     "inset 0 0.1em 0.3em rgba(255,255,255,0.8), inset 0 -0.1em 0.2em rgba(0,0,0,0.1)",
-                  animation: isAnimationComplete ? "lightBulbOn 1s ease-in-out infinite" : "lightBulb4 2s ease-in-out infinite 0.9s",
+                  animation: isAnimationComplete
+                    ? "lightBulbOn 1s ease-in-out infinite"
+                    : "lightBulb4 2s ease-in-out infinite 0.9s",
                 }}
               >
                 {/* 필라멘트 */}
@@ -1368,7 +1408,9 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
                   border: "1px solid rgba(200,200,200,0.5)",
                   boxShadow:
                     "inset 0 0.1em 0.3em rgba(255,255,255,0.8), inset 0 -0.1em 0.2em rgba(0,0,0,0.1)",
-                  animation: isAnimationComplete ? "lightBulbOn 1s ease-in-out infinite" : "lightBulb5 2s ease-in-out infinite 1.2s",
+                  animation: isAnimationComplete
+                    ? "lightBulbOn 1s ease-in-out infinite"
+                    : "lightBulb5 2s ease-in-out infinite 1.2s",
                 }}
               >
                 {/* 필라멘트 */}

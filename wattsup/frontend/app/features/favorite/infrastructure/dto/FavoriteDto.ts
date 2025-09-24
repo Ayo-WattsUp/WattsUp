@@ -43,7 +43,7 @@ export interface FavoriteCreateRequestDto {
 // 즐겨찾기 추가 응답 DTO
 export interface FavoriteCreateResponseDto {
   success: boolean;
-  data: FavoriteResponseDto;
+  data: FavoriteItemDto;
 }
 
 // 즐겨찾기 삭제 응답 DTO

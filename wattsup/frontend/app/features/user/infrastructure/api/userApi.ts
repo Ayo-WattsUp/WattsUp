@@ -430,4 +430,32 @@ export const userApi = {
 
     return response.data;
   },
+
+  /**
+   * 조직 코드 검증 API
+   */
+  async verifyOrganizationCode({
+    userInputCode,
+  }: {
+    userInputCode: string;
+  }): Promise<{ success: boolean; data: { isValid: boolean } }> {
+    try {
+      const response = await userHttpClient.post<{
+        success: boolean;
+        data: { isValid: boolean };
+      }>(
+        "/api/v1/user/verify-organization-code",
+        { userInputCode },
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("조직 코드 검증 실패:", error);
+      return { success: false, data: { isValid: false } };
+    }
+  },
 };

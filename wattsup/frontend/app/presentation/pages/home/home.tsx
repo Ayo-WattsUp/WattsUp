@@ -4,12 +4,7 @@ import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
 import LayoutGrid from "../../components/molecules/LayoutGrid";
-import {
-  homeDeviceData,
-  homeCardData,
-  dailyUsageData,
-  applianceUsageData,
-} from "../../../shared/data/mockData";
+import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
 import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DonutChart from "../../components/atoms/DonutChart";
 import DeviceLegend from "../../components/atoms/DeviceLegend";
@@ -19,7 +14,6 @@ import { useCurrentUser } from "../../../features/user/application/hooks/useUser
 import {
   useUserTitle,
   useApplianceUsage,
-  usePowerUsageSummary,
 } from "../../../features/consumption/application/hooks/useUserTitle";
 
 export default function Home() {
@@ -128,16 +122,9 @@ export default function Home() {
   }, [searchParams, setSearchParams]);
 
   // API 훅들 사용
-  const {
-    data: currentUser,
-    isLoading: userLoading,
-    error: userError,
-  } = useCurrentUser();
-  const { data: userTitle, isLoading: titleLoading } = useUserTitle();
-  const { data: applianceUsage, isLoading: usageLoading } =
-    useApplianceUsage("monthly");
-  const { data: powerSummary, isLoading: powerLoading } =
-    usePowerUsageSummary("monthly");
+  const { data: currentUser, error: userError } = useCurrentUser();
+  const { data: userTitle } = useUserTitle();
+  const { data: applianceUsage } = useApplianceUsage("monthly");
 
   // 로딩 상태 처리
   // if (userLoading || titleLoading || usageLoading || powerLoading) {
@@ -154,29 +141,27 @@ export default function Home() {
   }
 
   // 사용량 기준으로 상위 2개 기기 선택
-  const getTopUsageDevices = () => {
-    // API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
-    const usageData = applianceUsage?.appliances || applianceUsageData;
+  // const getTopUsageDevices = () => {
+  // API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  // const usageData = applianceUsage?.appliances || applianceUsageData;
 
-    // 사용량 기준으로 정렬 (내림차순)
-    const sortedDevices = [...usageData].sort((a, b) => {
-      const usageA = "usage" in a ? a.usage : a.사용량;
-      const usageB = "usage" in b ? b.usage : b.사용량;
-      return usageB - usageA;
-    });
+  // 사용량 기준으로 정렬 (내림차순) - 현재 사용되지 않음
+  // const sortedDevices = [...usageData].sort((a, b) => {
+  //   const usageA = "usage" in a ? a.usage : a.사용량;
+  //   const usageB = "usage" in b ? b.usage : b.사용량;
+  //   return usageB - usageA;
+  // });
 
-    // 상위 2개 기기 이름 추출
-    const topDeviceNames = sortedDevices
-      .slice(0, 2)
-      .map((device) => ("name" in device ? device.name : device.name));
+  // 상위 2개 기기 이름 추출 (현재 사용되지 않음)
+  // const topDeviceNames = sortedDevices.slice(0, 2).map((device) => device.name);
 
-    // homeDeviceData에서 해당 기기들 찾아서 반환
-    return homeDeviceData.filter((device) =>
-      topDeviceNames.includes(device.name)
-    );
-  };
+  // homeDeviceData에서 해당 기기들 찾아서 반환
+  // return homeDeviceData.filter((device) =>
+  //   topDeviceNames.includes(device.name)
+  // );
+  // };
 
-  const pinnedDevices = getTopUsageDevices();
+  // const pinnedDevices = getTopUsageDevices();
 
   // 기기별 사용량 데이터 (API 데이터 또는 Mock 데이터)
   const deviceUsageData = applianceUsage?.appliances?.map((appliance) => ({
