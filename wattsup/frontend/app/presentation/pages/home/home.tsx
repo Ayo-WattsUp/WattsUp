@@ -15,6 +15,8 @@ import {
   useUserTitle,
   useApplianceUsage,
 } from "../../../features/consumption/application/hooks/useUserTitle";
+// 예상 요금 API 훅 import
+import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -27,21 +29,21 @@ export default function Home() {
 
   // OAuth 결과 파라미터 처리
   useEffect(() => {
-    const auth = searchParams.get('auth');
-    const setup = searchParams.get('setup');
-    const message = searchParams.get('message');
-    const code = searchParams.get('code'); // authorization code
+    const auth = searchParams.get("auth");
+    const setup = searchParams.get("setup");
+    const message = searchParams.get("message");
+    const code = searchParams.get("code"); // authorization code
 
-    if (auth === 'success') {
+    if (auth === "success") {
       console.log("🎉 OAuth 로그인 성공!");
-      if (setup === 'complete') {
+      if (setup === "complete") {
         console.log("✅ SmartThings 설정 완료!");
       }
 
       // 저장된 토큰 정보 확인
-      const accessToken = localStorage.getItem('accessToken');
-      const refreshToken = localStorage.getItem('refreshToken');
-      const tokenType = localStorage.getItem('tokenType');
+      const accessToken = localStorage.getItem("accessToken");
+      const refreshToken = localStorage.getItem("refreshToken");
+      const tokenType = localStorage.getItem("tokenType");
 
       console.log("💾 저장된 토큰 정보:");
       console.log("📝 Access Token:", accessToken || "없음");
@@ -52,11 +54,14 @@ export default function Home() {
       console.log("🍪 전체 쿠키:", document.cookie);
 
       // 쿠키를 파싱해서 개별적으로 확인
-      const cookies = document.cookie.split(';').reduce((acc, cookie) => {
-        const [key, value] = cookie.trim().split('=');
-        acc[key] = value;
-        return acc;
-      }, {} as Record<string, string>);
+      const cookies = document.cookie.split(";").reduce(
+        (acc, cookie) => {
+          const [key, value] = cookie.trim().split("=");
+          acc[key] = value;
+          return acc;
+        },
+        {} as Record<string, string>
+      );
 
       console.log("🔍 파싱된 쿠키들:");
       Object.entries(cookies).forEach(([key, value]) => {
@@ -64,8 +69,16 @@ export default function Home() {
       });
 
       // 일반적인 토큰 쿠키 이름들 확인
-      const tokenCookieNames = ['refreshToken', 'refresh_token', 'accessToken', 'access_token', 'token', 'authToken', 'jwt'];
-      tokenCookieNames.forEach(name => {
+      const tokenCookieNames = [
+        "refreshToken",
+        "refresh_token",
+        "accessToken",
+        "access_token",
+        "token",
+        "authToken",
+        "jwt",
+      ];
+      tokenCookieNames.forEach((name) => {
         if (cookies[name]) {
           console.log(`✅ ${name} 쿠키 발견:`, cookies[name]);
         }
@@ -76,45 +89,45 @@ export default function Home() {
         console.log("🔑 Authorization Code 발견:", code);
         console.log("🔄 토큰 발급 API 호출 중...");
 
-        fetch('/smart/auth/token', {
-          method: 'POST',
+        fetch("/smart/auth/token", {
+          method: "POST",
           headers: {
-            'Content-Type': 'application/json',
+            "Content-Type": "application/json",
           },
-          credentials: 'include',
+          credentials: "include",
           body: JSON.stringify({
-            authorizationCode: code
+            authorizationCode: code,
+          }),
+        })
+          .then((response) => {
+            console.log("📡 토큰 발급 API 응답 상태:", response.status);
+            return response.json();
           })
-        })
-        .then(response => {
-          console.log("📡 토큰 발급 API 응답 상태:", response.status);
-          return response.json();
-        })
-        .then(data => {
-          console.log("✅ 토큰 발급 성공:", data);
-          if (data.success && data.data) {
-            console.log("📝 Access Token:", data.data.accessToken);
-            console.log("🔄 Refresh Token:", data.data.refreshToken);
-            console.log("⏰ Expires In:", data.data.expiresIn);
-            console.log("🏷️ Token Type:", data.data.tokenType);
+          .then((data) => {
+            console.log("✅ 토큰 발급 성공:", data);
+            if (data.success && data.data) {
+              console.log("📝 Access Token:", data.data.accessToken);
+              console.log("🔄 Refresh Token:", data.data.refreshToken);
+              console.log("⏰ Expires In:", data.data.expiresIn);
+              console.log("🏷️ Token Type:", data.data.tokenType);
 
-            // localStorage에 저장
-            localStorage.setItem('accessToken', data.data.accessToken);
-            localStorage.setItem('refreshToken', data.data.refreshToken);
-            localStorage.setItem('tokenType', data.data.tokenType);
-            console.log("💾 토큰이 localStorage에 저장되었습니다.");
-          }
-        })
-        .catch(error => {
-          console.error("❌ 토큰 발급 실패:", error);
-        });
+              // localStorage에 저장
+              localStorage.setItem("accessToken", data.data.accessToken);
+              localStorage.setItem("refreshToken", data.data.refreshToken);
+              localStorage.setItem("tokenType", data.data.tokenType);
+              console.log("💾 토큰이 localStorage에 저장되었습니다.");
+            }
+          })
+          .catch((error) => {
+            console.error("❌ 토큰 발급 실패:", error);
+          });
       } else {
         console.log("⚠️ Authorization Code가 URL에 없습니다.");
       }
 
       // 파라미터 정리 (중복 실행 방지)
       setSearchParams({}, { replace: true });
-    } else if (auth === 'error') {
+    } else if (auth === "error") {
       console.error("❌ OAuth 로그인 실패:", message);
       // 파라미터 정리
       setSearchParams({}, { replace: true });
@@ -126,19 +139,30 @@ export default function Home() {
   const { data: userTitle } = useUserTitle();
   const { data: applianceUsage } = useApplianceUsage("monthly");
 
-  // 로딩 상태 처리
-  // if (userLoading || titleLoading || usageLoading || powerLoading) {
-  //   return (
-  //     <div style={{ padding: "10px 0", textAlign: "center" }}>
-  //       <div>데이터를 불러오는 중...</div>
-  //     </div>
-  //   );
-  // }
+  // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
+  const {
+    data: billingForecast,
+    isLoading: billingLoading,
+    error: billingError,
+  } = useBillingForecast(1);
 
   // 에러 상태 처리
   if (userError) {
     console.warn("User data loading failed, using mock data");
   }
+
+  if (billingError) {
+    console.warn("Billing forecast loading failed, using mock data");
+  }
+
+  // 예상 요금 데이터 - API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  const billingData = billingForecast?.data || {
+    monthlyExpectedBill: homeCardData.monthlyExpectedBill,
+    previousMonthBill: homeCardData.previousMonthBill,
+    currency: homeCardData.currency,
+    savings: homeCardData.getSavingsInfo(),
+    comparisonImage: homeCardData.getComparisonImage(),
+  };
 
   // 사용량 기준으로 상위 2개 기기 선택
   // const getTopUsageDevices = () => {
@@ -299,7 +323,7 @@ export default function Home() {
                   title={cardData[currentSlide].title}
                 />
 
-                {/* 금액 */}
+                {/* 금액 - API 데이터 사용 */}
                 <div
                   style={{
                     display: "flex",
@@ -323,7 +347,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.monthlyExpectedBill.toLocaleString()}
+                      {billingData.monthlyExpectedBill.toLocaleString()}
                     </span>
                     <span
                       style={{
@@ -333,7 +357,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.currency}
+                      {billingData.currency}
                     </span>
                   </div>
                 </div>
@@ -350,9 +374,9 @@ export default function Home() {
                   justifyContent: "center",
                 }}
               >
-                {/* 비교 이미지 */}
+                {/* 비교 이미지 - API 데이터 사용 */}
                 <img
-                  src={homeCardData.getComparisonImage()}
+                  src={billingData.comparisonImage}
                   alt="절약 비교 이미지"
                   style={{
                     width: "100%",
@@ -361,7 +385,7 @@ export default function Home() {
                   }}
                 />
 
-                {/* 절약/낭비 메시지 */}
+                {/* 절약/낭비 메시지 - API 데이터 사용 */}
                 <span
                   style={{
                     position: "absolute",
@@ -375,7 +399,7 @@ export default function Home() {
                     zIndex: 10,
                   }}
                 >
-                  {homeCardData.getSavingsInfo().message}
+                  {billingData.savings.message}
                 </span>
               </div>
             </>

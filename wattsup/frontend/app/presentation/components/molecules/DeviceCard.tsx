@@ -9,8 +9,8 @@ export default function DeviceCard({ name, isOn, onClick }: DeviceCardProps) {
     <button
       onClick={onClick}
       style={{
-        width: "145px",
-        height: "100px",
+        width: "150px",
+        height: "110px",
         backgroundColor: isOn ? "#0088FE" : "#ffffff",
         border: "1px solid #e0e0e0",
         borderRadius: "12px",
@@ -20,7 +20,7 @@ export default function DeviceCard({ name, isOn, onClick }: DeviceCardProps) {
         alignItems: "center",
         justifyContent: "center",
         cursor: "pointer",
-        boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+        boxShadow: "0 1px 1px rgba(0,0,0,0.1)",
         transition: "all 0.2s ease",
       }}
     >
