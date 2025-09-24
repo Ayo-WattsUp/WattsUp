@@ -72,7 +72,7 @@ class MCPHttpAgent:
             "messages": [{"role": "user", "content": prompt}],
             "mcp_servers": [{
                     "type": "url",
-                    "url": "http://i13a201.p.ssafy.io:8000/mcp/",
+                    "url": "http://j13a201a.p.ssafy.io:8000/mcp/",
                     "name": "wattsup-ai-server",
                     "tool_configuration": {
                         "enabled": "true",
