@@ -12,35 +12,6 @@ export const savedRecommendationApi = {
   async getSavedRecommendation(recId: number): Promise<ApiResponse<RecommendationResponse>> {
     console.log("🔍 저장된 추천 상세 조회 (실제 API):", recId);
 
-    // 임시 목업 데이터 (API 500 에러 시 사용)
-    const mockData: ApiResponse<RecommendationResponse> = {
-      success: true,
-      data: {
-        id: recId,
-        userId: 1,
-        baseDeviceId: 123,
-        product: {
-          id: 2047,
-          category: "TV",
-          externalCode: "35842712",
-          name: "삼성전자 QLED KQ65QD60AFXKR",
-          brand: "Samsung",
-          price: 1046470,
-          currency: "KRW",
-          releaseDate: "2024-02-01",
-          powerWatts: 150,
-          specs: {
-            "화면 크기": "65인치",
-            "해상도": "4K UHD",
-            "패널": "QLED"
-          },
-          imageUrl: "https://via.placeholder.com/400x300/cccccc/333333?text=Samsung+TV"
-        },
-        rationale: "월간 12% 절감",
-        createdAt: "2025-09-22T03:46:40Z"
-      }
-    };
-
     try {
       const response = await httpClient.get<ApiResponse<RecommendationResponse>>(
         "/api/v1/recommendations/saved",
