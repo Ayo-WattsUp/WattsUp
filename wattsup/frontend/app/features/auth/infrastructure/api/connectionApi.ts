@@ -12,6 +12,7 @@ export interface ConnectionLoginResponse {
   success: boolean;
   data: {
     cookieSet: boolean;
+    token?: string; // 임시: 서버가 쿠키 대신 토큰을 응답으로 보낼 경우
   };
   error: null | object;
 }
@@ -61,8 +62,6 @@ export const connectionApi = {
           headers: {
             "Content-Type": "application/json",
           },
-          // 쿠키 설정을 위해 credentials 포함
-          withCredentials: true,
         }
       );
       console.log("✅ 연결 로그인 성공:", response.data);

@@ -41,11 +41,9 @@ export const httpClient = axios.create({
 // 요청 인터셉터
 httpClient.interceptors.request.use(
   (config) => {
-    // SmartThings API는 withCredentials를 false로 설정 (CORS 문제 해결)
-    if (config.url?.includes("/smartthings/") || config.url?.includes("/smart/auth/code")) {
-      config.withCredentials = false;
-      return config;
-    }
+    // 모든 API에서 withCredentials를 true로 유지 (쿠키 포함)
+    // SmartThings API도 쿠키가 필요할 수 있으므로 true로 설정
+    config.withCredentials = true;
 
     // 쿠키에서 JWT 토큰을 가져와서 Authorization 헤더에 추가
     const token = getAuthToken();
