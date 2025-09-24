@@ -69,7 +69,6 @@ export default function Login() {
             "linear-gradient(224deg, #B1FFDC 0%, #35A9FF 47%, #477DF9 75%, #585AF5 89%, #61A2E2 100%)",
         }}
       />
-
       {/* 와츠업 로고 (배경에 배치) */}
       <div
         style={{
@@ -92,7 +91,6 @@ export default function Login() {
           }}
         />
       </div>
-
       {/* 메인 타이틀 */}
       <div
         style={{
@@ -112,7 +110,6 @@ export default function Login() {
         <br />
         편리한 전력측정
       </div>
-
       {/* 설명 텍스트 */}
       <div
         style={{
@@ -131,7 +128,6 @@ export default function Login() {
         스마트 플러그로 실시간 전력 사용량을 측정하고 효율적인 에너지 관리를
         시작해보세요
       </div>
-
       {/* 새로 연결하기 버튼 배경 */}
       <div
         style={{
@@ -145,7 +141,6 @@ export default function Login() {
           zIndex: 2,
         }}
       />
-
       {/* 새로 연결하기 버튼 텍스트 */}
       <button
         onClick={handleSmartThingsLogin}
@@ -170,7 +165,6 @@ export default function Login() {
       >
         {smartThingsLogin.isPending ? "연결 중..." : "새로 연결하기"}
       </button>
-
       {/* 에러 메시지 표시 */}
       {smartThingsLogin.error && (
         <div
@@ -196,10 +190,9 @@ export default function Login() {
             : "SmartThings 연결에 실패했습니다. 다시 시도해주세요."}
         </div>
       )}
-
       {/* 가족계정 연결 텍스트 링크 */}
       <button
-        onClick={() => alert("가족계정 연결 기능은 아직 준비중입니다.")}
+        onClick={() => navigate("/home-code")}
         style={{
           position: "absolute",
           bottom: "max(50px, env(safe-area-inset-bottom))",
@@ -219,7 +212,6 @@ export default function Login() {
       >
         이미 계정이 있나요? 가족계정 연결하기
       </button>
-
       {/* 모달 오버레이 */}
       {isSignUp !== null && (
         <div
