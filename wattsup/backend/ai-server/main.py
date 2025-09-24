@@ -2,7 +2,7 @@
 WattsUp AI Server - FastAPI + MCP 서버
 """
 import asyncio, logging, time, httpx, inspect, traceback
-
+from fastapi.responses import Response, JSONResponse
 from contextlib import asynccontextmanager
 from typing import Optional
 from datetime import datetime
