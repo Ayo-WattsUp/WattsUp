@@ -1,0 +1,31 @@
+{
+    "appName": "ws-b8ff146e-764c-4b91-9682-b1d6af73cb09",
+    "appId": "498a3035-6151-402a-b2b7-59d488855f62",
+    "appType": "API_ONLY",
+    "principalType": "LOCATION",
+    "classifications": [
+        "CONNECTED_SERVICE"
+    ],
+    "displayName": "ws",
+    "description": "ws",
+    "singleInstance": true,
+    "installMetadata": {},
+    "owner": {
+        "ownerType": "USER",
+        "ownerId": "b7bff8a0-db23-388a-db27-877f46940e05"
+    },
+    "createdDate": "2025-09-18T05:32:23Z",
+    "lastUpdatedDate": "2025-09-20T16:47:48Z",
+    "apiOnly": {
+        "subscription": {
+            "targetUrl": "https://c9697023d9f9.ngrok-free.app/smart",
+            "targetStatus": "CONFIRMED"
+        }
+    },
+    "ui": {
+        "pluginId": "",
+        "pluginUri": "",
+        "dashboardCardsEnabled": false,
+        "preInstallDashboardCardsEnabled": false
+    }
+}
