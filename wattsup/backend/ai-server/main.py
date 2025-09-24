@@ -18,7 +18,7 @@ from app.core.config import settings
 #     RealTimeData, ModelInferenceResult,
 #     UserMetadataRequest, UserMetadataResponse, UserMetadata
 # )
-from app.adapters.mcp_tools import mcp_tools
+# from app.adapters.mcp_tools import mcp_tools, FastAPIMCPAdapter
 # from app.adapters.ml_model import power_model, recommendation_model
 # from app.adapters.realtime_processor import realtime_processor, data_collector
 from app.databases.database import get_db, db_manager
@@ -32,8 +32,10 @@ from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
 from app.databases.database_mongo import init_mongo, close_mongo
 
 from app.services.mcp_http_agent import mcp_agent
-
+from app.adapters.mcp_tools import router as mcp_tools_router
 from app.adapters.external_api_client import BusinessAPIClient
+
+from prometheus_fastapi_instrumentator import Instrumentator
 
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
@@ -84,6 +86,11 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# 🔥 Prometheus metrics 등록
+@app.on_event("startup")
+async def _startup():
+    Instrumentator().instrument(app).expose(app)
+
 # CORS 설정
 app.add_middleware(
     CORSMiddleware,
@@ -94,12 +101,18 @@ app.add_middleware(
 )
 
 # MCP 서버 등록 
-mcp_server = FastApiMCP(app)
-mcp_server.mount()
+
+mcp_server = FastApiMCP(
+    app,
+    name="wattsup-ai-server",
+    description="MCP Server for WattsUp AI Server")
+
+mcp_server.mount_http()
 
 # 사용자 메타데이터 라우터 등록
 app.include_router(user_metadata_router)
-
+# (!!) MCP 툴 라우터 등록
+app.include_router(mcp_tools_router)   # prefix는 라우터 내에서 지정
 # API 엔드포인트들
 
 @app.get("/")

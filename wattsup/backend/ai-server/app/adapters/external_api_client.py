@@ -16,30 +16,30 @@ logger = logging.getLogger(__name__)
 
 
 def _auth_headers(api_key: Optional[str]) -> Dict[str, str]:
-    h = {"Content-Type": "application/json"}
+    h = {
+        "Accept": "application/json",          # 추가
+        "Content-Type": "application/json",    # GET에도 무해하지만 Accept가 더 중요
+    }
     if api_key:
         h["Authorization"] = f"Bearer {api_key}"
     return h
 
 
 class BusinessAPIClient:
-    """
-    daily_pipeline.py가 기대하는 인터페이스
-      - fetch_all_users_metadata_today() -> List[Dict]
-      - fetch_house_daily_power(house_id: str, day: 'YYYY-MM-DD') -> List[Dict]
-    구현은 내부적으로 '하루치 전체 조회'를 사용하고 per-house는 캐시로 서빙
-    """
-
-    def __init__(self,
-                 base_url: str | None = None,
-                 st_base_url: str | None = None,  # deprecated
-                 api_key: str | None = None):
-        # self.business_url = (settings.business_server_url or "").rstrip("/")
-        self.base_url = (settings.st_server_url or "").rstrip("/")
+    def __init__(
+        self,
+        base_url: str | None = None,
+        st_base_url: str | None = None,  # deprecated
+        api_key: str | None = None
+    ):
+        # ✅ URL 우선순위 정리: 인자 > settings.business_server_url > settings.st_server_url
+        self.base_url = (
+            (base_url or getattr(settings, "business_server_url", None) or getattr(settings, "st_server_url", ""))
+            .rstrip("/")
+        )
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
         self.timeout = aiohttp.ClientTimeout(total=60)
 
-        # 엔드포인트 템플릿 (env에 없으면 기본 경로 사용)
         self.ops_url_tpl = (
             getattr(settings, "smart_ops_endpoint", None)
             or f"{self.base_url}/smart/daily/operations/{{date}}"
@@ -49,21 +49,19 @@ class BusinessAPIClient:
             or f"{self.base_url}/smart/daily/power-deltas/{{date}}"
         )
 
-        # power-deltas 전체 조회 캐시: { "YYYY-MM-DD": { houseId: [ {device_id,date,hourly_wh}, ... ] } }
         self._power_cache: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
 
-    async def close(self):
-        """호환용 (세션을 내부에서 매번 열어 닫으므로 실제 할 일은 없음)"""
-        return None
+    # 공통: 최상위 래퍼(data)에 들어있는 payload 추출
+    @staticmethod
+    def _unwrap(json_obj: Any) -> Dict[str, Any]:
+        if not isinstance(json_obj, dict):
+            return {}
+        payload = json_obj.get("data", json_obj)  # ✅ data 래퍼 대응
+        if not isinstance(payload, dict):
+            return {}
+        return payload
 
-    # ------------------------------------------------------------------
-    # 1) 하루치 전체 사용자 메타데이터(operations) 조회
-    # ------------------------------------------------------------------
     async def fetch_all_users_metadata_today(self, day: Optional[str] = None) -> List[Dict[str, Any]]:
-        """
-        /smart/daily/operations/:date
-        반환을 파이프라인이 기대하는 스키마로 정규화
-        """
         if not self.base_url:
             logger.error("[BusinessAPIClient] base_url 미설정. 빈 목록 반환.")
             return []
@@ -75,43 +73,50 @@ class BusinessAPIClient:
         try:
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
                 async with session.get(url, headers=headers) as resp:
+                    if resp.status == 404:
+                        logger.info(f"[BusinessAPIClient] operations {day}: 데이터 없음(404).")
+                        return []
                     if resp.status != 200:
                         text = await resp.text()
-                        logger.error(f"[BusinessAPIClient] operations 전체 조회 실패: {resp.status} {text}")
+                        logger.warning(f"[BusinessAPIClient] operations 조회 실패: {resp.status} {text[:300]}")
                         return []
-                    data = await resp.json()
+                    raw = await resp.json()
         except aiohttp.ClientError as e:
-            logger.error(f"[BusinessAPIClient] operations 연결 오류: {e}")
+            logger.warning(f"[BusinessAPIClient] operations 연결 오류: {e}")
             return []
         except Exception as e:
             logger.exception(f"[BusinessAPIClient] operations 예외: {e}")
             return []
 
-        # 예상 응답 형식: { houses: [ { houseId, appliances: [ { name, deviceId, active_inactive?... } ] } ] }
-        houses = data.get("houses", data if isinstance(data, list) else [])
+        payload = self._unwrap(raw)
+        houses = payload.get("houses", [])
         out: List[Dict[str, Any]] = []
 
-        for h in houses:
+        for h in houses or []:
             house_id = str(h.get("houseId") or "")
             if not house_id:
                 continue
 
-            apps_in = h.get("appliances", []) or []
             apps_out: List[Dict[str, Any]] = []
-            for ap in apps_in:
-                # active_inactive는 다양한 키에 대응
+            for ap in (h.get("appliances", []) or []):
                 active = (
                     ap.get("active_inactive")
                     or ap.get("operations")
                     or ap.get("opHours")
                     or []
                 )
-                # 에너지/소비 관련 값은 없을 수 있으므로 기본값 처리
+                # 문자열/None 안전 변환
+                def _to_float(x, default=0.0):
+                    try:
+                        return float(x)
+                    except Exception:
+                        return float(default)
+
                 apps_out.append({
                     "name": ap.get("name", "") or "",
                     "deviceId": ap.get("deviceId") or ap.get("device_id") or ap.get("stDeviceId") or "",
-                    "power_consumption": float(ap.get("power_consumption", 0.0) or 0.0),
-                    "energy_efficiency": float(ap.get("energy_efficiency", -1.0) or -1.0),
+                    "power_consumption": _to_float(ap.get("power_consumption", 0.0)),
+                    "energy_efficiency": _to_float(ap.get("energy_efficiency", -1.0), -1.0),
                     "active_inactive": active,
                 })
 
@@ -119,40 +124,20 @@ class BusinessAPIClient:
                 "houseId": house_id,
                 "houseType": int(h.get("houseType", 1) or 1),
                 "appliances": apps_out,
-                # 날씨 값이 없다면 0으로 채움
-                "temperature": float(h.get("temperature", 0.0) or 0.0),
-                "windchill": float(h.get("windchill", 0.0) or 0.0),
-                "humidity": float(h.get("humidity", 0.0) or 0.0),
+                "temperature": float(payload.get("temperature", 0.0) or 0.0),
+                "windchill": float(payload.get("windchill", 0.0) or 0.0),
+                "humidity": float(payload.get("humidity", 0.0) or 0.0),
                 "fetched_at": datetime.utcnow().isoformat(),
             })
 
         logger.info(f"[BusinessAPIClient] operations 정규화 완료 houses={len(out)} day={day}")
         return out
 
-    async def refresh_power_cache(self, day: str) -> None:
-        """해당 날짜의 power-deltas 캐시를 강제로 갱신."""
-        # 캐시 제거 후 다시 로드
-        self._power_cache.pop(day, None)
-        await self._ensure_power_cache(day, force=True)
-
-    async def clear_cache(self, day: Optional[str] = None) -> None:
-        """(옵션) 전체/특정일 캐시 지우기."""
-        if day is None:
-            self._power_cache.clear()
-        else:
-            self._power_cache.pop(day, None)
-    # ------------------------------------------------------------------
-    # 2) 하루치 전체 power-deltas를 미리 받아 캐싱 → per-house 서빙
-    # ------------------------------------------------------------------
     async def _ensure_power_cache(self, day: str, force: bool = False) -> None:
         if not force and day in self._power_cache:
             return
-        # 나머지 본문 동일, 다만 맨 앞에서 force일 때는 기존 캐시 삭제
         if force:
             self._power_cache.pop(day, None)
-            
-        if day in self._power_cache:
-            return
 
         if not self.base_url:
             logger.error("[BusinessAPIClient] base_url 미설정. power-deltas 캐시 생성 불가.")
@@ -165,14 +150,18 @@ class BusinessAPIClient:
         try:
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
                 async with session.get(url, headers=headers) as resp:
-                    if resp.status != 200:
-                        text = await resp.text()
-                        logger.error(f"[BusinessAPIClient] power-deltas 전체 조회 실패: {resp.status} {text}")
+                    if resp.status == 404:
+                        logger.info(f"[BusinessAPIClient] power-deltas {day}: 데이터 없음(404).")
                         self._power_cache[day] = {}
                         return
-                    data = await resp.json()
+                    if resp.status != 200:
+                        text = await resp.text()
+                        logger.warning(f"[BusinessAPIClient] power-deltas 조회 실패: {resp.status} {text[:300]}")
+                        self._power_cache[day] = {}
+                        return
+                    raw = await resp.json()
         except aiohttp.ClientError as e:
-            logger.error(f"[BusinessAPIClient] power-deltas 연결 오류: {e}")
+            logger.warning(f"[BusinessAPIClient] power-deltas 연결 오류: {e}")
             self._power_cache[day] = {}
             return
         except Exception as e:
@@ -180,35 +169,29 @@ class BusinessAPIClient:
             self._power_cache[day] = {}
             return
 
-        # 예상 응답 형식 (예시):
-        # { houses: [ { houseId, appliances: [ { name, deviceId, power_delta: [24] } ] } ] }
-        houses = data.get("houses", data if isinstance(data, list) else [])
+        payload = self._unwrap(raw)
+        houses = payload.get("houses", payload if isinstance(payload, list) else [])
         by_house: Dict[str, List[Dict[str, Any]]] = {}
 
-        for h in houses:
+        for h in houses or []:
             house_id = str(h.get("houseId") or "")
             if not house_id:
                 continue
-            payloads: List[Dict[str, Any]] = []
 
+            payloads: List[Dict[str, Any]] = []
             for ap in (h.get("appliances", []) or []):
                 dev = (ap.get("deviceId") or ap.get("device_id") or ap.get("stDeviceId") or "").strip()
-                hours = (
-                    ap.get("power_delta")
-                    or ap.get("hourly_wh")
-                    or ap.get("hours")
-                    or []
-                )
+                hours = ap.get("power_delta") or ap.get("hourly_wh") or ap.get("hours") or []
 
-                # dict 형태 ({"00":x,...})도 허용
                 if isinstance(hours, dict):
                     try:
+                        # {"00": {"wh": 0}, ...} or {"00": 0, ...} 모두 허용
                         hours = [float(hours[str(hh)].get("wh", hours[str(hh)])) for hh in range(24)]
                     except Exception:
                         hours = [float(hours.get(str(hh), hours.get(hh, 0.0))) for hh in range(24)]
 
                 if not dev or not isinstance(hours, list) or len(hours) != 24:
-                    logger.warning(f"[BusinessAPIClient] 잘못된 power-delta 항목 skip: {ap}")
+                    logger.warning(f"[BusinessAPIClient] 잘못된 power-delta 항목 skip: device={dev} len={len(hours) if isinstance(hours, list) else 'N/A'}")
                     continue
 
                 payloads.append({
@@ -238,3 +221,8 @@ class BusinessAPIClient:
                     return r.status == 200
         except Exception:
             return False
+
+            
+    async def close(self) -> None:
+        """Compatibility no-op: this client does not hold a persistent session."""
+        return None
