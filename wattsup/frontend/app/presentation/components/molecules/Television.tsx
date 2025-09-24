@@ -1,4 +1,4 @@
-import React from "react";
+// import React from "react";
 
 interface TelevisionProps {
   isOn: boolean;
@@ -272,7 +272,7 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
               right: "0",
               border: "3px solid #0f3f6d",
               height: "75px",
-              cursor: "pointer"
+              cursor: "pointer",
             }}
           >
             <div
@@ -550,7 +550,7 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
       </div>
 
       {/* CSS 애니메이션을 inline으로 추가 */}
-      <style jsx>{`
+      <style>{`
         @keyframes pulse {
           0%,
           100% {

@@ -149,10 +149,8 @@ export class UserService {
 
   // 기관코드 검증
   async verifyOrganizationCode(userInputCode: string): Promise<{
-    phoneNumber: string;
-    organizationId: number;
-    organizationName: string;
-    role: "EMPLOYEE" | "GUARDIAN" | "ADMIN";
+    success: boolean;
+    data: { isValid: boolean };
   }> {
     try {
       return await userApi.verifyOrganizationCode({ userInputCode });

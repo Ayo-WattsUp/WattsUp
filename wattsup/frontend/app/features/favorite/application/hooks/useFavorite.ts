@@ -18,7 +18,7 @@ export const useFavoriteCheck = (productId: number) => {
  * 즐겨찾기 목록 조회 훅
  */
 export const useFavorites = (params?: {
-  type?: 'device' | 'product';
+  type?: "device" | "product";
   page?: number;
   limit?: number;
   sort?: string;
@@ -42,15 +42,17 @@ export const useAddFavorite = () => {
 
   return useMutation({
     mutationFn: (productId: number) => favoriteApi.addFavorite(productId),
-    onSuccess: (data, productId) => {
+    onSuccess: (_, productId) => {
       // 즐겨찾기 목록 쿼리 무효화
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
       // 특정 제품의 즐겨찾기 확인 쿼리 무효화
-      queryClient.invalidateQueries({ queryKey: ["favorite", "check", productId] });
+      queryClient.invalidateQueries({
+        queryKey: ["favorite", "check", productId],
+      });
     },
     onError: (error) => {
       console.error("즐겨찾기 추가 실패:", error);
-    }
+    },
   });
 };
 
@@ -70,7 +72,7 @@ export const useRemoveFavorite = () => {
     },
     onError: (error) => {
       console.error("즐겨찾기 삭제 실패:", error);
-    }
+    },
   });
 };
 
@@ -99,7 +101,8 @@ export const useFavoriteToggle = (productId: number) => {
     try {
       if (isFavorite) {
         // 즐겨찾기 삭제 - 목록에서 favoriteId 찾기
-        const favoriteInfo = await favoriteApi.findFavoriteByProductId(productId);
+        const favoriteInfo =
+          await favoriteApi.findFavoriteByProductId(productId);
         if (favoriteInfo.favoriteId) {
           await removeFavoriteMutation.mutateAsync(favoriteInfo.favoriteId);
           setIsFavorite(false);
@@ -114,12 +117,21 @@ export const useFavoriteToggle = (productId: number) => {
     } finally {
       setIsLoading(false);
     }
-  }, [isFavorite, isLoading, productId, addFavoriteMutation, removeFavoriteMutation]);
+  }, [
+    isFavorite,
+    isLoading,
+    productId,
+    addFavoriteMutation,
+    removeFavoriteMutation,
+  ]);
 
   return {
     isFavorite,
-    isLoading: isLoading || addFavoriteMutation.isPending || removeFavoriteMutation.isPending,
+    isLoading:
+      isLoading ||
+      addFavoriteMutation.isPending ||
+      removeFavoriteMutation.isPending,
     toggleFavorite,
-    error: addFavoriteMutation.error || removeFavoriteMutation.error
+    error: addFavoriteMutation.error || removeFavoriteMutation.error,
   };
 };
