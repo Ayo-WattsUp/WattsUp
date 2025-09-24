@@ -67,11 +67,12 @@ export const connectionApi = {
       console.log("✅ 연결 로그인 성공:", response.data);
       console.log("🍪 쿠키 설정 상태:", response.data.data.cookieSet);
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("❌ 연결 로그인 실패:", error);
-      if (error.response) {
-        console.error("📋 서버 응답:", error.response.data);
-        console.error("📋 상태 코드:", error.response.status);
+      if (error && typeof error === 'object' && 'response' in error) {
+        const axiosError = error as { response: { data: unknown; status: number } };
+        console.error("📋 서버 응답:", axiosError.response.data);
+        console.error("📋 상태 코드:", axiosError.response.status);
       }
       throw error;
     }

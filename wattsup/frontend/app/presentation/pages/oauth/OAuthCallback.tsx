@@ -27,17 +27,20 @@ const OAuthCallback: React.FC = () => {
           console.log("🔗 새로운 연결 방식 사용:", locationId);
           setMessage("연결 코드 발급 중...");
 
-          await connectionProcess.startConnectionProcess(locationId);
+          try {
+            await connectionProcess.startConnectionProcess(locationId);
 
-          if (connectionProcess.isSuccess) {
+            // 성공적으로 완료되면
             setStatus("success");
             setMessage("연결 성공! 홈으로 이동합니다.");
             setTimeout(() => {
               navigate("/", { replace: true });
             }, 1500);
-          } else if (connectionProcess.isError) {
+          } catch (error: unknown) {
+            console.error("❌ 자동 연결 실패:", error);
             setStatus("error");
-            setMessage(connectionProcess.error || "연결 중 오류가 발생했습니다.");
+            const errorMessage = error instanceof Error ? error.message : "알 수 없는 오류";
+            setMessage("연결 중 오류가 발생했습니다: " + errorMessage);
           }
           return;
         }
@@ -102,7 +105,7 @@ const OAuthCallback: React.FC = () => {
     };
 
     handleOAuthCallback();
-  }, [location.search, navigate]);
+  }, [location.search, navigate, connectionProcess]);
 
   return (
     <div style={{
