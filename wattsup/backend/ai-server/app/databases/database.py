@@ -19,17 +19,20 @@ engine = None
 SessionLocal = None
 
 if settings.database_url:
+    print("mysql url인식 완료")
     try:
         from sqlalchemy import create_engine
         from sqlalchemy.orm import sessionmaker
-
+        print("MySQL 연결 시작")
         # 드라이버(예: psycopg2)가 없거나 URL이 잘못되면 여기서 예외가 납니다.
         engine = create_engine(
             settings.database_url,
             pool_pre_ping=True,
             future=True,
         )
+        print("engine 연결 완료")
         SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False, future=True)
+        print("sessionmaker 연결 완료")
         logger.info("SQLAlchemy engine initialized.")
     except Exception as e:
         logger.warning(f"SQL disabled (failed to init engine): {e}")
@@ -57,12 +60,14 @@ def get_db() -> Generator:
 # ------------------------------------------------------------------------------
 redis_client = None
 if settings.redis_url:
+    print("redis url인식 완료")
     try:
         import redis as _redis
-
+        print("redis 연결 시작")
         redis_client = _redis.from_url(settings.redis_url, decode_responses=True)
         # 연결 확인
         redis_client.ping()
+        print("redis 연결 완료")
         logger.info("Redis connected.")
     except Exception as e:
         logger.warning(f"Redis disabled (connection failed): {e}")

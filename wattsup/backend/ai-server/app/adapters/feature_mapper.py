@@ -76,7 +76,92 @@ def canonicalize_name(name: str | None) -> str:
     """임의의 기기명을 표준 영문 기기명으로 정규화. 실패 시 'etc'."""
     c = CANONICAL_NAME_MAP.get(_norm(name), None)
     return c if c else "etc"
+def _normalize_active_hours(x) -> List[int]:
+    """
+    active_inactive 입력을 '활성 시간 인덱스 리스트'로 정규화.
+    허용 형태:
+      - 길이 24 리스트(0/1/bool/문자열) -> 값이 참인 시각만
+      - 시간 인덱스 리스트 (예: [3,4,14])
+      - 딕셔너리: {"00": 1, "01": 0, ...} 또는 {"00": {"active":1}, ...}
+      - 문자열: "3,4,14" 또는 "010010..."(24자리)
+    반환: 0..23 범위의 정수, 중복 제거, 정렬
+    """
+    def _as_bool(v):
+        if isinstance(v, bool):
+            return v
+        try:
+            # "1"/"0", "true"/"false", 숫자 등
+            s = str(v).strip().lower()
+            if s in ("1", "true", "t", "yes", "y"):
+                return True
+            if s in ("0", "false", "f", "no", "n", "", "none", "null"):
+                return False
+            # 숫자형이면 0 초과만 True
+            return float(s) != 0.0
+        except Exception:
+            return False
 
+    hours: List[int] = []
+
+    # 1) 리스트
+    if isinstance(x, (list, tuple)):
+        if len(x) == 24:
+            for i, v in enumerate(x):
+                if _as_bool(v):
+                    hours.append(i)
+        else:
+            # 시간 인덱스 리스트로 간주
+            for v in x:
+                try:
+                    iv = int(v)
+                    if 0 <= iv < 24:
+                        hours.append(iv)
+                except Exception:
+                    continue
+
+    # 2) 딕셔너리
+    elif isinstance(x, dict):
+        for hh in range(24):
+            k1 = f"{hh:02d}"
+            k2 = str(hh)
+            v = x.get(k1, x.get(k2, None))
+            if isinstance(v, dict):
+                # {"active": 1} 또는 {"on":1} 등 추정
+                cand = v.get("active", v.get("on", v.get("value", v.get("wh", 0))))
+                if _as_bool(cand):
+                    hours.append(hh)
+            else:
+                if _as_bool(v):
+                    hours.append(hh)
+
+    # 3) 문자열
+    elif isinstance(x, str):
+        s = x.strip()
+        if "," in s:
+            # "3,4,14"
+            for p in s.split(","):
+                try:
+                    iv = int(p.strip())
+                    if 0 <= iv < 24:
+                        hours.append(iv)
+                except Exception:
+                    continue
+        elif len(s) == 24 and all(ch in "01" for ch in s):
+            # "010010..." 24자리
+            for i, ch in enumerate(s):
+                if ch == "1":
+                    hours.append(i)
+        else:
+            # 단일 숫자일 수 있음
+            try:
+                iv = int(s)
+                if 0 <= iv < 24:
+                    hours.append(iv)
+            except Exception:
+                pass
+
+    # 정리: 중복 제거 + 정렬
+    return sorted(set(hours))
 # -------------------------------
 # (중요) Type 매핑: 표준 영문 기기명으로 매칭
 #   - 학습/추론 일관성을 위해 여기만 수정해서 유지
@@ -227,7 +312,17 @@ def map_daily_inputs_to_features(
 
     device_name = str(target.get("name", "etc"))
     energy_efficiency = _safe_float(target.get("energy_efficiency"), -1.0)
-    active_hours = [int(h) for h in (target.get("active_inactive") or [])]
+
+    # ✅ 핵심: 다양한 포맷을 안전하게 정규화
+    active_hours = _normalize_active_hours(target.get("active_inactive"))
+
+    # (선택) 완전 공백이면 소비전력 기반 추론(>0을 가동으로 가정)
+    if not active_hours:
+        try:
+            arr = np.asarray(hourly_wh, dtype=float)
+            active_hours = [i for i, v in enumerate(arr) if np.isfinite(v) and v > 0]
+        except Exception:
+            active_hours = []
 
     static_51 = build_static_features(
         house_type=house_type,
@@ -243,5 +338,4 @@ def map_daily_inputs_to_features(
         humidity=humidity,
         active_hours=active_hours
     )
-
     return static_51, daily_59

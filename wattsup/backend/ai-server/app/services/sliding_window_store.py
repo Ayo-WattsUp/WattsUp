@@ -95,6 +95,7 @@ class SlidingWindowStore:
         win = self._get_or_create(device_id)
         sample = DailyPowerSample.from_hourly(device_id, day, hourly_wh)
         win.push(sample)
+        print("###########print window###########",win.get_window())
         return {
             "device_id": device_id,
             "day": day,
