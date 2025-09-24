@@ -154,16 +154,27 @@ export default function UserInfo() {
   };
 
   const uploadImageToS3 = async (file: File): Promise<string> => {
+    // 환경변수 값 확인 및 디버깅
+    const region = import.meta.env.VITE_AWS_REGION || "ap-northeast-2";
+    const accessKeyId = import.meta.env.VITE_AWS_ACCESS_KEY_ID;
+    const secretAccessKey = import.meta.env.VITE_AWS_SECRET_ACCESS_KEY;
+    const bucketName = import.meta.env.VITE_S3_BUCKET_NAME || "ssafywattsup";
+
+    console.log("🔧 S3 설정 확인:");
+    console.log("Region:", region);
+    console.log("AccessKey 존재:", !!accessKeyId);
+    console.log("SecretKey 존재:", !!secretAccessKey);
+    console.log("Bucket:", bucketName);
+
     const s3Client = new S3Client({
-      region: import.meta.env.VITE_AWS_REGION,
+      region: region,
       credentials: {
-        accessKeyId: import.meta.env.VITE_AWS_ACCESS_KEY_ID,
-        secretAccessKey: import.meta.env.VITE_AWS_SECRET_ACCESS_KEY,
+        accessKeyId: accessKeyId,
+        secretAccessKey: secretAccessKey,
       },
     });
 
     const fileName = `profile-images/${Date.now()}-${file.name}`;
-    const bucketName = import.meta.env.VITE_S3_BUCKET_NAME;
 
     try {
       // File을 ArrayBuffer로 변환
@@ -215,9 +226,10 @@ export default function UserInfo() {
         updateData.profileImgUrl = profileImageUrl;
       }
 
-      if (profileData?.data.email) {
-        updateData.email = profileData.data.email;
-      }
+      // email 업데이트 제거 (서버에서 허용하지 않을 수 있음)
+      // if (profileData?.data.email) {
+      //   updateData.email = profileData.data.email;
+      // }
 
       // 가족수 포함
       updateData.householdMembers = householdMembers;

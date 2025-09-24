@@ -22,16 +22,9 @@ export const  getJWTFromCookie = (): string | null => {
   // 현재 설정된 모든 쿠키 출력
   console.log('🍪 현재 설정된 모든 쿠키:', document.cookie);
 
-  // 일반적인 JWT 쿠키 이름들을 시도
+  // 실제로 사용하는 JWT 쿠키 이름
   const possibleCookieNames = [
-    'WATTSUP_AUTH',
-    'jwt',
-    'token',
-    'access_token',
-    'accessToken',
-    'auth_token',
-    'authToken',
-    'Authorization'
+    'WATTSUP_AUTH'  // 서버에서 설정하는 실제 쿠키 이름
   ];
 
   for (const cookieName of possibleCookieNames) {
@@ -44,14 +37,9 @@ export const  getJWTFromCookie = (): string | null => {
 
   console.log('🍪 쿠키에서 JWT 토큰을 찾을 수 없습니다. 시도한 쿠키 이름:', possibleCookieNames);
 
-  // localStorage에서도 토큰 찾기 시도
+  // localStorage에서도 토큰 찾기 시도 (개발용)
   const possibleStorageKeys = [
-    'jwt_token',
-    'WATTSUP_AUTH',
-    'jwt',
-    'token',
-    'access_token',
-    'accessToken'
+    'jwt_token'  // 개발 시 테스트용
   ];
 
   for (const key of possibleStorageKeys) {
