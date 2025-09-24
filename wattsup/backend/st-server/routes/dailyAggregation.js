@@ -10,12 +10,13 @@ const DailyPowerDelta = require('../models/mongodb/dailyPowerDelta');
 router.post("/aggregate", async (req, res) => {
     try {
         // 요청 본문에서 days 값을 가져오고, 없으면 기본값 1을 사용합니다.
-        const days = req.query || 1;
-        console.log(`🔄 [DailyAggregationAPI] 수동 일일 데이터 집계 요청. 기간: ${days}일`);
+        const { days } = req.query;
+        const d = days || 1;
+        console.log(`🔄 [DailyAggregationAPI] 수동 일일 데이터 집계 요청. 기간: ${d}일`);
 
         const results = [];
-        // 지정된 일수(days)만큼 반복하여 집계 함수를 호출합니다.
-        for (let i = 1; i <= days; i++) {
+        // 지정된 일수(d)만큼 반복하여 집계 함수를 호출합니다.
+        for (let i = 1; i <= d; i++) {
             console.log(`[API] ${i}일 전 데이터 집계 시작...`);
             // aggregateAndSaveDailyData 함수에 'i'를 넘겨주어 대상 날짜를 지정합니다.
             const result = await aggregateAndSaveDailyData(i);
@@ -25,7 +26,7 @@ router.post("/aggregate", async (req, res) => {
 
         res.json({
             success: true,
-            message: `${days}일간의 데이터 집계를 성공적으로 완료했습니다.`,
+            message: `${d}일간의 데이터 집계를 성공적으로 완료했습니다.`,
             data: results
         });
 
