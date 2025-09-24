@@ -12,7 +12,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
-          proxy.on("proxyReq", (proxyReq, req, _res) => {
+          proxy.on("proxyReq", (_proxyReq, req, _res) => {
             console.log(
               "🚀 Proxying request:",
               req.method,
@@ -28,7 +28,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
-          proxy.on("proxyReq", (proxyReq, req, _res) => {
+          proxy.on("proxyReq", (_proxyReq, req, _res) => {
             console.log(
               "📊 Proxying analytics:",
               req.method,
@@ -45,7 +45,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
         configure: (proxy, _options) => {
-          proxy.on("proxyReq", (proxyReq, req, _res) => {
+          proxy.on("proxyReq", (_proxyReq, req, _res) => {
             console.log(
               "🔌 Proxying SmartThings:",
               req.method,

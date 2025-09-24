@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecommendationService } from "../services/RecommendationService";
-import type { RecommendationResponse } from "../../domain/Recommendation";
+// import type { RecommendationResponse } from "../../domain/Recommendation";
 
 const recommendationService = new RecommendationService();
 

@@ -1,4 +1,4 @@
-import React from 'react';
+// import React from 'react';
 
 interface WashingMachineProps {
   isOn: boolean;
@@ -7,306 +7,349 @@ interface WashingMachineProps {
 
 export function WashingMachine({ isOn, onToggle }: WashingMachineProps) {
   return (
-    <div style={{
-      width: '100%',
-      height: '100%',
-      display: 'flex',
-      alignItems: 'flex-end',
-      justifyContent: 'center',
-      position: 'relative',
-      paddingBottom: '20px'
-    }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        alignItems: "flex-end",
+        justifyContent: "center",
+        position: "relative",
+        paddingBottom: "20px",
+      }}
+    >
       <div
         onClick={onToggle}
         style={{
-          position: 'relative',
-          width: '90%',
-          height: '60%',
-          background: 'linear-gradient(145deg, #f0f0f0, #e0e0e0)',
-          borderRadius: '8px',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-          overflow: 'hidden',
-          cursor: 'pointer',
-          animation: isOn ? 'washing-shake 3s ease-in-out infinite' : 'none',
-          transformOrigin: '50% 120%'
+          position: "relative",
+          width: "90%",
+          height: "60%",
+          background: "linear-gradient(145deg, #f0f0f0, #e0e0e0)",
+          borderRadius: "8px",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
+          overflow: "hidden",
+          cursor: "pointer",
+          animation: isOn ? "washing-shake 3s ease-in-out infinite" : "none",
+          transformOrigin: "50% 120%",
         }}
       >
         {/* 세제함 */}
-        <div style={{
-          position: 'absolute',
-          top: '8px',
-          left: '8px',
-          width: '30px',
-          height: '15px',
-          border: '1px solid #999',
-          background: '#f5f5f5',
-          borderRadius: '0 0 4px 0'
-        }}>
-          <div style={{
-            position: 'absolute',
-            bottom: '2px',
-            right: '2px',
-            width: '20px',
-            height: '4px',
-            background: '#999',
-            borderRadius: '0 0 2px 0'
-          }} />
+        <div
+          style={{
+            position: "absolute",
+            top: "8px",
+            left: "8px",
+            width: "30px",
+            height: "15px",
+            border: "1px solid #999",
+            background: "#f5f5f5",
+            borderRadius: "0 0 4px 0",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              bottom: "2px",
+              right: "2px",
+              width: "20px",
+              height: "4px",
+              background: "#999",
+              borderRadius: "0 0 2px 0",
+            }}
+          />
         </div>
 
         {/* 컨트롤 패널 */}
-        <div style={{
-          position: 'absolute',
-          left: '45px',
-          top: '10px',
-          width: '15px',
-          height: '8px',
-          background: '#333',
-          borderRadius: '2px'
-        }}>
-          <div style={{
-            position: 'absolute',
-            right: '2px',
-            top: '1px',
-            width: '3px',
-            height: '6px',
-            borderRadius: '50%',
-            background: isOn ? '#4ade80' : '#6b7280',
-            animation: isOn ? 'pulse 1s infinite' : 'none'
-          }} />
+        <div
+          style={{
+            position: "absolute",
+            left: "45px",
+            top: "10px",
+            width: "15px",
+            height: "8px",
+            background: "#333",
+            borderRadius: "2px",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              right: "2px",
+              top: "1px",
+              width: "3px",
+              height: "6px",
+              borderRadius: "50%",
+              background: isOn ? "#4ade80" : "#6b7280",
+              animation: isOn ? "pulse 1s infinite" : "none",
+            }}
+          />
         </div>
 
         {/* 세탁기 문 (원형 창) */}
-        <div style={{
-          position: 'absolute',
-          left: '50%',
-          top: '60%',
-          transform: 'translate(-50%, -50%)',
-          width: '70px',
-          height: '70px',
-          background: 'white',
-          borderRadius: '50%',
-          border: '3px solid #999',
-          overflow: 'hidden',
-          boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.2)'
-        }}>
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "60%",
+            transform: "translate(-50%, -50%)",
+            width: "70px",
+            height: "70px",
+            background: "white",
+            borderRadius: "50%",
+            border: "3px solid #999",
+            overflow: "hidden",
+            boxShadow: "inset 0 2px 8px rgba(0,0,0,0.2)",
+          }}
+        >
           {/* 문 반사광 */}
-          <div style={{
-            position: 'absolute',
-            top: '2px',
-            left: '2px',
-            width: '60px',
-            height: '60px',
-            borderRadius: '50%',
-            opacity: 0.3,
-            background: 'radial-gradient(circle at 30% 30%, white 20%, transparent 50%)'
-          }} />
+          <div
+            style={{
+              position: "absolute",
+              top: "2px",
+              left: "2px",
+              width: "60px",
+              height: "60px",
+              borderRadius: "50%",
+              opacity: 0.3,
+              background:
+                "radial-gradient(circle at 30% 30%, white 20%, transparent 50%)",
+            }}
+          />
 
           {/* 드럼 내부 */}
-          <div style={{
-            position: 'absolute',
-            width: '55px',
-            height: '55px',
-            borderRadius: '50%',
-            background: '#333',
-            overflow: 'hidden',
-            top: '5px',
-            left: '5px',
-            animation: isOn ? 'washing-spin 4s linear infinite' : 'none'
-          }}>
+          <div
+            style={{
+              position: "absolute",
+              width: "55px",
+              height: "55px",
+              borderRadius: "50%",
+              background: "#333",
+              overflow: "hidden",
+              top: "5px",
+              left: "5px",
+              animation: isOn ? "washing-spin 4s linear infinite" : "none",
+            }}
+          >
             {/* 드럼 구멍들 */}
-            <div style={{
-              position: 'absolute',
-              inset: '8px',
-              borderRadius: '50%'
-            }}>
+            <div
+              style={{
+                position: "absolute",
+                inset: "8px",
+                borderRadius: "50%",
+              }}
+            >
               {[...Array(8)].map((_, i) => (
                 <div
                   key={i}
                   style={{
-                    position: 'absolute',
-                    width: '3px',
-                    height: '3px',
-                    background: '#555',
-                    borderRadius: '50%',
-                    top: '50%',
-                    left: '50%',
-                    transform: `translate(-50%, -50%) rotate(${i * 45}deg) translateY(-12px)`
+                    position: "absolute",
+                    width: "3px",
+                    height: "3px",
+                    background: "#555",
+                    borderRadius: "50%",
+                    top: "50%",
+                    left: "50%",
+                    transform: `translate(-50%, -50%) rotate(${i * 45}deg) translateY(-12px)`,
                   }}
                 />
               ))}
             </div>
-
-
-
           </div>
 
           {/* 고정된 물 효과 - 드럼과 같은 위치지만 z-index로 위에 */}
           {isOn && (
-            <div style={{
-              position: 'absolute',
-              top: '5px',
-              left: '5px',
-              width: '55px',
-              height: '55px',
-              borderRadius: '50%',
-              overflow: 'hidden',
-              zIndex: 3,
-              pointerEvents: 'none'
-            }}>
-              <div style={{
-                position: 'absolute',
-                bottom: '5px',
-                left: '0',
-                right: '0',
-                top: '5px',
-                overflow: 'hidden',
-                borderRadius: '50%'
-              }}>
+            <div
+              style={{
+                position: "absolute",
+                top: "5px",
+                left: "5px",
+                width: "55px",
+                height: "55px",
+                borderRadius: "50%",
+                overflow: "hidden",
+                zIndex: 3,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "5px",
+                  left: "0",
+                  right: "0",
+                  top: "5px",
+                  overflow: "hidden",
+                  borderRadius: "50%",
+                }}
+              >
                 {/* 하단 물 - 파도 아래 영역 채움 */}
-                <div style={{
-                  position: 'absolute',
-                  top: '30px',
-                  left: '0',
-                  right: '0',
-                  bottom: '0',
-                  background: '#93c5fd',
-                  opacity: 0.6,
-                  borderRadius: '50%'
-                }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "30px",
+                    left: "0",
+                    right: "0",
+                    bottom: "0",
+                    background: "#93c5fd",
+                    opacity: 0.6,
+                    borderRadius: "50%",
+                  }}
+                />
 
                 {/* 상단 웨이브 레이어 1 */}
-                <div style={{
-                  position: 'absolute',
-                  top: '10px',
-                  left: '0',
-                  right: '0',
-                  height: '25px',
-                  background: '#bfdbfe',
-                  opacity: 0.7,
-                  animation: 'water-wave-1 2s ease-in-out infinite'
-                }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "10px",
+                    left: "0",
+                    right: "0",
+                    height: "25px",
+                    background: "#bfdbfe",
+                    opacity: 0.7,
+                    animation: "water-wave-1 2s ease-in-out infinite",
+                  }}
+                />
 
                 {/* 상단 웨이브 레이어 2 */}
-                <div style={{
-                  position: 'absolute',
-                  top: '15px',
-                  left: '0',
-                  right: '0',
-                  height: '20px',
-                  background: '#93c5fd',
-                  opacity: 0.5,
-                  animation: 'water-wave-2 1.8s ease-in-out infinite 0.3s'
-                }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "15px",
+                    left: "0",
+                    right: "0",
+                    height: "20px",
+                    background: "#93c5fd",
+                    opacity: 0.5,
+                    animation: "water-wave-2 1.8s ease-in-out infinite 0.3s",
+                  }}
+                />
 
                 {/* 고정된 거품 효과 */}
-                <div style={{
-                  position: 'absolute',
-                  top: '20%',
-                  left: '30%',
-                  width: '2px',
-                  height: '2px',
-                  background: 'white',
-                  borderRadius: '50%',
-                  opacity: 0.9,
-                  animation: 'bubble-float 2s ease-in-out infinite'
-                }} />
-                <div style={{
-                  position: 'absolute',
-                  top: '10%',
-                  right: '35%',
-                  width: '1.5px',
-                  height: '1.5px',
-                  background: 'white',
-                  borderRadius: '50%',
-                  opacity: 0.7,
-                  animation: 'bubble-float 2.5s ease-in-out infinite 0.5s'
-                }} />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "20%",
+                    left: "30%",
+                    width: "2px",
+                    height: "2px",
+                    background: "white",
+                    borderRadius: "50%",
+                    opacity: 0.9,
+                    animation: "bubble-float 2s ease-in-out infinite",
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "10%",
+                    right: "35%",
+                    width: "1.5px",
+                    height: "1.5px",
+                    background: "white",
+                    borderRadius: "50%",
+                    opacity: 0.7,
+                    animation: "bubble-float 2.5s ease-in-out infinite 0.5s",
+                  }}
+                />
               </div>
             </div>
           )}
 
           {/* 독립적인 세탁물 - 드럼과 분리된 별도 레이어 */}
           {isOn && (
-            <div style={{
-              position: 'absolute',
-              top: '5px',
-              left: '5px',
-              width: '55px',
-              height: '55px',
-              borderRadius: '50%',
-              overflow: 'hidden',
-              zIndex: 4,
-              pointerEvents: 'none'
-            }}>
+            <div
+              style={{
+                position: "absolute",
+                top: "5px",
+                left: "5px",
+                width: "55px",
+                height: "55px",
+                borderRadius: "50%",
+                overflow: "hidden",
+                zIndex: 4,
+                pointerEvents: "none",
+              }}
+            >
               {/* 세탁물 1 */}
-              <div style={{
-                position: 'absolute',
-                bottom: '14px',
-                left: '8px',
-                width: '25px',
-                height: '15px',
-                background: '#22c55e',
-                borderRadius: '40%',
-                opacity: 0.8,
-                animation: 'laundry-tumble-1 5s ease-in-out infinite'
-              }} />
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "14px",
+                  left: "8px",
+                  width: "25px",
+                  height: "15px",
+                  background: "#22c55e",
+                  borderRadius: "40%",
+                  opacity: 0.8,
+                  animation: "laundry-tumble-1 5s ease-in-out infinite",
+                }}
+              />
               {/* 세탁물 2 */}
-              <div style={{
-                position: 'absolute',
-                bottom: '10px',
-                right: '12px',
-                width: '20px',
-                height: '12px',
-                background: '#3b82f6',
-                borderRadius: '60%',
-                opacity: 0.7,
-                animation: 'laundry-tumble-2 6s ease-in-out infinite 1s'
-              }} />
+              <div
+                style={{
+                  position: "absolute",
+                  bottom: "10px",
+                  right: "12px",
+                  width: "20px",
+                  height: "12px",
+                  background: "#3b82f6",
+                  borderRadius: "60%",
+                  opacity: 0.7,
+                  animation: "laundry-tumble-2 6s ease-in-out infinite 1s",
+                }}
+              />
             </div>
           )}
-
         </div>
 
         {/* 브랜드 라벨 */}
-        <div style={{
-          position: 'absolute',
-          top: '4px',
-          right: '8px',
-          fontSize: '6px',
-          opacity: 0.6,
-          color: '#333'
-        }}>
+        <div
+          style={{
+            position: "absolute",
+            top: "4px",
+            right: "8px",
+            fontSize: "6px",
+            opacity: 0.6,
+            color: "#333",
+          }}
+        >
           SAMSUNG
         </div>
 
         {/* 상태 표시등들 */}
-        <div style={{
-          position: 'absolute',
-          top: '4px',
-          left: '65px',
-          display: 'flex',
-          gap: '2px'
-        }}>
-          <div style={{
-            width: '3px',
-            height: '3px',
-            borderRadius: '50%',
-            background: isOn ? '#3b82f6' : '#9ca3af',
-            animation: isOn ? 'pulse 1s infinite' : 'none'
-          }} />
-          <div style={{
-            width: '3px',
-            height: '3px',
-            borderRadius: '50%',
-            background: isOn ? '#22c55e' : '#9ca3af',
-            animation: isOn ? 'pulse 1s infinite' : 'none',
-            animationDelay: '0.5s'
-          }} />
+        <div
+          style={{
+            position: "absolute",
+            top: "4px",
+            left: "65px",
+            display: "flex",
+            gap: "2px",
+          }}
+        >
+          <div
+            style={{
+              width: "3px",
+              height: "3px",
+              borderRadius: "50%",
+              background: isOn ? "#3b82f6" : "#9ca3af",
+              animation: isOn ? "pulse 1s infinite" : "none",
+            }}
+          />
+          <div
+            style={{
+              width: "3px",
+              height: "3px",
+              borderRadius: "50%",
+              background: isOn ? "#22c55e" : "#9ca3af",
+              animation: isOn ? "pulse 1s infinite" : "none",
+              animationDelay: "0.5s",
+            }}
+          />
         </div>
       </div>
 
       {/* CSS 애니메이션 - 로더 기반 */}
-      <style jsx>{`
+      <style>{`
         @keyframes washing-shake {
           65%, 80%, 88%, 96% {
             transform: rotate(0.5deg);

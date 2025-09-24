@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
-import {
-  consumptionApi,
-  PowerUsageReportResponse,
-} from "../../infrastructure/api/consumptionApi";
+import { consumptionApi } from "../../infrastructure/api/consumptionApi";
+import type { PowerUsageReportResponse } from "../../infrastructure/api/consumptionApi";
 
 export const usePowerUsageReport = (days: number) => {
   const [data, setData] = useState<PowerUsageReportResponse | null>(null);

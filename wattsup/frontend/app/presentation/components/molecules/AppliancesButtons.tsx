@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Refrigerator, AirVent, WashingMachine, Monitor } from "lucide-react";
 
 interface ApplianceButtonProps {
@@ -60,9 +60,8 @@ interface AppliancesButtonsProps {
 
 export default function AppliancesButtons({
   selectedAppliance = "냉장고",
-  onApplianceSelect
+  onApplianceSelect,
 }: AppliancesButtonsProps) {
-
   const getApplianceIcon = (label: string, isSelected: boolean) => {
     const iconColor = isSelected ? "white" : "#374151";
     const iconSize = 32;
