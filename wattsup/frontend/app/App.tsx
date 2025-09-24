@@ -8,6 +8,7 @@ import Appliances from "./presentation/pages/appliances/Appliances";
 import ConsumptionPattern from "./presentation/pages/pattern/Pattern";
 import UserInfo from "./presentation/pages/user-info/UserInfo";
 import Login from "./presentation/pages/login/Login";
+import HomeCode from "./presentation/pages/login/HomeCode";
 import Notifications from "./presentation/pages/notifications/Notifications";
 import Recommend from "./presentation/pages/recommend/Recommend";
 import OAuthCallback from "./presentation/pages/oauth/OAuthCallback";
@@ -30,13 +31,17 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/home-code" element={<HomeCode />} />
           <Route path="/oauth/callback" element={<OAuthCallback />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/recommend" element={<Recommend />} />
           <Route path="/" element={<AppLayout />}>
             <Route index element={<Home />} />
             <Route path="appliances" element={<Appliances />} />
-            <Route path="consumption-pattern" element={<ConsumptionPattern />} />
+            <Route
+              path="consumption-pattern"
+              element={<ConsumptionPattern />}
+            />
             <Route path="user-info" element={<UserInfo />} />
           </Route>
         </Routes>
