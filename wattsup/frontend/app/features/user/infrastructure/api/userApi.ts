@@ -26,7 +26,6 @@ import type {
   SmartThingsOAuthResponseDto,
   SmartThingsOAuthCallbackResponseDto,
   AccessTokenRequestDto,
-  AccessTokenResponseDto,
 } from "../dto/UserDto";
 
 interface ApiResponse<T> {
@@ -276,8 +275,9 @@ export const userApi = {
     // 임시 응답 반환 (실제로는 페이지가 리다이렉트됨)
     return {
       success: true,
-      redirectUrl: oauthUrl,
-      message: "SmartThings 로그인 페이지로 리다이렉트 중..."
+      data: {
+        redirectUrl: oauthUrl,
+      }
     };
   },
 
@@ -331,9 +331,10 @@ export const userApi = {
     // 백엔드 응답을 프론트엔드 형식에 맞게 변환
     return {
       success: response.data.success,
-      message: response.data.success ? "OAuth 콜백 처리 성공" : "OAuth 콜백 처리 실패",
-      authorizationCode: response.data.data.authorizationCode,
-      state: response.data.data.state,
+      data: {
+        authorizationCode: response.data.data.authorizationCode,
+        state: response.data.data.state,
+      }
     };
   },
 

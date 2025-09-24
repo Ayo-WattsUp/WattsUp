@@ -142,7 +142,6 @@ export default function Home() {
   // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
   const {
     data: billingForecast,
-    isLoading: billingLoading,
     error: billingError,
   } = useBillingForecast(1);
 
