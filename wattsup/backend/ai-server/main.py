@@ -155,6 +155,58 @@ async def log_incoming_mcp(request: Request, call_next):
         )
     return resp
 
+mcp_app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+@mcp_app.api_route("/_debug/ping", methods=["GET", "HEAD", "POST", "OPTIONS"])
+async def mcp_debug_ping(
+    request: Request,
+):
+    """
+    MCP 서브앱용 핑/에코 엔드포인트.
+    - 외부 경로: https://<host>/ai/mcp/_debug/ping
+    - GET/HEAD/POST/OPTIONS 모두 허용
+    """
+    # 클라이언트/프록시 관련 힌트
+    client = request.client.host if request.client else None
+    xfwd_for = request.headers.get("x-forwarded-for")
+    xfwd_proto = request.headers.get("x-forwarded-proto")
+    host = request.headers.get("host")
+
+    # 바디는 POST일 때만 살짝 확인(크기만)
+    body_len = None
+    try:
+        if request.method == "POST":
+            b = await request.body()
+            body_len = len(b) if b is not None else 0
+    except Exception:
+        body_len = -1  # 읽기 실패 표시
+
+    # 응답
+    return {
+        "ok": True,
+        "app": "mcp_app",
+        "now": datetime.now().isoformat(),
+        "method": request.method,
+        "url": str(request.url),
+        "client_ip": client,
+        "x_forwarded_for": xfwd_for,
+        "x_forwarded_proto": xfwd_proto,
+        "host_header": host,
+        "headers_sample": {
+            "user-agent": request.headers.get("user-agent"),
+            "accept": request.headers.get("accept"),
+            "content-type": request.headers.get("content-type"),
+        },
+        "body_len": body_len,
+        "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
+    }
+    
 FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app)
