@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Clipboard } from "lucide-react";
+import { httpClient } from "../../../shared/infrastructure/api/httpClient";
 
 export default function HomeCode() {
   const [code, setCode] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
   const navigate = useNavigate();
 
-  const handleCodeChange = (value: string) => {
-    // 숫자와 영어 대문자만 허용하고 6자리로 제한
-    const validValue = value.replace(/[^0-9A-Z]/g, "").slice(0, 6);
-    setCode(validValue);
-  };
-
   const handleInputChange = (index: number, value: string) => {
+    // 에러 상태 초기화
+    if (isError) {
+      setIsError(false);
+    }
+
     // 숫자와 영어 대문자만 허용 (소문자는 대문자로 변환)
     const upperValue = value.toUpperCase();
     const validValue = upperValue.replace(/[^0-9A-Z]/g, "");
@@ -99,14 +100,25 @@ export default function HomeCode() {
     }
 
     setIsLoading(true);
+    setIsError(false);
     try {
-      // TODO: API 호출로 코드 검증
-      console.log("입력된 코드:", code);
-      // 성공 시 홈으로 이동
-      navigate("/");
-    } catch (error) {
+      // 가족코드로 로그인 API 호출
+      const response = await httpClient.post("/api/v1/auth/connection-login", {
+        connectionCode: code,
+      });
+
+      console.log("API 응답:", response.data); // 디버깅용
+
+      if (response.data.success && response.data.data.cookieSet) {
+        // 로그인 성공 - JWT가 HttpOnly 쿠키로 설정됨
+        console.log("가족계정 연결 성공!");
+        navigate("/");
+      } else {
+        setIsError(true);
+      }
+    } catch (error: unknown) {
       console.error("코드 검증 실패:", error);
-      alert("잘못된 코드입니다. 다시 시도해주세요.");
+      setIsError(true);
     } finally {
       setIsLoading(false);
     }
@@ -196,12 +208,14 @@ export default function HomeCode() {
           style={{
             fontSize: "14px",
             fontFamily: "Paperlogy-4Regular, sans-serif",
-            color: "#666",
+            color: isError ? "#ff4444" : "#666",
             marginBottom: "32px",
             lineHeight: "1.5",
           }}
         >
-          6자리 코드를 입력해주세요
+          {isError
+            ? "올바른 코드를 입력해주세요."
+            : "6자리 코드를 입력해주세요"}
         </p>
 
         {/* 코드 입력 필드 컨테이너 */}
@@ -258,14 +272,20 @@ export default function HomeCode() {
               style={{
                 width: "40px",
                 height: "48px",
-                border: `2px solid ${code[index] ? "#477DF9" : "#e0e0e0"}`,
+                border: `2px solid ${
+                  isError ? "#ff4444" : code[index] ? "#477DF9" : "#e0e0e0"
+                }`,
                 borderRadius: "8px",
                 textAlign: "center",
                 fontSize: "20px",
                 fontFamily: "Paperlogy-5Medium, sans-serif",
                 fontWeight: "500",
-                color: "#333",
-                backgroundColor: code[index] ? "#f0f4ff" : "white",
+                color: isError ? "#ff4444" : "#333",
+                backgroundColor: isError
+                  ? "#fff5f5"
+                  : code[index]
+                    ? "#f0f4ff"
+                    : "white",
                 transition: "all 0.2s ease",
                 outline: "none",
                 textTransform: "uppercase",
