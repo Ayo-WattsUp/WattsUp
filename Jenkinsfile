@@ -240,7 +240,7 @@ pipeline {
                     steps {
                         echo "Deploying FastAPI [AI-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh ai-server'"
                         }
                     }
                 }
