@@ -45,10 +45,8 @@ export const favoriteApi = {
    * GET /api/v1/favorites
    */
   async getFavorites(params?: {
-    type?: "device" | "product";
     page?: number;
     limit?: number;
-    sort?: string;
   }): Promise<FavoriteListResponseDto> {
     console.log("📋 즐겨찾기 목록 조회 (실제 API):", params);
 
@@ -93,12 +91,11 @@ export const favoriteApi = {
    * 즐겨찾기 추가 API
    * POST /api/v1/favorites
    */
-  async addFavorite(productId: number): Promise<FavoriteCreateResponseDto> {
-    console.log("➕ 즐겨찾기 추가 (실제 API):", productId);
+  async addFavorite(recId: number): Promise<FavoriteCreateResponseDto> {
+    console.log("➕ 즐겨찾기 추가 (실제 API):", recId);
 
     const requestBody = {
-      type: "product",
-      productId: productId,
+      recId: recId,
     };
 
     try {
@@ -129,7 +126,7 @@ export const favoriteApi = {
    * 즐겨찾기 삭제 API
    * DELETE /api/v1/favorites/{favoriteId}
    */
-  async removeFavorite(favoriteId: number): Promise<FavoriteDeleteResponseDto> {
+  async removeFavorite(favoriteId: string): Promise<FavoriteDeleteResponseDto> {
     console.log("➖ 즐겨찾기 삭제 (실제 API):", favoriteId);
 
     try {
@@ -164,7 +161,7 @@ export const favoriteApi = {
       );
       return {
         isFavorite: !!favorite,
-        favoriteId: favorite ? favorite.productId : undefined, // 임시로 productId 사용
+        favoriteId: favorite?.favoriteId,
       };
     } catch (error) {
       console.error("즐겨찾기 확인 실패:", error);
