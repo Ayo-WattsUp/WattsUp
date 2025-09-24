@@ -66,10 +66,11 @@ export const useConnectionProcess = () => {
 
       setCurrentStep('success');
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("❌ 연결 프로세스 실패:", error);
       setCurrentStep('error');
-      setError(error.message || '연결 중 오류가 발생했습니다.');
+      const errorMessage = error instanceof Error ? error.message : '연결 중 오류가 발생했습니다.';
+      setError(errorMessage);
     }
   };
 
