@@ -4,6 +4,8 @@ pipeline {
     environment {
         DOCKERHUB_USERNAME = 'youngh0'
         GIT_HASH = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+        A201 = 'j13a201.p.ssafy.io'
+        A201A = 'j13a201a.p.ssafy.io'
     }
 
     agent any
@@ -200,7 +202,7 @@ pipeline {
                     steps {
                         echo "Deploying Spring Boot [business-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh business-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh business-server'"
                         }
                     }
                 }
@@ -210,7 +212,7 @@ pipeline {
                     steps {
                         echo "Deploying React [frontend]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh frontend'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh frontend'"
                         }
                     }
                 }
@@ -220,7 +222,7 @@ pipeline {
                     steps {
                         echo "Deploying Node.js [smartthings-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull st-server && docker-compose up -d --force-recreate st-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull st-server && docker-compose up -d --force-recreate st-server'"
                         }
                     }
                 }
@@ -230,7 +232,7 @@ pipeline {
                     steps {
                         echo "Deploying Python [batch-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull batch-server && docker-compose up -d --force-recreate batch-server'"
                         }
                     }
                 }

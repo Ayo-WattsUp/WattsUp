@@ -175,15 +175,15 @@ cython_debug/
 *.sqlite3
 
 # Model files (too large for git)
-models/
-*.pkl
-*.joblib
-*.h5
-*.hdf5
-*.pb
-*.onnx
-*.pt
-*.pth
+# models/
+# *.pkl
+# *.joblib
+# *.h5
+# *.hdf5
+# *.pb
+# *.onnx
+# *.pt
+# *.pth
 
 # Data files
 data/

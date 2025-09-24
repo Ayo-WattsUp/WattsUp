@@ -1,24 +1,94 @@
 import { useState } from "react";
-import { PiggyBank, TrendingUpDown, HousePlug, Pin } from "lucide-react";
+import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
-import DeviceCard from "../../components/molecules/DeviceCard";
-import { homeDeviceData, homeCardData, dailyUsageData } from "../../../shared/data/mockData";
+import LayoutGrid from "../../components/molecules/LayoutGrid";
+import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
 import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DonutChart from "../../components/atoms/DonutChart";
 import DeviceLegend from "../../components/atoms/DeviceLegend";
+
+// API 훅들 import
+import { useCurrentUser } from "../../../features/user/application/hooks/useUsers";
+import {
+  useUserTitle,
+  useApplianceUsage,
+} from "../../../features/consumption/application/hooks/useUserTitle";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
 
-  // 기기별 사용량 데이터
-  const deviceUsageData = [
+  // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+
+  // API 훅들 사용
+  const { data: currentUser, error: userError } = useCurrentUser();
+  const { data: userTitle } = useUserTitle();
+  const { data: applianceUsage } = useApplianceUsage("monthly");
+
+  // 로딩 상태 처리
+  // if (userLoading || titleLoading || usageLoading || powerLoading) {
+  //   return (
+  //     <div style={{ padding: "10px 0", textAlign: "center" }}>
+  //       <div>데이터를 불러오는 중...</div>
+  //     </div>
+  //   );
+  // }
+
+  // 에러 상태 처리
+  if (userError) {
+    console.warn("User data loading failed, using mock data");
+  }
+
+  // 사용량 기준으로 상위 2개 기기 선택
+  // const getTopUsageDevices = () => {
+  // API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  // const usageData = applianceUsage?.appliances || applianceUsageData;
+
+  // 사용량 기준으로 정렬 (내림차순) - 현재 사용되지 않음
+  // const sortedDevices = [...usageData].sort((a, b) => {
+  //   const usageA = "usage" in a ? a.usage : a.사용량;
+  //   const usageB = "usage" in b ? b.usage : b.사용량;
+  //   return usageB - usageA;
+  // });
+
+  // 상위 2개 기기 이름 추출 (현재 사용되지 않음)
+  // const topDeviceNames = sortedDevices.slice(0, 2).map((device) => device.name);
+
+  // homeDeviceData에서 해당 기기들 찾아서 반환
+  // return homeDeviceData.filter((device) =>
+  //   topDeviceNames.includes(device.name)
+  // );
+  // };
+
+  // const pinnedDevices = getTopUsageDevices();
+
+  // 기기별 사용량 데이터 (API 데이터 또는 Mock 데이터)
+  const deviceUsageData = applianceUsage?.appliances?.map((appliance) => ({
+    device: appliance.name,
+    usage: appliance.usage,
+    color: getDeviceColor(appliance.name),
+  })) || [
     { device: "냉장고", usage: 30, color: "#1A7CFF" },
     { device: "에어컨", usage: 45, color: "#6AC3F5" },
     { device: "세탁기", usage: 20, color: "#50EAB7" },
     { device: "TV", usage: 15, color: "#FBFBFB" },
   ];
+
+  // 기기별 색상 매핑 함수
+  function getDeviceColor(deviceName: string): string {
+    const colorMap: { [key: string]: string } = {
+      냉장고: "#1A7CFF",
+      에어컨: "#6AC3F5",
+      세탁기: "#50EAB7",
+      TV: "#FBFBFB",
+      조명: "#8884D8",
+      전자레인지: "#82CA9D",
+    };
+    return colorMap[deviceName] || "#CCCCCC";
+  }
 
   // 동적 기준 날짜 계산 (이번 달 1일부터 어제까지)
   const getDateRange = () => {
@@ -26,12 +96,31 @@ export default function Home() {
     const currentMonth = today.getMonth() + 1; // 0-based이므로 +1
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    
-    const monthString = currentMonth.toString().padStart(2, '0');
-    const yesterdayDate = yesterday.getDate().toString().padStart(2, '0');
-    
+
+    const monthString = currentMonth.toString().padStart(2, "0");
+    const yesterdayDate = yesterday.getDate().toString().padStart(2, "0");
+
     return `기준: ${monthString}.01 ~ ${monthString}.${yesterdayDate}`;
   };
+
+  // 사용자 정보 표시
+  const userInfo = currentUser ? (
+    <div
+      style={{
+        padding: "10px",
+        marginBottom: "10px",
+        backgroundColor: "#f0f0f0",
+        borderRadius: "5px",
+      }}
+    >
+      <div>안녕하세요, {currentUser.name}님!</div>
+      {userTitle && (
+        <div style={{ fontSize: "14px", color: "#666" }}>
+          현재 칭호: {userTitle.title}
+        </div>
+      )}
+    </div>
+  ) : null;
 
   const cardData = [
     {
@@ -53,10 +142,6 @@ export default function Home() {
       content: "세 번째 카드 내용",
     },
   ];
-
-  // 터치 이벤트 처리
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
@@ -87,6 +172,9 @@ export default function Home() {
 
   return (
     <div style={{ padding: "10px 0" }}>
+      {/* 사용자 정보 표시 */}
+      {userInfo}
+
       {/* 캐러셀 카드 영역 */}
       <div
         onTouchStart={handleTouchStart}
@@ -220,9 +308,31 @@ export default function Home() {
                 </div>
               ) : (
                 // 세 번째 카드: 기기별 사용량 도넛 차트
-                <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", marginTop: "10px", height: "210px" }}>
-                  <div style={{ display: "flex", justifyContent: "center", alignItems: "center", flex: 1 }}>
-                    <DonutChart data={deviceUsageData} size={170} centerText="110" centerUnit="kWh" />
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginTop: "10px",
+                    height: "210px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      flex: 1,
+                    }}
+                  >
+                    <DonutChart
+                      data={deviceUsageData}
+                      size={170}
+                      centerText="110"
+                      centerUnit="kWh"
+                    />
                   </div>
                   <div>
                     <DeviceLegend items={deviceUsageData} />
@@ -291,7 +401,7 @@ export default function Home() {
               justifyContent: "center",
             }}
           >
-            <Pin size={22} color="black" />
+            <Zap size={22} color="black" />
           </div>
           <span
             style={{
@@ -301,37 +411,20 @@ export default function Home() {
               lineHeight: "1",
             }}
           >
-            PIN
+            내 기기 현황
           </span>
         </div>
       </div>
 
-      {/* 디바이스 그리드 컨테이너 */}
+      {/* 레이아웃 그리드 섹션 */}
       <div
         style={{
           paddingLeft: "30px",
           paddingRight: "30px",
-          paddingBottom: "20px",
+          height: "300px",
         }}
       >
-        {/* 디바이스 그리드 */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, 1fr)",
-            gap: "10px",
-            justifyItems: "center",
-          }}
-        >
-          {homeDeviceData.map((device) => (
-            <DeviceCard
-              key={device.id}
-              name={device.name}
-              isOn={device.isOn}
-              onClick={() => console.log(`${device.name} clicked`)}
-            />
-          ))}
-        </div>
+        <LayoutGrid />
       </div>
     </div>
   );

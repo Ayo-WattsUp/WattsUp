@@ -40,9 +40,9 @@ const colorStyles = {
 };
 
 export default function Badge({
-  title,
-  description,
-  icon,
+  // title,
+  // description,
+  // icon,
   color,
   className = "",
 }: BadgeProps) {
@@ -50,61 +50,67 @@ export default function Badge({
 
   return (
     <div
-      className={`rounded-xl p-4 ${className}`}
+      className={`rounded-xl ${className}`}
       style={{
         background: style.background,
         border: style.border,
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
         position: "relative",
         overflow: "hidden",
+        height: "140px",
+        padding: "10px",
+        display: "flex",
+        alignItems: "center",
       }}
     >
-      {/* 배경 패턴 */}
+      {/* 좌측 흰 박스 */}
       <div
         style={{
-          position: "absolute",
-          top: -10,
-          right: -10,
-          fontSize: "60px",
-          opacity: 0.1,
-          transform: "rotate(15deg)",
+          width: "50%",
+          height: "100%",
+          backgroundColor: "white",
+          borderRadius: "8px",
+          marginRight: "10px",
+        }}
+      />
+
+      {/* 우측 텍스트 영역 */}
+      <div
+        style={{
+          width: "50%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "flex-end",
         }}
       >
-        {icon}
-      </div>
-
-      {/* 컨텐츠 */}
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <div
-          style={{
-            fontSize: "24px",
-            marginBottom: "4px",
-          }}
-        >
-          {icon}
-        </div>
         <h3
           style={{
-            fontSize: "18px",
-            fontWeight: "700",
+            fontSize: "24px",
+            fontFamily: "Paperlogy-4Regular",
+            fontWeight: "400",
             color: "white",
             margin: 0,
-            marginBottom: "4px",
+            marginBottom: "8px",
             textShadow: "0 1px 2px rgba(0, 0, 0, 0.3)",
+            textAlign: "right",
           }}
         >
-          {title}
+          우리집은
         </h3>
         <p
           style={{
-            fontSize: "14px",
-            color: "rgba(255, 255, 255, 0.9)",
+            fontSize: "40px",
+            fontFamily: "Paperlogy-7Bold",
+            fontWeight: "700",
+            color: "white",
             margin: 0,
-            lineHeight: 1.4,
+            lineHeight: 1,
             textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
+            textAlign: "right",
           }}
         >
-          {description}
+          파워유저
         </p>
       </div>
     </div>

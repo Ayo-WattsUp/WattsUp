@@ -8,7 +8,7 @@ export default function HomeCard({ children }: HomeCardProps) {
   return (
     <div
       style={{
-        width: "360px",
+        width: "400px",
         height: "270px",
         backgroundColor: "black",
         padding: "10px 40px",

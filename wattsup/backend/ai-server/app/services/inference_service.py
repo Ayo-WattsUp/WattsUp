@@ -5,7 +5,7 @@ import logging
 from typing import Dict, List, Tuple, Optional
 from datetime import datetime, timedelta, date
 
-import torch
+import torch, pickle
 import numpy as np
 
 from app.core.config import settings
@@ -78,6 +78,62 @@ class InferenceService:
         # 최종 목표 지평 (환경변수 없으면 30일)
         self.target_horizon = getattr(settings, "prediction_horizon_days", 30)
 
+        # 스케일러 로드
+        scalers_path = os.path.join(self.model_path, "scalers.pkl")  # 저장한 경로에 맞춰 조정
+        self.feature_scaler = None
+        self.target_scaler = None
+        self.channel_scalers = None
+        if os.path.isfile(scalers_path):
+            with open(scalers_path, "rb") as f:
+                s = pickle.load(f)
+            self.feature_scaler = s.get("feature_scaler", None)
+            self.target_scaler  = s.get("target_scaler", None)
+            self.channel_scalers = s.get("channel_scalers", None)
+            logger.info("[InferenceService] scalers loaded")
+        else:
+            logger.warning("[InferenceService] scalers.pkl not found -> run w/o scaling (권장X)")
+
+    # ---------- 스케일/역스케일 유틸 ----------
+    def _scale_features(self, x_feat: np.ndarray) -> np.ndarray:
+        """
+        x_feat: (1, 24, 14, 59) numpy
+        반환: 동일 shape, feature_scaler로 표준화된 값
+        """
+        if self.feature_scaler is None:
+            return x_feat
+        B, C, T, F = x_feat.shape
+        flat = x_feat.reshape(-1, F)                 # (B*C*T, 59)
+        flat = self.feature_scaler.transform(flat)   # 표준화
+        return flat.reshape(B, C, T, F)
+
+    def _inverse_targets(self, y: np.ndarray) -> np.ndarray:
+        """
+        y: (24, pred_len) 또는 (pred_len, 24) -> 내부에서 (24, pred_len)으로 맞춰 처리
+        반환: 원본 단위로 역정규화된 (24, pred_len)
+        """
+        # 축 정렬
+        if y.ndim != 2:
+            raise ValueError(f"y must be 2D, got {y.shape}")
+        if y.shape[0] != NUM_CHANNELS and y.shape[1] == NUM_CHANNELS:
+            y = y.T  # -> (24, pred_len)
+
+        if self.channel_scalers:  # 채널별 스케일러가 있는 경우
+            out = np.zeros_like(y, dtype=np.float32)
+            for ch in range(NUM_CHANNELS):
+                sc = self.channel_scalers.get(ch, None)
+                if sc is None:
+                    out[ch, :] = y[ch, :]
+                else:
+                    out[ch, :] = sc.inverse_transform(y[ch, :].reshape(-1, 1)).ravel()
+            return out
+
+        # 채널별 스케일러가 없으면 공통 target_scaler(열=pred_len)를 사용
+        if self.target_scaler is None:
+            return y  # 스케일러가 없으면 그대로 반환
+        out = np.zeros_like(y, dtype=np.float32)
+        for ch in range(NUM_CHANNELS):
+            out[ch, :] = self.target_scaler.inverse_transform(y[ch, :].reshape(1, -1)).ravel()
+        return out
     # ----------------- 공개 API -----------------
 
     async def run_for_house_async(self, meta_today: Dict) -> List[Dict]:
@@ -200,7 +256,7 @@ class InferenceService:
                 results[dev_id].extend(seq[:take])
 
                 # 3-2) 창 업데이트: 예측한 하루 총합을 시간대별로 분배하여 24시각 배열로 만든 뒤 append
-                pattern = base_patterns.get(dev_id) or np.ones(24, dtype=np.float32) / 24.0
+                pattern = base_patterns.get(dev_id, np.ones(24, dtype=np.float32) / 24.0)
                 for i in range(take):
                     total = float(seq[i])
                     hourly = self._synthesize_hourly_from_total(total, pattern)  # 길이 24
@@ -228,15 +284,27 @@ class InferenceService:
             windows_per_device=windows_per_device,
             devname_by_id=devname_by_id
         )
+
+        # (중요) 입력 정규화: numpy로 변환 → 표준화 → torch로 환원
+        xf_np = x_feat.numpy()                    # (1,24,14,59)
+        xf_np = self._scale_features(xf_np)       # feature_scaler 적용
+        x_feat = torch.from_numpy(xf_np).to(self.device)
+        x_static = x_static.to(self.device)       # static은 학습에서도 정규화 안했음
+
         with torch.no_grad():
-            y = self.model(x_feat.to(self.device), x_static.to(self.device))  # (1, 24, self.pred_len)
-            y = y.squeeze(0).cpu().numpy()  # (24, self.pred_len)
+            y = self.model(x_feat, x_static)      # 모델 출력 shape 주의
+            y = y.squeeze(0).cpu().numpy()        # 예: (24, pred_len) 또는 (pred_len, 24)
+
+        # (중요) 출력 역정규화
+        y_real = self._inverse_targets(y)         # -> (24, pred_len), 원본 단위
+        # 음수 클리핑!!!!!!
+        y_real = np.maximum(y_real, 0.0)
 
         out: Dict[str, List[float]] = {}
         for ch_idx, device_id in ch_to_dev.items():
             if device_id is None:
                 continue
-            out[device_id] = y[ch_idx, :].astype(float).tolist()
+            out[device_id] = y_real[ch_idx, :].astype(float).tolist()
         return out
 
     # 창→입력 텐서 구성 (기존과 동일)
