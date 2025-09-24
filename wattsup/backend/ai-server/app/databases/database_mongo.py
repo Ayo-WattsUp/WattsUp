@@ -158,6 +158,7 @@ async def save_many_forecasts(docs: List[Dict[str, Any]]) -> int:
         return 0
 
     saved = 0
+    
     for d in docs or []:
         try:
             result = await upsert_device_forecast(d)
