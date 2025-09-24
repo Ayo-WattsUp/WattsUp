@@ -118,6 +118,14 @@ mcp_app = FastAPI(
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
 )
 
+@mcp_app.get("/")
+async def mcp_root():
+    return {
+        "service": "WattsUp MCP Server",
+        "version": settings.mcp_server_version,
+        "status": "running"
+    }
+
 # 서브앱 인입 로깅
 @mcp_app.middleware("http")
 async def log_incoming_mcp(request: Request, call_next):
