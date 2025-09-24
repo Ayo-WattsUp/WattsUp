@@ -242,7 +242,7 @@ pipeline {
                     steps {
                         echo "Deploying FastAPI [AI-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@j13a201.p.ssafy.io '~/app/deploy.sh ai-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh ai-server'"
                         }
                     }
                 }
