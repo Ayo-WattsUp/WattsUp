@@ -28,7 +28,7 @@ public class RecommendationSavedController {
      * GET /api/v1/recommendations/saved?deviceId=1
      * Authorization: Bearer <JWT>
      */
-    @Operation(summary = "저장된 추천 조회 (RDB + Mongo 예측 포함)")
+    @Operation(summary = "저장된 추천 조회 - RDB 조회 + Mongo 예측 포함")
     @GetMapping("/saved")
     public ResponseEntity<ApiResponse<RecommendationResponse>> getSaved(
             @RequestParam("deviceId") Long deviceId) {

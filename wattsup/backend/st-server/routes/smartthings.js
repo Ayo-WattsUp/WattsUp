@@ -238,7 +238,7 @@ router.get("/", async (req, res) => {
     }
 });
 
-
+let globalFrontendUrl;
 
 // Login Endpoint - 프론트엔드 URL을 받아서 세션에 저장
 router.get('/signup', (req, res) => {
@@ -250,6 +250,7 @@ router.get('/signup', (req, res) => {
     // 세션에 프론트엔드 URL과 state 저장
     req.session.oauth_state = state;
     req.session.frontend_url = frontendUrl;
+    globalFrontendUrl = frontendUrl;
     
     console.log(`🚀 [OAuth] 프론트엔드 URL 저장: ${frontendUrl}`);
 
@@ -342,7 +343,7 @@ router.get("/oauth/callback", async (req, res, next) => {
         console.log("기기 구독이 설정되었습니다.");
 
         // 5. 세션에서 프론트엔드 URL 가져오기
-        const frontendUrl = req.session.frontend_url || 'https://j13a201a.p.ssafy.io';
+        const frontendUrl = globalFrontendUrl || 'https://j13a201a.p.ssafy.io';
         console.log(`🌐 [OAuth] 프론트엔드 URL: ${frontendUrl}`);
 
         // 6. 쿠키 설정 (프론트엔드 URL에 따른 동적 설정)
