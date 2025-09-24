@@ -3,9 +3,9 @@ from .common import HouseTypeEnum
 from .user import UserInfo
 from .product import ProductInfo
 from .recommendation import (
-    RecommendationRunRequest, ProductRecommendation, RecommendationResponse
+    MCPRecommendationRequest, MCPRecommendationResponse
 )
-from .common import RealTimeData, ModelInferenceResult, FeatureImportance, UserPreference
+from .common import  ModelInferenceResult
 from .metadata import (
     ApplianceInfo, UserMetadata, UserMetadataRequest, UserMetadataResponse,
     AllUsersMetadataRequest, AllUsersMetadataResponse
@@ -17,8 +17,8 @@ __all__ = [
     "HouseTypeEnum",
     "UserInfo",
     "ProductInfo",
-    "RecommendationRunRequest", "ProductRecommendation", "RecommendationResponse",
-    "RealTimeData", "ModelInferenceResult", "FeatureImportance", "UserPreference",
+    "MCPRecommendationRequest", "MCPRecommendationResponse",
+    "ModelInferenceResult",
     "ApplianceInfo", "UserMetadata", "UserMetadataRequest", "UserMetadataResponse",
     "AllUsersMetadataRequest", "AllUsersMetadataResponse",
     "DailySmartThingsPayload", "DailyMetadata", "SlidingWindowItem",

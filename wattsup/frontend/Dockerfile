@@ -11,7 +11,7 @@ RUN npm run build
 FROM nginx:alpine
 
 # (선택) SPA 라우팅 위해 nginx 설정 덮어쓰기
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 

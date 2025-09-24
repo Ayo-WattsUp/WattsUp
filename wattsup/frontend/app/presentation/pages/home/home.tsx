@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
@@ -20,10 +21,107 @@ import { useBillingForecast } from "../../../features/home/application/hooks/use
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+
+  // OAuth 결과 파라미터 처리
+  useEffect(() => {
+    const auth = searchParams.get('auth');
+    const setup = searchParams.get('setup');
+    const message = searchParams.get('message');
+    const code = searchParams.get('code'); // authorization code
+
+    if (auth === 'success') {
+      console.log("🎉 OAuth 로그인 성공!");
+      if (setup === 'complete') {
+        console.log("✅ SmartThings 설정 완료!");
+      }
+
+      // 저장된 토큰 정보 확인
+      const accessToken = localStorage.getItem('accessToken');
+      const refreshToken = localStorage.getItem('refreshToken');
+      const tokenType = localStorage.getItem('tokenType');
+
+      console.log("💾 저장된 토큰 정보:");
+      console.log("📝 Access Token:", accessToken || "없음");
+      console.log("🔄 Refresh Token:", refreshToken || "없음");
+      console.log("🏷️ Token Type:", tokenType || "없음");
+
+      // 쿠키에서 토큰 확인 (백엔드에서 쿠키로 토큰을 설정했을 수도 있음)
+      console.log("🍪 전체 쿠키:", document.cookie);
+
+      // 쿠키를 파싱해서 개별적으로 확인
+      const cookies = document.cookie.split(';').reduce((acc, cookie) => {
+        const [key, value] = cookie.trim().split('=');
+        acc[key] = value;
+        return acc;
+      }, {} as Record<string, string>);
+
+      console.log("🔍 파싱된 쿠키들:");
+      Object.entries(cookies).forEach(([key, value]) => {
+        console.log(`  ${key}: ${value}`);
+      });
+
+      // 일반적인 토큰 쿠키 이름들 확인
+      const tokenCookieNames = ['refreshToken', 'refresh_token', 'accessToken', 'access_token', 'token', 'authToken', 'jwt'];
+      tokenCookieNames.forEach(name => {
+        if (cookies[name]) {
+          console.log(`✅ ${name} 쿠키 발견:`, cookies[name]);
+        }
+      });
+
+      // authorization code가 있다면 토큰 발급 시도
+      if (code) {
+        console.log("🔑 Authorization Code 발견:", code);
+        console.log("🔄 토큰 발급 API 호출 중...");
+
+        fetch('/smart/auth/token', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            authorizationCode: code
+          })
+        })
+        .then(response => {
+          console.log("📡 토큰 발급 API 응답 상태:", response.status);
+          return response.json();
+        })
+        .then(data => {
+          console.log("✅ 토큰 발급 성공:", data);
+          if (data.success && data.data) {
+            console.log("📝 Access Token:", data.data.accessToken);
+            console.log("🔄 Refresh Token:", data.data.refreshToken);
+            console.log("⏰ Expires In:", data.data.expiresIn);
+            console.log("🏷️ Token Type:", data.data.tokenType);
+
+            // localStorage에 저장
+            localStorage.setItem('accessToken', data.data.accessToken);
+            localStorage.setItem('refreshToken', data.data.refreshToken);
+            localStorage.setItem('tokenType', data.data.tokenType);
+            console.log("💾 토큰이 localStorage에 저장되었습니다.");
+          }
+        })
+        .catch(error => {
+          console.error("❌ 토큰 발급 실패:", error);
+        });
+      } else {
+        console.log("⚠️ Authorization Code가 URL에 없습니다.");
+      }
+
+      // 파라미터 정리 (중복 실행 방지)
+      setSearchParams({}, { replace: true });
+    } else if (auth === 'error') {
+      console.error("❌ OAuth 로그인 실패:", message);
+      // 파라미터 정리
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // API 훅들 사용
   const { data: currentUser, error: userError } = useCurrentUser();

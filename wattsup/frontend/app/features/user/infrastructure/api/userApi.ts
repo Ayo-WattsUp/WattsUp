@@ -269,24 +269,29 @@ export const userApi = {
    * @returns SmartThings 로그인 페이지 리다이렉트 URL
    */
   async startSmartThingsLogin(): Promise<SmartThingsOAuthResponseDto> {
-    // 원래 서버로 직접 요청
-    const response = await axios.get<SmartThingsOAuthResponseDto>(
-      "https://j13a201a.p.ssafy.io/smart/signup"
-    );
-    return response.data;
+    // OAuth 로그인은 브라우저 리다이렉트로 처리
+    const oauthUrl = "https://j13a201a.p.ssafy.io/smart/signup";
+    window.location.href = oauthUrl;
+
+    // 임시 응답 반환 (실제로는 페이지가 리다이렉트됨)
+    return {
+      success: true,
+      redirectUrl: oauthUrl,
+      message: "SmartThings 로그인 페이지로 리다이렉트 중..."
+    };
   },
 
   /**
-   * SmartThings OAuth2 콜백 처리 API (Mock 데이터 사용)
+   * SmartThings OAuth2 콜백 처리 API
    * GET /smart/oauth/redirect
    * @param code ST 인증 서버가 발급한 Authorization Code
    * @param state 요청 시 전달된 state 값 (optional)
-   * @param useMock Mock 데이터 사용 여부 (기본값: true)
+   * @param useMock Mock 데이터 사용 여부 (기본값: false)
    */
   async handleSmartThingsCallback(
     code: string,
     state?: string,
-    useMock: boolean = true
+    useMock: boolean = false
   ): Promise<SmartThingsOAuthCallbackResponseDto> {
     if (useMock) {
       // Mock 데이터 사용 - 실제 API 호출 시뮬레이션
@@ -312,10 +317,24 @@ export const userApi = {
       params.append("state", state);
     }
 
-    const response = await httpClient.get<SmartThingsOAuthCallbackResponseDto>(
-      `/smart/oauth/redirect?${params.toString()}`
-    );
-    return response.data;
+    // 프록시를 통해 호출 (localhost:5173/smart/oauth/redirect -> j13a201a.p.ssafy.io/smart/oauth/redirect)
+    const response = await axios.get<{
+      success: boolean;
+      data: {
+        authorizationCode: string;
+        state?: string;
+      };
+    }>(`/smart/oauth/redirect?${params.toString()}`, {
+      withCredentials: true
+    });
+
+    // 백엔드 응답을 프론트엔드 형식에 맞게 변환
+    return {
+      success: response.data.success,
+      message: response.data.success ? "OAuth 콜백 처리 성공" : "OAuth 콜백 처리 실패",
+      authorizationCode: response.data.data.authorizationCode,
+      state: response.data.data.state,
+    };
   },
 
   /**
@@ -378,22 +397,37 @@ export const userApi = {
     authorizationCode: string,
     redirectUri?: string,
     codeVerifier?: string
-  ): Promise<AccessTokenResponseDto> {
+  ): Promise<{
+    success: boolean;
+    data: {
+      accessToken: string;
+      refreshToken: string;
+      expiresIn: number;
+      tokenType: string;
+    };
+  }> {
     const requestData: AccessTokenRequestDto = {
       authorizationCode,
       ...(redirectUri && { redirectUri }),
       ...(codeVerifier && { codeVerifier }),
     };
 
-    const response = await httpClient.post<AccessTokenResponseDto>(
-      "/smart/auth/token",
-      requestData,
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    // 프록시를 통해 호출
+    const response = await axios.post<{
+      success: boolean;
+      data: {
+        accessToken: string;
+        refreshToken: string;
+        expiresIn: number;
+        tokenType: string;
+      };
+    }>("/smart/auth/token", requestData, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      withCredentials: true,
+    });
+
     return response.data;
   },
 
