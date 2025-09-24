@@ -1,61 +1,71 @@
 # app/services/mcp_http_agent.py
 
-import asyncio
 import json
 import logging
 import httpx
-import inspect   # ✅ 추가
 from pydantic.types import SecretStr
-from typing import Any, Dict, List, Optional
-from app.adapters.mcp_tools import mcp_tools
+from typing import Any, Dict, Optional
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
 def _secret_to_str(v) -> str:
-    """SecretStr 또는 None을 안전하게 str로 변환"""
     if isinstance(v, SecretStr):
         return v.get_secret_value() or ""
     return "" if v is None else str(v)
 
-# ✅ sync/async 모두 처리하는 헬퍼
-async def _maybe_call(func_or_value, *args, **kwargs):
-    """func_or_value가 함수면 호출하고, 결과가 awaitable이면 await까지 수행."""
-    # 함수가 아니라 값이면 그대로 반환
-    if not callable(func_or_value):
-        return func_or_value
-    res = func_or_value(*args, **kwargs)
-    if inspect.isawaitable(res):
-        return await res
-    return res
-
-
 class MCPHttpAgent:
     def __init__(self):
-        self.api_key = _secret_to_str(settings.mcp_api_key)
-        self.model = _secret_to_str(settings.mcp_model) 
+        # 게이트웨이(프록시) 베이스 URL (예: https://gms.ssafy.io/gmsapi)
         self.api_base = _secret_to_str(settings.mcp_api_base).rstrip("/")
-        self.tools = mcp_tools
-        
+        # Anthropic 키/모델
+        self.api_key = _secret_to_str(settings.mcp_api_key)
+        self.model = _secret_to_str(settings.mcp_model)
+        # 외부에서 접근 가능한 fastapi-mcp HTTP 서버 베이스 (예: https://j13a201a.p.ssafy.io/mcp)
+        self.mcp_http_url = (
+            _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
+            "https://j13a201a.p.ssafy.io/mcp"
+        ).rstrip("/")
+
+    async def _preflight_check(self) -> None:
+        """
+        fastapi-mcp가 노출한 MCP OpenAPI 스키마가 살아있는지 확인.
+        /mcp/openapi.json 가 200이고, 여기에 /mcp-tools/* 경로들이 포함되는지 가볍게 검증.
+        """
+        url = f"{self.mcp_http_url}/openapi.json"
+        async with httpx.AsyncClient(timeout=10.0, verify=True) as client:
+            r = await client.get(url)
+            r.raise_for_status()
+            data = r.json()
+            paths: Dict[str, Any] = data.get("paths") or {}
+            # 기대하는 MCP 툴들이 스키마에 들어있는지 확인
+            expected = [
+                "/mcp-tools/get_user_device_info_mongo",
+                "/mcp-tools/get_products_from_mysql",
+                "/mcp-tools/store_products_to_redis",
+                "/mcp-tools/find_similar_devices_vector",
+                "/mcp-tools/run_inference_models",
+                "/mcp-tools/select_best_recommendation",
+                "/mcp-tools/get_final_recommendation",
+            ]
+            present = [p for p in expected if p in paths]
+            logger.info("[MCPHttpAgent] openapi.json OK (found %d/%d tool paths)", len(present), len(expected))
+            if not present:
+                logger.warning("[MCPHttpAgent] MCP 스키마에 /mcp-tools/* 경로가 보이지 않습니다. "
+                               "router include 순서 또는 mount_http 위치를 확인하세요.")
+
     async def execute_recommendation(
-        self, 
-        user_id: int, 
+        self,
+        user_id: int,
         device_id: int,
         device_type: Optional[str] = None
     ) -> Dict[str, Any]:
-        print("######### MCP http agent 실행 #########")
+        logger.info("######### MCP http agent 실행 #########")
+        msgs_url = f"{self.api_base}/api.anthropic.com/v1/messages"
+        logger.info("[MCPHttpAgent] Messages URL resolved to: %s", msgs_url)
 
-        # ✅ list_tools: sync/async 안전 호출
-        available_tools = await self.tools.list_tools_runtime()
-        tool_definitions = []
-        for tool in available_tools:
-            input_schema = getattr(tool, "input_schema", None) or getattr(tool, "inputSchema", None) or {}
-            tool_definitions.append({
-                "name": tool.name,
-                "description": tool.description,
-                "input_schema": input_schema,
-            })
-
+        # MCP 서버 접근성 먼저 확인
+        await self._preflight_check()
 
         prompt = self._create_recommendation_prompt(user_id, device_id, device_type)
 
@@ -66,90 +76,47 @@ class MCPHttpAgent:
             "content-type": "application/json",
             "accept": "application/json",
         }
-        request_body = {
+
+        body = {
             "model": self.model,
             "max_tokens": 4096,
             "messages": [{"role": "user", "content": prompt}],
             "mcp_servers": [{
-                    "type": "url",
-                    "url": "http://j13a201a.p.ssafy.io:8000/mcp/",
-                    "name": "wattsup-ai-server",
-                    "tool_configuration": {
-                        "enabled": "true",
-                        "allowed_tools": [
-                            "get_user_device_info_mongo",
-                            "get_products_from_mysql",
-                            "store_products_to_redis",
-                            "find_similar_devices_vector",
-                            "run_inference_models",
-                            "select_best_recommendation",
-                            "get_final_recommendation"
-                        ]
-                    }
-                }]
-
-            # "tools": tool_definitions,
-            # "tool_choice": {"type": "auto"},
+                "type": "http",                 # <-- 중요
+                "url": self.mcp_http_url,       # ex) https://j13a201a.p.ssafy.io/mcp
+                "name": "wattsup-ai-server",
+                "tool_configuration": {
+                    "enabled": True,            # <-- 불리언
+                    "allowed_tools": [
+                        "get_user_device_info_mongo",
+                        "get_products_from_mysql",
+                        "store_products_to_redis",
+                        "find_similar_devices_vector",
+                        "run_inference_models",
+                        "select_best_recommendation",
+                        "get_final_recommendation"
+                    ]
+                }
+            }],
         }
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                resp = await client.post(
-                    f"{self.api_base}/api.anthropic.com/v1/messages",
-                    headers=headers,
-                    json=request_body,
-                )
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                resp = await client.post(msgs_url, headers=headers, json=body)
                 resp.raise_for_status()
                 result = resp.json()
 
-            # ✅ 응답 처리 (내부에서 call_tool도 sync/async 안전 처리)
-            return await self._process_mcp_response(result)
+            # tool_use 항목은 게이트웨이가 실제로 MCP로 호출/결과를 오케스트레이션함. 우리는 로그만 확인.
+            for item in (result.get("content") or []):
+                if item.get("type") == "tool_use":
+                    logger.info("[MCP tool_use] name=%s input=%s", item.get("name"), item.get("input"))
 
         except httpx.HTTPStatusError as e:
-            # ✅ 403 등의 이유/본문을 그대로 로그
-            status = e.response.status_code
-            text   = e.response.text
-            logger.error(f"[Remote MCP] HTTP {status} {e.request.method} {e.request.url}\nResponse: {text}")
-            raise    
-    
-    def _create_recommendation_prompt(
-        self, 
-        user_id: int,  
-        device_id: int,
-        device_type: Optional[str]
-    ) -> str:
-        prompt = f"""
-        사용자 ID {user_id}의 디바이스 ID {device_id}에 대한 새로운 제품을 추천해주세요.
-        
-        다음 단계를 순서대로 수행하세요:
-        1. get_user_device_info_mongo를 사용하여 사용자 기기 정보를 조회하세요
-        2. get_products_from_mysql을 사용하여 제품 데이터를 가져오세요
-        3. store_products_to_redis를 사용하여 제품 데이터를 저장하세요
-        4. find_similar_devices_vector를 사용하여 유사한 기기 3개를 찾으세요
-        5. run_inference_models를 사용하여 각 기기의 전력 효율을 예측하세요
-        6. select_best_recommendation을 사용하여 최적의 제품을 선택하세요
-        
-        최종적으로 선택된 제품의 ID, 점수, 추천 근거를 제공해주세요.
-        """
-        if device_type:
-            prompt += f"\n디바이스 타입: {device_type}"
-        return prompt
-    
-    async def _process_mcp_response(self, response: Dict) -> Dict[str, Any]:
-        content = response.get("content", []) or []
+            logger.error("[Remote MCP] HTTP %s POST %s\nResponse: %s",
+                         e.response.status_code, e.request.url, e.response.text)
+            raise
 
-        # ✅ tool_use 처리: call_tool도 sync/async 안전 호출
-        for item in content:
-            if item.get("type") == "tool_use":
-                name = item.get("name")
-                args = item.get("input", {}) or {}
-                try:
-                    _ = await self.tools.call_tool_runtime(name, args)
-                    logger.info(f"Tool 실행: {name}")
-                except Exception:
-                    logger.exception(f"Tool 실행 실패: {name}")
-    
-    # 최종 결과는 Redis에서 꺼냄(기존 로직 유지)
+        # 최종 결과는 툴이 Redis에 쓴 값을 조회
         from app.databases.database import db_manager
         rc = db_manager.redis
         if rc:
@@ -161,7 +128,25 @@ class MCPHttpAgent:
                     logger.warning("최종 추천 Redis JSON 파싱 실패")
 
         # fallback
-        return {"productId": "default_001", "score": 0.5, "rationale": "추천 생성 완료"}
+        return {"productId": "default_001", "score": 0.5, "rationale": "추천 생성 완료(로컬 fallback)"}
 
+    def _create_recommendation_prompt(
+        self, user_id: int, device_id: int, device_type: Optional[str]
+    ) -> str:
+        prompt = f"""
+사용자 ID {user_id}의 디바이스 ID {device_id}에 대한 새로운 제품을 추천해주세요.
+
+다음 단계를 순서대로 수행하세요:
+1) get_user_device_info_mongo: 사용자 기기 정보를 조회
+2) get_products_from_mysql: 제품 데이터를 가져오기
+3) store_products_to_redis: 제품 벡터를 저장
+4) find_similar_devices_vector: 유사 기기 3개 검색
+5) run_inference_models: 각 기기의 효율 예측
+6) select_best_recommendation: 최적 제품 선택
+7) get_final_recommendation: 최종 결과 JSON 반환
+"""
+        if device_type:
+            prompt += f"\n디바이스 타입 힌트: {device_type}"
+        return prompt
 
 mcp_agent = MCPHttpAgent()
