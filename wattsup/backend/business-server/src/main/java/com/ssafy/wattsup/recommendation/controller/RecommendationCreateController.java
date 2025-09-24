@@ -41,8 +41,10 @@ public class RecommendationCreateController {
         Long userId = SecurityUtils.getCurrentUserIdOrThrow();
         RecommendationResponse payload = recommendationService.getRecommendation(userId, deviceId);
 
-        // Location 헤더에 생성된 추천 리소스 URI 제공 (관례)
-        URI location = URI.create("/api/v1/recommendations/saved?deviceId=" + deviceId);
+        // ✅ 생성된 recId를 Location으로 노출
+        Long recId = payload.recommendation().recId();
+        URI location = URI.create("/api/v1/recommendations/saved?recId=" + recId);
+
         return ResponseEntity.created(location)
                 .body(ApiResponse.ok(payload));
     }

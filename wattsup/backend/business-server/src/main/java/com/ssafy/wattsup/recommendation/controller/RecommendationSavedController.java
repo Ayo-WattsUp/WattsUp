@@ -25,16 +25,16 @@ public class RecommendationSavedController {
 
     /**
      * 저장된 추천 조회 (AI 호출 없음)
-     * GET /api/v1/recommendations/saved?deviceId=1
+     * GET /api/v1/recommendations/saved?recId=4521
      * Authorization: Bearer <JWT>
      */
-    @Operation(summary = "저장된 추천 조회 - RDB 조회 + Mongo 예측 포함")
+    @Operation(summary = "저장된 추천 조회 - recId 기반 (RDB + Mongo 예측 포함)")
     @GetMapping("/saved")
     public ResponseEntity<ApiResponse<RecommendationResponse>> getSaved(
-            @RequestParam("deviceId") Long deviceId) {
+            @RequestParam("recId") Long recId) {
 
         Long userId = SecurityUtils.getCurrentUserIdOrThrow();
-        RecommendationResponse payload = recommendationQueryService.getSavedRecommendation(userId, deviceId);
+        RecommendationResponse payload = recommendationQueryService.getSavedRecommendation(userId, recId);
         return ApiResponse.okEntity(payload);
     }
 }
