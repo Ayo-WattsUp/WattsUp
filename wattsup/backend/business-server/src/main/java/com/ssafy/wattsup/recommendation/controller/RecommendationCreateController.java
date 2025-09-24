@@ -33,7 +33,7 @@ public class RecommendationCreateController {
      * Authorization: Bearer <JWT>
      * - AI 후보 1건 요청 → RDB 저장(recId) → Mongo 예측 병합 → 201 Created
      */
-    @Operation(summary = "추천 생성(실행) - AI 호출 + RDB 저장 + Mongo 예측 포함")
+    @Operation(summary = "AI 추천 생성(실행) - AI 호출 + RDB 저장 + Mongo 예측 포함")
     @PostMapping
     public ResponseEntity<ApiResponse<RecommendationResponse>> create(
             @RequestParam("deviceId") @Min(1) Long deviceId) {
