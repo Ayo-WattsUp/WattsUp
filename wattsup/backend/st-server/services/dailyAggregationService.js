@@ -16,80 +16,64 @@ const CATEGORY_MAP = {
 // TV 평균 소비전력 (W)
 const TV_AVERAGE_POWER = 150;
 
-// --- 전날 데이터 집계 및 저장 함수 ---
-async function aggregateAndSaveDailyData() {
+/**
+ * 지정된 날짜의 데이터를 집계하고 저장합니다.
+ * @param {number} daysAgo - 현재로부터 며칠 전의 데이터를 집계할지를 나타내는 숫자 (기본값: 1).
+ */
+async function aggregateAndSaveDailyData(daysAgo = 1) {
     try {
-        console.log("📊 [DailyAggregation] 전날 데이터 집계 시작");
-        
-        // 1. 전날 날짜 계산 (한국시간 기준으로 정확히 계산)
+        console.log(`📊 [DailyAggregation] ${daysAgo}일 전 데이터 집계 시작`);
+
+        // 1. 대상 날짜 계산 (한국시간 기준)
         const now = new Date();
-        
-        // 현재 UTC 시간에서 한국시간(+9시간)으로 변환
         const nowKST = new Date(now.getTime() + (9 * 60 * 60 * 1000));
+        const targetKST = new Date(nowKST.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
+
+        // 대상 날짜의 UTC 자정 계산
+        const targetDate = new Date(targetKST.getFullYear(), targetKST.getMonth(), targetKST.getDate());
+        const utcMidnight = new Date(targetDate.getTime() - (9 * 60 * 60 * 1000));
+
+        const startOfDay = utcMidnight;
+        const endOfDay = new Date(startOfDay.getTime() + (24 * 60 * 60 * 1000) - 1); // 23:59:59.999
         
-        // 전날 날짜 계산 (한국시간 기준)
-        const yesterdayKST = new Date(nowKST.getTime() - (24 * 60 * 60 * 1000));
-        
-        // 전날의 UTC 자정을 저장용 timestamp로 사용
-        const targetDate = new Date(Date.UTC(
-            yesterdayKST.getUTCFullYear(),
-            yesterdayKST.getUTCMonth(),
-            yesterdayKST.getUTCDate(),
-            0, 0, 0, 0
-        ));
-        
-        console.log(`📅 [DailyAggregation] 현재 시간 (UTC): ${now.toISOString()}`);
-        console.log(`📅 [DailyAggregation] 현재 시간 (KST): ${nowKST.toISOString().replace('T', ' ').replace('.000Z', ' KST')}`);
-        console.log(`📅 [DailyAggregation] 집계 대상 날짜: ${yesterdayKST.toISOString().split('T')[0]} (KST 기준)`);
-        console.log(`📅 [DailyAggregation] 저장될 timestamp (UTC): ${targetDate.toISOString()}`);
-        
-        // 2. 날씨 데이터 조회
-        const weatherData = await DailyWeather.findOne({
-            location: 'Seoul',
-            date: {
-                $gte: targetDate,
-                $lt: new Date(targetDate.getTime() + 24 * 60 * 60 * 1000)
-            }
-        });
-        
-        if (!weatherData) {
-            console.warn(`⚠️ [DailyAggregation] ${targetDate.toLocaleDateString('ko-KR')} 날씨 데이터를 찾을 수 없습니다.`);
-        }
-        
-        // 3. 모든 사용자와 기기 데이터 조회 (필요한 필드만 선택)
+        const dateString = targetKST.toISOString().split('T')[0];
+        console.log(`[Service] 집계 대상 날짜: ${dateString} ( ${startOfDay.toISOString()} ~ ${endOfDay.toISOString()} )`);
+
+        // 2. 모든 사용자(location) 및 기기 정보 가져오기
         const users = await User.findAll({
-            attributes: ['userId', 'locationId', 'householdMembers'],
-            include: [{
-                model: Device,
-                required: true,
-                attributes: ['deviceId', 'stDeviceId', 'deviceName', 'manufacturer', 'category', 'releaseYear']
-            }]
+            include: [{ model: Device, as: 'devices' }]
         });
-        
-        console.log(`👥 [DailyAggregation] ${users.length}명의 사용자 데이터 처리 시작`);
-        
-        // 4. 가동여부 데이터 집계
-        const operationData = await aggregateOperationData(targetDate, weatherData, users);
-        
-        // 5. 변화 전력량 데이터 집계
-        const powerDeltaData = await aggregatePowerDeltaData(targetDate, users);
-        
-        // 6. MongoDB에 저장
+
+        if (!users || users.length === 0) {
+            console.warn('[Service] 집계할 사용자가 없습니다.');
+            return { date: dateString, message: '집계할 사용자가 없습니다.' };
+        }
+
+        let allDevices = [];
+        users.forEach(user => {
+            allDevices = allDevices.concat(user.devices);
+        });
+
+        const allDeviceIds = allDevices.map(d => d.deviceId);
+
+        // 3. 해당 날짜의 모든 이벤트 데이터 한 번에 가져오기
+        const events = await DeviceEvent.find({
+            deviceId: { $in: allDeviceIds },
+            timestamp: { $gte: startOfDay, $lte: endOfDay }
+        }).sort({ timestamp: 'asc' });
+
+        // 4. 모든 사용자별로 집계 데이터 생성
+        const operationData = await aggregateOperations(users, events, startOfDay);
+        const powerDeltaData = await aggregatePowerDeltas(users, events, startOfDay);
+
+        // 5. 집계된 데이터를 MongoDB에 저장
         await saveDailyData(operationData, powerDeltaData);
         
-        console.log("✅ [DailyAggregation] 전날 데이터 집계 완료");
-        
-        return {
-            success: true,
-            date: targetDate.toLocaleDateString('ko-KR'),
-            dateUTC: targetDate.toISOString().split('T')[0],
-            usersProcessed: users.length,
-            devicesProcessed: users.reduce((total, user) => total + user.Devices.length, 0)
-        };
-        
+        return { date: dateString, message: '집계 성공' };
+
     } catch (error) {
-        console.error('❌ [DailyAggregation] 데이터 집계 중 오류:', error);
-        throw error;
+        console.error(`❌ ${daysAgo}일 전 데이터 집계 중 오류 발생:`, error);
+        throw error; // 에러를 상위로 전파
     }
 }
 
