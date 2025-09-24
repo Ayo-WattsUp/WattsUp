@@ -4,10 +4,10 @@ WattsUp AI Server - FastAPI + MCP 서버
 import asyncio, logging, time, httpx, inspect
 
 from contextlib import asynccontextmanager
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks
+from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_mcp import FastApiMCP
 from pydantic import BaseModel
@@ -34,7 +34,7 @@ from app.databases.database_mongo import init_mongo, close_mongo
 from app.services.mcp_http_agent import mcp_agent
 
 from app.adapters.external_api_client import BusinessAPIClient
-from app.workers.daily_pipeline import daily_pipeline as daily_pipeline_worker
+
 # 로깅 설정
 logging.basicConfig(level=getattr(logging, settings.log_level.upper()))
 logger = logging.getLogger(__name__)
@@ -338,14 +338,30 @@ async def get_pipeline_status():
     return daily_pipeline.get_status()
 
 @app.post("/debug/pipeline/run-once")
-async def debug_pipeline_run_once():
-    client = BusinessAPIClient()
-    try:
-        res = await daily_pipeline_worker.run_once(client)
-        return {"status": "ok", "result": res, "timestamp": datetime.now().isoformat()}
-    finally:
-        # BusinessAPIClient에 close()가 없으면 생략 가능
-        if hasattr(client, "close") and callable(getattr(client, "close")):
+async def debug_pipeline_run_once(
+        day: Optional[str] = Query(None, description="YYYY-MM-DD, 미지정 시 오늘"),
+        dummy: Optional[bool] = Query(None, description="더미 강제 사용 여부"),
+        external: bool = Query(False, description="외부 API 즉시 호출/강제 갱신"),
+        house: Optional[str] = Query(None, description="특정 houseId만 처리")
+    ):
+        """
+        스케줄 무시하고 즉시 한 번 실행.
+        - day=2025-09-23  같은 방식으로 날짜 지정
+        - dummy=true/false  더미 시드 강제 여부
+        - external=true     operations/power-deltas를 즉시 외부에서 받아와 캐시 갱신
+        - house=HOUSE_ID    특정 집만 추론
+        """
+        client = BusinessAPIClient()
+        try:
+            res = await daily_pipeline_worker.run_once(
+                client=client,
+                day=day,
+                force_dummy=dummy,
+                force_external_fetch=external,
+                house_filter=house,
+            )
+            return res
+        finally:
             await client.close()
             
 if __name__ == "__main__":

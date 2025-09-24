@@ -37,7 +37,7 @@ async def init_mongo() -> None:
         logger.warning("MONGO_URI가 설정되지 않았습니다. MongoDB 기능이 비활성화됩니다.")
         return
 
-    dbname = settings.mongo_db_name or "wattsup"
+    dbname = settings.mongo_db_name 
 
     try:
         _mongo_client = AsyncIOMotorClient(
@@ -55,6 +55,10 @@ async def init_mongo() -> None:
         try:
             await _db[MONGODB_FORECAST_COLL].create_index("device_id", unique=True)
             logger.info(f"MongoDB 인덱스 생성 완료: {MONGODB_FORECAST_COLL}")
+
+            await _db[MONGODB_RECOMMENDATION_COLL].create_index("_key", unique=True)
+            logger.info(f"MongoDB 인덱스 생성 완료: {MONGODB_RECOMMENDATION_COLL}")
+            
         except OperationFailure as e:
             if "not authorized" in str(e) or "Unauthorized" in str(e):
                 logger.warning(
@@ -165,3 +169,46 @@ async def save_many_forecasts(docs: List[Dict[str, Any]]) -> int:
             )
     print(f"[Mongo] saved {saved} forecasts")
     return saved
+
+MONGODB_RECOMMENDATION_COLL = "device_recommendations"
+
+async def upsert_device_recommendation(doc: Dict[str, Any]) -> str:
+    """
+    추천 제품의 예측 결과를 MongoDB에 저장
+    recommendations 컬렉션에 별도 저장
+    """
+    device_id = doc.get("device_id")
+    product_id = doc.get("product_id")
+    
+    if not device_id or not product_id:
+        raise ValueError("device_id와 product_id가 필요합니다")
+    
+    # 복합 키 생성 (device_id + product_id)
+    doc["_key"] = f"{device_id}_{product_id}"
+    
+    if "generated_at" not in doc:
+        doc["generated_at"] = _utc_iso_now()
+    
+    # recommendations 컬렉션에 저장
+    coll = _db[MONGODB_RECOMMENDATION_COLL] if _db else None
+    if not coll:
+        logger.warning("MongoDB 연결 없음 - 추천 결과 저장 스킵")
+        return None
+    
+    try:
+        res = await coll.replace_one(
+            {"_key": doc["_key"]}, 
+            doc, 
+            upsert=True
+        )
+        
+        if res.upserted_id:
+            logger.info(f"[Mongo] 추천 저장: device={device_id}, product={product_id}")
+        else:
+            logger.info(f"[Mongo] 추천 업데이트: device={device_id}, product={product_id}")
+            
+        return doc["_key"]
+        
+    except Exception as e:
+        logger.error(f"추천 저장 실패: {e}")
+        return None
