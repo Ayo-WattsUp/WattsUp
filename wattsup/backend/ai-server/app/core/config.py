@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     mcp_api_key: Optional[SecretStr] = Field(None, env="MCP_API_KEY")
     mcp_model: str | None = Field(None, env="MCP_MODEL")
     mcp_api_base: str | None = Field(None, env="MCP_API_BASE")
-    
+    mcp_http_server_url: str | None = Field(None, env="MCP_HTTP_SERVER_URL")
     # 로깅
     log_level: str | None = Field("INFO", env="LOG_LEVEL")
 
