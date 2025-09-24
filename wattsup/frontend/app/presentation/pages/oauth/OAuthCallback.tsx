@@ -24,23 +24,32 @@ const OAuthCallback: React.FC = () => {
 
         // locationId가 있으면 새로운 연결 방식 사용
         if (locationId) {
-          console.log("🔗 새로운 연결 방식 사용:", locationId);
+          console.log("🔗 새로운 연결 방식 사용 시작");
+          console.log("📋 locationId:", locationId);
+          console.log("🍪 연결 전 쿠키 상태:", document.cookie);
           setMessage("연결 코드 발급 중...");
 
           try {
+            console.log("🚀 connectionProcess.startConnectionProcess 시작...");
             await connectionProcess.startConnectionProcess(locationId);
+            console.log("✅ connectionProcess.startConnectionProcess 완료");
 
             // 성공적으로 완료되면
             setStatus("success");
             setMessage("연결 성공! 홈으로 이동합니다.");
+            console.log("🍪 연결 성공 후 쿠키 상태:", document.cookie);
+            console.log("🏠 1.5초 후 홈으로 이동...");
             setTimeout(() => {
+              console.log("🏠 홈으로 이동 실행");
               navigate("/", { replace: true });
             }, 1500);
           } catch (error: unknown) {
             console.error("❌ 자동 연결 실패:", error);
+            console.error("📋 에러 상세:", error);
             setStatus("error");
             const errorMessage = error instanceof Error ? error.message : "알 수 없는 오류";
             setMessage("연결 중 오류가 발생했습니다: " + errorMessage);
+            console.log("🍪 연결 실패 후 쿠키 상태:", document.cookie);
           }
           return;
         }
