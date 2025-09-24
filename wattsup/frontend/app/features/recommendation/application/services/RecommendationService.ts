@@ -35,7 +35,7 @@ export class RecommendationService {
     console.log(" 목업 데이터 생성 중...", { deviceId });
 
     return {
-      id: 9001,
+      id: 1,
       userId: 1,
       baseDeviceId: deviceId,
       product: {
