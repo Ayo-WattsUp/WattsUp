@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ssafy.wattsup.device.repository.DeviceRepository;
 import com.ssafy.wattsup.global.exception.ApiException;
 import com.ssafy.wattsup.global.exception.ErrorCode;
 import com.ssafy.wattsup.recommendation.dto.response.ForecastDoc;
@@ -25,30 +24,27 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RecommendationQueryServiceImpl implements RecommendationQueryService {
 
-    private final DeviceRepository deviceRepository;
     private final RecommendationRepository recommendationRepository;
     private final PredictionMongoRepository predictionMongoRepository;
 
     private static final int HORIZON_DAYS = 30;
 
     @Override
-    public RecommendationResponse getSavedRecommendation(Long userId, Long deviceId) {
-        if (userId == null || deviceId == null) {
-            throw new ApiException(ErrorCode.BAD_REQUEST, "userId/deviceId 누락");
+    public RecommendationResponse getSavedRecommendation(Long userId, Long recId) {
+        if (userId == null || recId == null) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "userId/recId 누락");
         }
 
-        // 1) 소유권 확인
-        boolean owns = deviceRepository.existsByDeviceIdAndUserId(deviceId, userId);
-        if (!owns) {
-            throw new ApiException(ErrorCode.FORBIDDEN, "해당 기기에 접근 권한이 없습니다.");
+        // 1) RDB: recId로 존재 확인
+        RecommendationEntity rec = recommendationRepository.findById(recId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "해당 recId의 추천이 없습니다."));
+
+        // 2) 소유권 확인 (rec.userId == userId)
+        if (!rec.getUserId().equals(userId)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "해당 추천에 접근 권한이 없습니다.");
         }
 
-        // 2) RDB: 최신 1건 조회 (created_at desc, rec_id desc)
-        RecommendationEntity rec = recommendationRepository
-                .findTopByUserIdAndDeviceIdOrderByCreatedAtDescRecIdDesc(userId, deviceId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "저장된 추천을 찾을 수 없습니다."));
-
-        Long recId = rec.getRecId();
+        Long deviceId = rec.getDeviceId();
         Long productId = rec.getProductId();
         Double score = rec.getScore();
         String rationale = rec.getRationale();
@@ -65,7 +61,7 @@ public class RecommendationQueryServiceImpl implements RecommendationQueryServic
         ForecastDoc recoDoc = productPredOpt.map(this::mapForecast).orElse(null);
 
         // 5) 응답 조립
-        RecommendationResult recommendation = new RecommendationResult(recId, productId, score, rationale);
+        RecommendationResult recommendation = new RecommendationResult(rec.getRecId(), productId, score, rationale);
         ForecastResponse forecast = new ForecastResponse(myDeviceDoc, recoDoc);
 
         return new RecommendationResponse(recommendation, forecast);
