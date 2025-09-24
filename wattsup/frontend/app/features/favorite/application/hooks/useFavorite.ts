@@ -18,10 +18,8 @@ export const useFavoriteCheck = (productId: number) => {
  * 즐겨찾기 목록 조회 훅
  */
 export const useFavorites = (params?: {
-  type?: "device" | "product";
   page?: number;
   limit?: number;
-  sort?: string;
 }) => {
   return useQuery({
     queryKey: ["favorites", params],
@@ -41,7 +39,7 @@ export const useAddFavorite = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (productId: number) => favoriteApi.addFavorite(productId),
+    mutationFn: (recId: number) => favoriteApi.addFavorite(recId),
     onSuccess: (_, productId) => {
       // 즐겨찾기 목록 쿼리 무효화
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
@@ -63,7 +61,7 @@ export const useRemoveFavorite = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (favoriteId: number) => favoriteApi.removeFavorite(favoriteId),
+    mutationFn: (favoriteId: number) => favoriteApi.removeFavorite(favoriteId.toString()),
     onSuccess: () => {
       // 즐겨찾기 목록 쿼리 무효화
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
@@ -79,7 +77,7 @@ export const useRemoveFavorite = () => {
 /**
  * 즐겨찾기 토글 훅 (통합 관리)
  */
-export const useFavoriteToggle = (productId: number) => {
+export const useFavoriteToggle = (recId: number, productId: number) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
 
@@ -109,7 +107,7 @@ export const useFavoriteToggle = (productId: number) => {
         }
       } else {
         // 즐겨찾기 추가
-        await addFavoriteMutation.mutateAsync(productId);
+        await addFavoriteMutation.mutateAsync(recId);
         setIsFavorite(true);
       }
     } catch (error) {
@@ -120,6 +118,7 @@ export const useFavoriteToggle = (productId: number) => {
   }, [
     isFavorite,
     isLoading,
+    recId,
     productId,
     addFavoriteMutation,
     removeFavoriteMutation,

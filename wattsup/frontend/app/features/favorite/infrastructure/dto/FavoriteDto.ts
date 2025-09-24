@@ -1,8 +1,12 @@
 // 즐겨찾기 항목 DTO
 export interface FavoriteItemDto {
-  productId: number;
-  productName: string;
-  productImageUrl: string;
+  favoriteId: number;
+  recId: number;
+  productId?: number;
+  productName?: string;
+  productImageUrl?: string;
+  rationale?: string;
+  score?: number;
   createdAt: string;
 }
 
@@ -37,17 +41,29 @@ export interface FavoriteCheckResponseDto {
 
 // 즐겨찾기 추가 요청 DTO
 export interface FavoriteCreateRequestDto {
-  productId: number;
+  recId: number;
 }
 
 // 즐겨찾기 추가 응답 DTO
 export interface FavoriteCreateResponseDto {
   success: boolean;
-  data: FavoriteItemDto;
+  data: {
+    favoriteId: number;
+    recId: number;
+    productId?: number;
+    rationale?: string;
+    score?: number;
+    createdAt: string;
+  };
+  error: null;
 }
 
 // 즐겨찾기 삭제 응답 DTO
 export interface FavoriteDeleteResponseDto {
   success: boolean;
-  message: string;
+  data: {
+    deleted: boolean;
+    favoriteId: string;
+    deletedAt: string;
+  };
 }

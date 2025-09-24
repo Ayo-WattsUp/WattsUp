@@ -23,7 +23,7 @@ export default function Recommend() {
     isLoading: favoriteLoading,
     toggleFavorite,
     error: favoriteError
-  } = useFavoriteToggle(recommendationData?.product.id || 0);
+  } = useFavoriteToggle(recommendationData?.id || 0, recommendationData?.product.id || 0);
 
   const handleBackClick = () => {
     window.history.back();
