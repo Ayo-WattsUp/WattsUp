@@ -45,13 +45,13 @@ httpClient.interceptors.request.use(
     // SmartThings API도 쿠키가 필요할 수 있으므로 true로 설정
     config.withCredentials = true;
 
-    // 쿠키에서 JWT 토큰을 가져와서 Authorization 헤더에 추가
+    // 쿠키 또는 localStorage에서 JWT 토큰을 가져와서 Authorization 헤더에 추가
     const token = getAuthToken();
     if (token) {
       config.headers["Authorization"] = `Bearer ${token}`;
-      console.log("🔑 쿠키에서 JWT 토큰 추가:", config.url);
+      console.log("🔑 JWT 토큰 추가:", config.url);
     } else {
-      console.log("⚠️ 쿠키에서 JWT 토큰을 찾을 수 없습니다:", config.url);
+      console.log("⚠️ JWT 토큰을 찾을 수 없습니다 (쿠키는 HttpOnly로 자동 포함):", config.url);
     }
 
     return config;

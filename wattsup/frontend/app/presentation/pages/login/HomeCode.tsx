@@ -127,18 +127,28 @@ export default function HomeCode() {
       if (response.data.success && response.data.data.cookieSet) {
         console.log("🎉 가족계정 연결 성공!");
 
-        // Set-Cookie 헤더가 없는 경우 경고
-        if (!response.headers['set-cookie']) {
-          console.warn("⚠️ Set-Cookie 헤더가 없습니다. 서버에서 실제로 쿠키를 설정하지 않았습니다.");
-          console.warn("💡 백엔드 팀에게 /api/v1/auth/connection-login에서 Set-Cookie 헤더 설정을 요청하세요.");
+        // Set-Cookie 헤더는 JavaScript에서 읽을 수 없음 (CORS 보안 정책)
+        // 하지만 브라우저가 자동으로 쿠키를 설정함
+        console.log("🍪 쿠키 설정 완료 (Set-Cookie 헤더는 JavaScript에서 읽을 수 없지만 정상 동작)");
 
-          // 임시: 응답에 토큰이 있다면 localStorage에 저장
-          if (response.data.data.token) {
-            console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
-            localStorage.setItem('jwt_token', response.data.data.token);
-          }
+        // 임시: 응답에 토큰이 있다면 localStorage에 저장
+        if (response.data.data.token) {
+          console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
+          localStorage.setItem('jwt_token', response.data.data.token);
         } else {
-          console.log("🍪 쿠키가 정상적으로 설정되었습니다.");
+          // Set-Cookie 헤더에서 토큰 파싱 시도 (CORS로 막힐 수 있음)
+          const setCookieHeader = response.headers['set-cookie'];
+          if (setCookieHeader) {
+            // setCookieHeader가 배열일 수 있으므로 처리
+            const cookieString = Array.isArray(setCookieHeader)
+              ? setCookieHeader.join('; ')
+              : setCookieHeader;
+            const match = cookieString.match(/WATTSUP_AUTH=([^;]+)/);
+            if (match) {
+              console.log("💾 Set-Cookie에서 토큰을 파싱하여 localStorage에 저장합니다.");
+              localStorage.setItem('jwt_token', match[1]);
+            }
+          }
         }
 
         console.log("🏠 3초 후 홈으로 이동...");
