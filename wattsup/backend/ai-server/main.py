@@ -107,7 +107,8 @@ async def log_incoming_main(request: Request, call_next):
 # 라우터 등록(메인) - prefix 주지 말 것!
 # ────────────────────────────────────────────────────────────────────────────────
 app.include_router(user_metadata_router)
-app.include_router(mcp_tools_router)
+# app.include_router(mcp_tools_router)
+
 
 # ────────────────────────────────────────────────────────────────────────────────
 # MCP 전용 서브앱: /mcp 로 mount → 외부: /ai/mcp/*
@@ -117,6 +118,8 @@ mcp_app = FastAPI(
     docs_url=None,
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
 )
+
+
 
 @mcp_app.api_route("/", methods=["GET", "HEAD"])
 async def mcp_root():
@@ -153,6 +156,7 @@ async def log_incoming_mcp(request: Request, call_next):
     return resp
 
 FastApiMCP(mcp_app).mount_http()
+mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app)
 
 # ────────────────────────────────────────────────────────────────────────────────
