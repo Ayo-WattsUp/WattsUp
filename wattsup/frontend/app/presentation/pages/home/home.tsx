@@ -14,6 +14,8 @@ import {
   useUserTitle,
   useApplianceUsage,
 } from "../../../features/consumption/application/hooks/useUserTitle";
+// 예상 요금 API 훅 import
+import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -28,19 +30,30 @@ export default function Home() {
   const { data: userTitle } = useUserTitle();
   const { data: applianceUsage } = useApplianceUsage("monthly");
 
-  // 로딩 상태 처리
-  // if (userLoading || titleLoading || usageLoading || powerLoading) {
-  //   return (
-  //     <div style={{ padding: "10px 0", textAlign: "center" }}>
-  //       <div>데이터를 불러오는 중...</div>
-  //     </div>
-  //   );
-  // }
+  // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
+  const {
+    data: billingForecast,
+    isLoading: billingLoading,
+    error: billingError,
+  } = useBillingForecast(1);
 
   // 에러 상태 처리
   if (userError) {
     console.warn("User data loading failed, using mock data");
   }
+
+  if (billingError) {
+    console.warn("Billing forecast loading failed, using mock data");
+  }
+
+  // 예상 요금 데이터 - API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  const billingData = billingForecast?.data || {
+    monthlyExpectedBill: homeCardData.monthlyExpectedBill,
+    previousMonthBill: homeCardData.previousMonthBill,
+    currency: homeCardData.currency,
+    savings: homeCardData.getSavingsInfo(),
+    comparisonImage: homeCardData.getComparisonImage(),
+  };
 
   // 사용량 기준으로 상위 2개 기기 선택
   // const getTopUsageDevices = () => {
@@ -201,7 +214,7 @@ export default function Home() {
                   title={cardData[currentSlide].title}
                 />
 
-                {/* 금액 */}
+                {/* 금액 - API 데이터 사용 */}
                 <div
                   style={{
                     display: "flex",
@@ -225,7 +238,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.monthlyExpectedBill.toLocaleString()}
+                      {billingData.monthlyExpectedBill.toLocaleString()}
                     </span>
                     <span
                       style={{
@@ -235,7 +248,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.currency}
+                      {billingData.currency}
                     </span>
                   </div>
                 </div>
@@ -252,9 +265,9 @@ export default function Home() {
                   justifyContent: "center",
                 }}
               >
-                {/* 비교 이미지 */}
+                {/* 비교 이미지 - API 데이터 사용 */}
                 <img
-                  src={homeCardData.getComparisonImage()}
+                  src={billingData.comparisonImage}
                   alt="절약 비교 이미지"
                   style={{
                     width: "100%",
@@ -263,7 +276,7 @@ export default function Home() {
                   }}
                 />
 
-                {/* 절약/낭비 메시지 */}
+                {/* 절약/낭비 메시지 - API 데이터 사용 */}
                 <span
                   style={{
                     position: "absolute",
@@ -277,7 +290,7 @@ export default function Home() {
                     zIndex: 10,
                   }}
                 >
-                  {homeCardData.getSavingsInfo().message}
+                  {billingData.savings.message}
                 </span>
               </div>
             </>
