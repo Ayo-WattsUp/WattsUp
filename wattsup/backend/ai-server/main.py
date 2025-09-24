@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks, Query
+from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks, Query, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_mcp import FastApiMCP
 from pydantic import BaseModel
@@ -76,43 +76,41 @@ async def lifespan(app: FastAPI):
     await daily_pipeline_worker.stop()
     await close_mongo()
 
-# FastAPI 앱 생성
+# FastAPI 앱 생성: 외부 프리픽스는 root_path로만 처리
 app = FastAPI(
     title=settings.app_name,
     version=settings.mcp_server_version,
     description="WattsUp AI Server - 전력 사용량 예측 및 제품 추천 서비스",
-    lifespan=lifespan
+    lifespan=lifespan,
+    root_path="/ai",            # ★ 엣지 프리픽스는 여기서 처리
+    docs_url="/docs",           # 외부 경로는 /ai/docs 로 자동 노출
+    openapi_url="/openapi.json" # 외부 경로는 /ai/openapi.json 로 자동 노출
 )
 
-# CORS 설정
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=["*"], allow_credentials=True,
+    allow_methods=["*"], allow_headers=["*"],
 )
 
-# MCP 서버 등록 
-
-mcp_server = FastApiMCP(
-    app,
-    name="wattsup-ai-server",
-    description="MCP Server for WattsUp AI Server",)
-
-
-
-# 사용자 메타데이터 라우터 등록
+# 사용자 메타데이터 라우터 등록 (prefix 주지 말 것!)
 app.include_router(user_metadata_router)
-# (!!) MCP 툴 라우터 등록
-app.include_router(mcp_tools_router)   # prefix는 라우터 내에서 지정
-# API 엔드포인트들
+# MCP 툴 라우터 등록 (내부에서 prefix를 두지 않았다면 그대로)
+app.include_router(mcp_tools_router)
 
-mcp_server.mount_http()
+# MCP 전용 서브앱 → /mcp 에 mount (외부: /ai/mcp/*)
+mcp_app = FastAPI(
+    title="WattsUp MCP",
+    docs_url=None,
+    openapi_url="/openapi.json"  # 외부에서는 /ai/mcp/openapi.json 로 노출됨
+)
+FastApiMCP(mcp_app).mount_http()
+app.mount("/mcp", mcp_app)
 
+# 루트/헬스 (내부는 /, 외부는 /ai/ 로 보임)
 @app.get("/")
 async def root():
-    """루트 엔드포인트"""
     return {
         "message": "WattsUp AI Server",
         "version": settings.mcp_server_version,
@@ -122,37 +120,20 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """헬스 체크"""
-    # processing_status = realtime_processor.get_processing_status()
-    return {
-        "status": "healthy",
-        "timestamp": datetime.now().isoformat(),
-        # "processing": processing_status,
-        # "model_loaded": power_model.is_loaded
-    }
+    return {"status": "healthy", "timestamp": datetime.now().isoformat()}
 
-
-
-
+# 추천 실행 (내부: /recommendations/run, 외부: /ai/recommendations/run)
 @app.post("/recommendations/run", response_model=MCPRecommendationResponse)
 async def run_recommendations(request: MCPRecommendationRequest):
-    """추천 생성 실행 - MCP 서버 트리거"""
     try:
         logger.info(f"추천 생성 실행 요청: 사용자 {request.userId}, 디바이스 {request.deviceId}")
-        
-        # MCP agent를 통한 추천 프로세스 실행
         recommendation_result = await _execute_mcp_recommendation_pipeline(request)
         print("######### MCP 추천 파이프라인 실행 완료 #########")
         print(recommendation_result)
-        
-
-        # 클라이언트에는 기존과 동일하게 결과 반환
         return recommendation_result
-            
     except Exception as e:
         logger.error(f"추천 생성 실행 오류: {str(e)}")
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
-
 
 async def _execute_mcp_recommendation_pipeline(
         request: MCPRecommendationRequest
