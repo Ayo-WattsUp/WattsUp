@@ -31,7 +31,7 @@ export const useConnectionLogin = () => {
       console.log("🔄 connectionApi.connectionLogin 호출 시작:", connectionCode);
       return connectionApi.connectionLogin(connectionCode);
     },
-    onSuccess: (data, variables, context) => {
+    onSuccess: (data) => {
       console.log("🎉 연결 로그인 훅 성공:", data.data.cookieSet);
       console.log("📋 로그인 전체 응답:", data);
       console.log("🍪 쿠키 설정 상태:", data.data.cookieSet);
