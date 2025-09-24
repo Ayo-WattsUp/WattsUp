@@ -172,7 +172,7 @@ export default function ConsumptionPattern() {
         // 캐시에 없으면 API 호출 및 계산
         // 실제 API 호출 코드 (현재는 주석 처리)
         /*
-        const response = await fetch('https://j13a201.p.ssafy.io/api/v1/reports/monthly', {
+        const response = await fetch('https://j13a201a.p.ssafy.io/api/v1/reports/monthly', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

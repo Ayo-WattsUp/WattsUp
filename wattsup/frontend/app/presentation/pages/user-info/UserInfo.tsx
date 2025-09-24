@@ -207,7 +207,7 @@ export default function UserInfo() {
       updateData.householdMembers = householdMembers;
 
       // 임시로 fetch 사용해서 에러 메시지 확인
-      const response = await fetch("https://j13a201.p.ssafy.io/api/v1/users/me", {
+      const response = await fetch("https://j13a201a.p.ssafy.io/api/v1/users/me", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
