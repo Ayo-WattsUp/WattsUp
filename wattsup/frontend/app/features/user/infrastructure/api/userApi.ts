@@ -45,7 +45,7 @@ const mockProfileData: ProfileResponseDto = {
   houseName: "우리집",
   houseCode: "H09Z2K",
   email: "house@example.com",
-  profileImageUrl: "https://s3.amazonaws.com/bucket/profile.png",
+  profileImageUrl: "", // S3 이미지 URL 제거 (실제 이미지가 없으므로)
   householdMembers: 1,
   timezone: "Asia/Seoul",
   createdAt: "2025-08-01T10:21:33+09:00",
@@ -102,12 +102,12 @@ export const userApi = {
       const response = await userHttpClient.get("/api/v1/users/me");
       const apiData: ApiUserResponseDto = response.data.data;
 
-      // API 데이터를 UI용 데이터로 변환 (하우스 코드만 하드코딩)
+      // API 데이터를 UI용 데이터로 변환
       const profileData: ProfileResponseDto = {
         id: apiData.userId,
         houseName: apiData.nickname,
-        houseCode: "ABC123", // 하드코딩
-        email: apiData.email,
+        houseCode: apiData.connectionCode, // 실제 API에서 받은 connectionCode 사용
+        email: apiData.email || "", // API에서 받은 값 사용
         profileImageUrl: apiData.profileImgUrl || "", // API에서 받은 값 사용
         householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩
@@ -148,8 +148,8 @@ export const userApi = {
       const updatedProfileData: ProfileResponseDto = {
         id: apiData.userId,
         houseName: apiData.nickname,
-        houseCode: "ABC123", // 하드코딩
-        email: apiData.email,
+        houseCode: apiData.connectionCode, // 실제 API에서 받은 connectionCode 사용
+        email: apiData.email || "",
         profileImageUrl: apiData.profileImgUrl || "",
         householdMembers: apiData.householdMembers || 1, // API에서 받은 값 사용, 기본값 1
         timezone: "Asia/Seoul", // 하드코딩

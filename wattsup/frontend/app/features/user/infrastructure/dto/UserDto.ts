@@ -18,10 +18,12 @@ export interface UserResponseDto {
 // 실제 API 응답 DTO
 export interface ApiUserResponseDto {
   userId: number;
-  email: string;
+  locationId?: string;
+  email?: string;
   nickname: string;
   profileImgUrl?: string; // 프로필 이미지 URL (실제 API 필드명)
   householdMembers?: number;
+  connectionCode: string; // 연결 코드 (하우스 코드로 사용)
   createdAt: string;
   updatedAt: string;
 }
