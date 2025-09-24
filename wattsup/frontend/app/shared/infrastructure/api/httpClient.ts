@@ -15,7 +15,7 @@ export interface ApiResponse<T> {
 }
 
 // 임시로 CORS 우회를 위해 직접 API URL 사용
-const baseUrl = DEFAULT_API_URL;
+const baseUrl = import.meta.env.DEV ? "" : DEFAULT_API_URL; // 개발 환경에서는 프록시 사용
 
 // 디버깅용 로그
 console.log(
@@ -56,6 +56,11 @@ httpClient.interceptors.request.use(
 
     // 전력 사용량 조회 API용 하드코딩된 토큰 추가
     if (config.url?.includes("/api/v1/reports")) {
+      config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
+    }
+
+    // billing API용 하드코딩된 토큰 추가
+    if (config.url?.includes("/api/v1/billing/")) {
       config.headers["Authorization"] = `Bearer ${HARDCODED_TOKEN}`;
     }
 

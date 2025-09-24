@@ -64,7 +64,7 @@ export default function UsageTitle({
               description={userTitle.description}
               icon={userTitle.icon}
               color={
-                userTitle.color as
+                (userTitle.color || "gold") as
                   | "gold"
                   | "silver"
                   | "bronze"

@@ -48,6 +48,15 @@ export default function Badge({
 }: BadgeProps) {
   const style = colorStyles[color];
 
+  // style이 undefined인 경우 기본값 설정
+  if (!style) {
+    console.error(
+      `Invalid color: ${color}. Available colors:`,
+      Object.keys(colorStyles)
+    );
+    return null;
+  }
+
   return (
     <div
       className={`rounded-xl ${className}`}

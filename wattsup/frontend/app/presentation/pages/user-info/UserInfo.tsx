@@ -219,17 +219,14 @@ export default function UserInfo() {
       updateData.householdMembers = householdMembers;
 
       // 임시로 fetch 사용해서 에러 메시지 확인
-      const response = await fetch(
-        "https://j13a201.p.ssafy.io/api/v1/users/me",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
-          },
-          body: JSON.stringify(updateData),
-        }
-      );
+      const response = await fetch("https://j13a201a.p.ssafy.io/api/v1/users/me", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
+        },
+        body: JSON.stringify(updateData),
+      });
 
       const responseText = await response.text();
       console.log("🔍 서버 응답:", response.status, responseText);
