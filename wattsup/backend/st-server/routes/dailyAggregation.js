@@ -10,7 +10,7 @@ const DailyPowerDelta = require('../models/mongodb/dailyPowerDelta');
 router.post("/aggregate", async (req, res) => {
     try {
         // 요청 본문에서 days 값을 가져오고, 없으면 기본값 1을 사용합니다.
-        const { days } = req.query || 1;
+        const days = req.query || 1;
         console.log(`🔄 [DailyAggregationAPI] 수동 일일 데이터 집계 요청. 기간: ${days}일`);
 
         const results = [];
