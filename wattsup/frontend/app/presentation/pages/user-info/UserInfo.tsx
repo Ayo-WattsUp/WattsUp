@@ -566,7 +566,7 @@ export default function UserInfo() {
 
               {/* 노란 별 아이콘 */}
               <button
-                onClick={() => handleRemoveFromFavorites(item.productId)}
+                onClick={() => item.productId && handleRemoveFromFavorites(item.productId)}
                 disabled={removeFavoriteMutation.isPending}
                 style={{
                   position: "absolute",

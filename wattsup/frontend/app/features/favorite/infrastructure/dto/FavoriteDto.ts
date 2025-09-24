@@ -3,6 +3,8 @@ export interface FavoriteItemDto {
   favoriteId: number;
   recId: number;
   productId?: number;
+  productName?: string;
+  productImageUrl?: string;
   rationale?: string;
   score?: number;
   createdAt: string;
