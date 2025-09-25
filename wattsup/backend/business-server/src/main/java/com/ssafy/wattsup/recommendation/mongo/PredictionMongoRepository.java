@@ -1,7 +1,9 @@
 package com.ssafy.wattsup.recommendation.mongo;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.bson.Document;
@@ -14,18 +16,20 @@ import org.springframework.stereotype.Repository;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Mongo predictions 컬렉션 조회
- * - 내 기기 예측: { device_id: String(deviceId), horizon_days: <n> } 최신 1건
- * - 제품 예측: { productId: Long(productId), horizon_days: <n> } 최신 1건
- * 반환 DTO는 문서 원형을 보존
+ * Mongo 컬렉션 조회
+ * - device_forecasts : { device_id: String(deviceId), horizon_days: <n> } 최신 1
+ * - device_recommendations : { productId: Long(productId), horizon_days: <n> }
+ * 최신 1
+ * 반환은 문서 원형을 최대한 보존(FE 요구 필드명 유지)
  */
 @Repository
 @RequiredArgsConstructor
 public class PredictionMongoRepository {
 
-    private final MongoTemplate mongoTemplate;
+    private final MongoTemplate mongo;
 
-    private static final String COLL = "predictions";
+    private static final String COLL_DEVICE = "device_forecasts";
+    private static final String COLL_PRODUCT = "device_recommendations";
 
     public Optional<PredictionDoc> findLatestDeviceForecast(Long deviceId, int horizonDays) {
         Query q = new Query()
@@ -34,7 +38,7 @@ public class PredictionMongoRepository {
                 .with(Sort.by(Sort.Direction.DESC, "generated_at"))
                 .limit(1);
 
-        Document doc = mongoTemplate.findOne(q, Document.class, COLL);
+        Document doc = mongo.findOne(q, Document.class, COLL_DEVICE);
         return Optional.ofNullable(map(doc));
     }
 
@@ -45,9 +49,11 @@ public class PredictionMongoRepository {
                 .with(Sort.by(Sort.Direction.DESC, "generated_at"))
                 .limit(1);
 
-        Document doc = mongoTemplate.findOne(q, Document.class, COLL);
+        Document doc = mongo.findOne(q, Document.class, COLL_PRODUCT);
         return Optional.ofNullable(map(doc));
     }
+
+    // -------- mapping helpers --------
 
     private PredictionDoc map(Document d) {
         if (d == null)
@@ -68,7 +74,7 @@ public class PredictionMongoRepository {
 
         return new PredictionDoc(
                 d.getString("device_id"),
-                getLong(d.get("productId")),
+                toLong(d.get("productId")),
                 d.getString("userId"),
                 d.getString("name"),
                 toInstant(d.get("generated_at")),
@@ -92,30 +98,28 @@ public class PredictionMongoRepository {
             return i;
         if (v instanceof Number n)
             return n.intValue();
-        if (v instanceof String s) {
+        if (v instanceof String s)
             try {
                 return Integer.parseInt(s);
             } catch (NumberFormatException ignore) {
             }
-        }
         return null;
     }
 
-    private Long getLong(Object v) {
+    private Long toLong(Object v) {
         if (v instanceof Long l)
             return l;
         if (v instanceof Number n)
             return n.longValue();
-        if (v instanceof String s) {
+        if (v instanceof String s)
             try {
                 return Long.parseLong(s);
             } catch (NumberFormatException ignore) {
             }
-        }
         return null;
     }
 
-    /** Mongo 문서 DTO */
+    // FE에 전달할 문서 DTO (필드명 유지)
     public static record PredictionDoc(
             String device_id,
             Long productId,
@@ -127,7 +131,24 @@ public class PredictionMongoRepository {
             String start_date,
             String end_date,
             Map<String, Double> days) {
-        public static record PredModel(String name, String version, Integer prediction_length, Integer internal_chunk) {
+
+        public static record PredModel(
+                String name, String version, Integer prediction_length, Integer internal_chunk) {
         }
+    }
+
+    // TODO: device_forecasts 컬렉션 임시 조회
+    public List<PredictionDoc> findDeviceForecasts(String deviceIdRaw, Integer horizonDays, int limit) {
+        Query q = new Query()
+                .addCriteria(Criteria.where("device_id").is(deviceIdRaw));
+        if (horizonDays != null) {
+            q.addCriteria(Criteria.where("horizon_days").is(horizonDays));
+        }
+        q.with(Sort.by(Sort.Direction.DESC, "generated_at"));
+        if (limit > 0) {
+            q.limit(limit);
+        }
+        List<Document> docs = mongo.find(q, Document.class, "device_forecasts");
+        return docs.stream().map(this::map).filter(Objects::nonNull).toList();
     }
 }

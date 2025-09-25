@@ -13,11 +13,21 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
 
     Page<Favorite> findByUserId(Long userId, Pageable pageable);
 
-    /** rec_id 기준으로 추천을 즉시 로드하여 목록 조회 */
-    @Query("SELECT f FROM Favorite f JOIN FETCH f.recommendation r WHERE f.userId = :userId ORDER BY f.createdAt DESC")
+    /**
+     * ✅ 즐겨찾기 목록을 추천/제품까지 즉시 로드
+     * - Favorite -> RecommendationEntity r -> ProductEntity p
+     * - 제품명/이미지 접근을 위해 product를 fetch join
+     */
+    @Query("""
+            SELECT f
+            FROM Favorite f
+            JOIN FETCH f.recommendation r
+            LEFT JOIN FETCH r.product p
+            WHERE f.userId = :userId
+            ORDER BY f.createdAt DESC
+            """)
     Page<Favorite> findByUserIdWithRecommendation(@Param("userId") Long userId, Pageable pageable);
 
-    /** userId + recId 중복 체크 */
     boolean existsByUserIdAndRecId(Long userId, Long recId);
 
     @Modifying

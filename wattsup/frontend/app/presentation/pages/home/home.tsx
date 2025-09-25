@@ -1,24 +1,313 @@
-import { useState } from "react";
-import { PiggyBank, TrendingUpDown, HousePlug, Pin } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
-import DeviceCard from "../../components/molecules/DeviceCard";
-import { homeDeviceData, homeCardData, dailyUsageData } from "../../../shared/data/mockData";
+import LayoutGrid from "../../components/molecules/LayoutGrid";
+import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
 import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DonutChart from "../../components/atoms/DonutChart";
 import DeviceLegend from "../../components/atoms/DeviceLegend";
 
+// API 훅들 import
+import { useCurrentUser } from "../../../features/user/application/hooks/useUsers";
+import {
+  useUserTitle,
+  useApplianceUsage,
+} from "../../../features/consumption/application/hooks/useUserTitle";
+// 예상 요금 API 훅 import
+import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
+// 연결 API import
+import { connectionApi } from "../../../features/auth/infrastructure/api/connectionApi";
+
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // 기기별 사용량 데이터
-  const deviceUsageData = [
+  // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+
+  // locationId를 이용한 자동 연결 처리 함수
+  const handleLocationIdConnection = async (locationId: string, source: string) => {
+    console.log(`🔄 ${source}에서 locationId 발견:`, locationId);
+    console.log("🔄 connectionCode 발급을 위한 GET 요청 시작");
+
+    try {
+      // 1단계: locationId로 connectionCode 발급
+      const codeResponse = await fetch(`/smart/auth/code?locationId=${locationId}`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      console.log("📡 connectionCode 발급 API 응답 상태:", codeResponse.status);
+      const codeData = await codeResponse.json();
+      console.log("✅ connectionCode 발급 성공:", codeData);
+
+      const connectionCode = codeData.connectionCode;
+      if (!connectionCode) {
+        throw new Error("connectionCode가 없습니다");
+      }
+
+      console.log("🔄 2단계: connectionCode로 로그인 시작");
+
+      // 2단계: connectionCode로 로그인
+      const loginResponse = await fetch("/api/v1/auth/connection-login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          connectionCode: connectionCode,
+        }),
+      });
+
+      console.log("📡 connection-login API 응답 상태:", loginResponse.status);
+      console.log("🍪 응답 후 쿠키:", document.cookie);
+
+      const loginData = await loginResponse.json();
+      console.log("✅ connection-login 성공:", loginData);
+
+      if (loginData.success && loginData.data.cookieSet) {
+        console.log(`🎉 ${source} 계정 연결 성공!`);
+
+        // 임시: 응답에 토큰이 있다면 localStorage에 저장
+        if (loginData.data.token) {
+          console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
+          localStorage.setItem('jwt_token', loginData.data.token);
+        }
+
+        // 쿠키에서 WATTSUP_AUTH 확인
+        const cookies = document.cookie.split(";").reduce(
+          (acc, cookie) => {
+            const [key, value] = cookie.trim().split("=");
+            acc[key] = value;
+            return acc;
+          },
+          {} as Record<string, string>
+        );
+
+        if (cookies['WATTSUP_AUTH']) {
+          console.log("🎉 WATTSUP_AUTH 쿠키가 성공적으로 설정됨:", cookies['WATTSUP_AUTH']);
+        }
+
+        console.log(`✅ ${source} 연동 프로세스 완료`);
+      } else {
+        console.error(`❌ ${source} connection-login 실패:`, loginData);
+      }
+    } catch (error) {
+      console.error(`❌ ${source} 연동 프로세스 실패:`, error);
+    }
+  };
+
+  // OAuth 결과 파라미터 처리
+  useEffect(() => {
+    const auth = searchParams.get("auth");
+    const setup = searchParams.get("setup");
+    const message = searchParams.get("message");
+    const code = searchParams.get("code"); // authorization code
+    const locationId = searchParams.get("locationId"); // 새로 연결하기에서 받은 locationId
+
+    if (auth === "success") {
+      console.log("🎉 OAuth 로그인 성공!");
+      if (setup === "complete") {
+        console.log("✅ SmartThings 설정 완료!");
+      }
+
+      // 저장된 토큰 정보 확인
+      const accessToken = localStorage.getItem("accessToken");
+      const refreshToken = localStorage.getItem("refreshToken");
+      const tokenType = localStorage.getItem("tokenType");
+
+      console.log("💾 저장된 토큰 정보:");
+      console.log("📝 Access Token:", accessToken || "없음");
+      console.log("🔄 Refresh Token:", refreshToken || "없음");
+      console.log("🏷️ Token Type:", tokenType || "없음");
+
+      // 쿠키에서 토큰 확인 (백엔드에서 쿠키로 토큰을 설정했을 수도 있음)
+      console.log("🍪 전체 쿠키:", document.cookie);
+
+      // 쿠키를 파싱해서 개별적으로 확인
+      const cookies = document.cookie.split(";").reduce(
+        (acc, cookie) => {
+          const [key, value] = cookie.trim().split("=");
+          acc[key] = value;
+          return acc;
+        },
+        {} as Record<string, string>
+      );
+
+      console.log("🔍 파싱된 쿠키들:");
+      Object.entries(cookies).forEach(([key, value]) => {
+        console.log(`  ${key}: ${value}`);
+      });
+
+      // 일반적인 토큰 쿠키 이름들 확인
+      const tokenCookieNames = [
+        "refreshToken",
+        "refresh_token",
+        "accessToken",
+        "access_token",
+        "token",
+        "authToken",
+        "jwt",
+      ];
+      tokenCookieNames.forEach((name) => {
+        if (cookies[name]) {
+          console.log(`✅ ${name} 쿠키 발견:`, cookies[name]);
+        }
+      });
+
+      // authorization code가 있다면 토큰 발급 시도
+      if (code) {
+        console.log("🔑 Authorization Code 발견:", code);
+        console.log("🔄 토큰 발급 API 호출 중...");
+
+        fetch("/smart/auth/token", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            authorizationCode: code,
+          }),
+        })
+          .then((response) => {
+            console.log("📡 토큰 발급 API 응답 상태:", response.status);
+            return response.json();
+          })
+          .then((data) => {
+            console.log("✅ 토큰 발급 성공:", data);
+            if (data.success && data.data) {
+              console.log("📝 Access Token:", data.data.accessToken);
+              console.log("🔄 Refresh Token:", data.data.refreshToken);
+              console.log("⏰ Expires In:", data.data.expiresIn);
+              console.log("🏷️ Token Type:", data.data.tokenType);
+
+              // localStorage에 저장
+              localStorage.setItem("accessToken", data.data.accessToken);
+              localStorage.setItem("refreshToken", data.data.refreshToken);
+              localStorage.setItem("tokenType", data.data.tokenType);
+              console.log("💾 토큰이 localStorage에 저장되었습니다.");
+            }
+          })
+          .catch((error) => {
+            console.error("❌ 토큰 발급 실패:", error);
+          });
+      } else {
+        console.log("⚠️ Authorization Code가 URL에 없습니다.");
+      }
+
+      // 파라미터 정리 (중복 실행 방지)
+      setSearchParams({}, { replace: true });
+    } else if (auth === "error") {
+      console.error("❌ OAuth 로그인 실패:", message);
+      // 파라미터 정리
+      setSearchParams({}, { replace: true });
+    }
+
+    // 쿠키에서 locationId 확인 (OAuth 후 자동 연동)
+    const cookies = document.cookie.split(";").reduce(
+      (acc, cookie) => {
+        const [key, value] = cookie.trim().split("=");
+        acc[key] = value;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
+
+    const cookieLocationId = cookies['locationId'];
+    if (cookieLocationId && !auth && !locationId) {
+      handleLocationIdConnection(cookieLocationId, "OAuth 쿠키");
+    }
+
+    // URL 파라미터에서 온 locationId 처리 (수동 연결)
+    if (locationId && !auth) {
+      handleLocationIdConnection(locationId, "URL 파라미터");
+      // 파라미터 정리
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  // API 훅들 사용
+  const { data: currentUser, error: userError } = useCurrentUser();
+  const { data: userTitle } = useUserTitle();
+  const { data: applianceUsage } = useApplianceUsage("monthly");
+
+  // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
+  const {
+    data: billingForecast,
+    error: billingError,
+  } = useBillingForecast(1);
+
+  // 에러 상태 처리
+  if (userError) {
+    console.warn("User data loading failed, using mock data");
+  }
+
+  if (billingError) {
+    console.warn("Billing forecast loading failed, using mock data");
+  }
+
+  // 예상 요금 데이터 - API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  const billingData = billingForecast?.data || {
+    monthlyExpectedBill: homeCardData.monthlyExpectedBill,
+    previousMonthBill: homeCardData.previousMonthBill,
+    currency: homeCardData.currency,
+    savings: homeCardData.getSavingsInfo(),
+    comparisonImage: homeCardData.getComparisonImage(),
+  };
+
+  // 사용량 기준으로 상위 2개 기기 선택
+  // const getTopUsageDevices = () => {
+  // API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
+  // const usageData = applianceUsage?.appliances || applianceUsageData;
+
+  // 사용량 기준으로 정렬 (내림차순) - 현재 사용되지 않음
+  // const sortedDevices = [...usageData].sort((a, b) => {
+  //   const usageA = "usage" in a ? a.usage : a.사용량;
+  //   const usageB = "usage" in b ? b.usage : b.사용량;
+  //   return usageB - usageA;
+  // });
+
+  // 상위 2개 기기 이름 추출 (현재 사용되지 않음)
+  // const topDeviceNames = sortedDevices.slice(0, 2).map((device) => device.name);
+
+  // homeDeviceData에서 해당 기기들 찾아서 반환
+  // return homeDeviceData.filter((device) =>
+  //   topDeviceNames.includes(device.name)
+  // );
+  // };
+
+  // const pinnedDevices = getTopUsageDevices();
+
+  // 기기별 사용량 데이터 (API 데이터 또는 Mock 데이터)
+  const deviceUsageData = applianceUsage?.appliances?.map((appliance) => ({
+    device: appliance.name,
+    usage: appliance.usage,
+    color: getDeviceColor(appliance.name),
+  })) || [
     { device: "냉장고", usage: 30, color: "#1A7CFF" },
     { device: "에어컨", usage: 45, color: "#6AC3F5" },
     { device: "세탁기", usage: 20, color: "#50EAB7" },
     { device: "TV", usage: 15, color: "#FBFBFB" },
   ];
+
+  // 기기별 색상 매핑 함수
+  function getDeviceColor(deviceName: string): string {
+    const colorMap: { [key: string]: string } = {
+      냉장고: "#1A7CFF",
+      에어컨: "#6AC3F5",
+      세탁기: "#50EAB7",
+      TV: "#FBFBFB",
+      조명: "#8884D8",
+      전자레인지: "#82CA9D",
+    };
+    return colorMap[deviceName] || "#CCCCCC";
+  }
 
   // 동적 기준 날짜 계산 (이번 달 1일부터 어제까지)
   const getDateRange = () => {
@@ -26,12 +315,31 @@ export default function Home() {
     const currentMonth = today.getMonth() + 1; // 0-based이므로 +1
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    
-    const monthString = currentMonth.toString().padStart(2, '0');
-    const yesterdayDate = yesterday.getDate().toString().padStart(2, '0');
-    
+
+    const monthString = currentMonth.toString().padStart(2, "0");
+    const yesterdayDate = yesterday.getDate().toString().padStart(2, "0");
+
     return `기준: ${monthString}.01 ~ ${monthString}.${yesterdayDate}`;
   };
+
+  // 사용자 정보 표시
+  const userInfo = currentUser ? (
+    <div
+      style={{
+        padding: "10px",
+        marginBottom: "10px",
+        backgroundColor: "#f0f0f0",
+        borderRadius: "5px",
+      }}
+    >
+      <div>안녕하세요, {currentUser.name}님!</div>
+      {userTitle && (
+        <div style={{ fontSize: "14px", color: "#666" }}>
+          현재 칭호: {userTitle.title}
+        </div>
+      )}
+    </div>
+  ) : null;
 
   const cardData = [
     {
@@ -53,10 +361,6 @@ export default function Home() {
       content: "세 번째 카드 내용",
     },
   ];
-
-  // 터치 이벤트 처리
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
@@ -87,6 +391,9 @@ export default function Home() {
 
   return (
     <div style={{ padding: "10px 0" }}>
+      {/* 사용자 정보 표시 */}
+      {userInfo}
+
       {/* 캐러셀 카드 영역 */}
       <div
         onTouchStart={handleTouchStart}
@@ -113,7 +420,7 @@ export default function Home() {
                   title={cardData[currentSlide].title}
                 />
 
-                {/* 금액 */}
+                {/* 금액 - API 데이터 사용 */}
                 <div
                   style={{
                     display: "flex",
@@ -137,7 +444,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.monthlyExpectedBill.toLocaleString()}
+                      {billingData.monthlyExpectedBill.toLocaleString()}
                     </span>
                     <span
                       style={{
@@ -147,7 +454,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {homeCardData.currency}
+                      {billingData.currency}
                     </span>
                   </div>
                 </div>
@@ -164,9 +471,9 @@ export default function Home() {
                   justifyContent: "center",
                 }}
               >
-                {/* 비교 이미지 */}
+                {/* 비교 이미지 - API 데이터 사용 */}
                 <img
-                  src={homeCardData.getComparisonImage()}
+                  src={billingData.comparisonImage}
                   alt="절약 비교 이미지"
                   style={{
                     width: "100%",
@@ -175,7 +482,7 @@ export default function Home() {
                   }}
                 />
 
-                {/* 절약/낭비 메시지 */}
+                {/* 절약/낭비 메시지 - API 데이터 사용 */}
                 <span
                   style={{
                     position: "absolute",
@@ -189,7 +496,7 @@ export default function Home() {
                     zIndex: 10,
                   }}
                 >
-                  {homeCardData.getSavingsInfo().message}
+                  {billingData.savings.message}
                 </span>
               </div>
             </>
@@ -220,9 +527,31 @@ export default function Home() {
                 </div>
               ) : (
                 // 세 번째 카드: 기기별 사용량 도넛 차트
-                <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", marginTop: "10px", height: "210px" }}>
-                  <div style={{ display: "flex", justifyContent: "center", alignItems: "center", flex: 1 }}>
-                    <DonutChart data={deviceUsageData} size={170} centerText="110" centerUnit="kWh" />
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginTop: "10px",
+                    height: "210px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      flex: 1,
+                    }}
+                  >
+                    <DonutChart
+                      data={deviceUsageData}
+                      size={170}
+                      centerText="110"
+                      centerUnit="kWh"
+                    />
                   </div>
                   <div>
                     <DeviceLegend items={deviceUsageData} />
@@ -291,7 +620,7 @@ export default function Home() {
               justifyContent: "center",
             }}
           >
-            <Pin size={22} color="black" />
+            <Zap size={22} color="black" />
           </div>
           <span
             style={{
@@ -301,37 +630,20 @@ export default function Home() {
               lineHeight: "1",
             }}
           >
-            PIN
+            내 기기 현황
           </span>
         </div>
       </div>
 
-      {/* 디바이스 그리드 컨테이너 */}
+      {/* 레이아웃 그리드 섹션 */}
       <div
         style={{
           paddingLeft: "30px",
           paddingRight: "30px",
-          paddingBottom: "20px",
+          height: "300px",
         }}
       >
-        {/* 디바이스 그리드 */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, 1fr)",
-            gap: "10px",
-            justifyItems: "center",
-          }}
-        >
-          {homeDeviceData.map((device) => (
-            <DeviceCard
-              key={device.id}
-              name={device.name}
-              isOn={device.isOn}
-              onClick={() => console.log(`${device.name} clicked`)}
-            />
-          ))}
-        </div>
+        <LayoutGrid />
       </div>
     </div>
   );

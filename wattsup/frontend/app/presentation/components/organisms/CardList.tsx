@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import IconBox from "../atoms/IconBox";
+import ChartAppliances from "../molecules/ChartAppliances";
+import RecommendAlert from "./RecommendAlert";
+
+interface CardListProps {
+  deviceName: string;
+  hasAlert?: boolean;
+  deviceId?: number; // deviceId 추가
+  onClick?: () => void;
+  className?: string;
+}
+
+export default function CardList({
+  deviceName,
+  hasAlert = false,
+  deviceId = 1, // 기본값 설정
+  // onClick,
+  className = "",
+}: CardListProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleToggle = () => {
+    setIsExpanded(!isExpanded);
+  };
+
+  const handleRecommendClick = () => {
+    // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
+    window.location.href = `/recommend?deviceId=${deviceId}`;
+  };
+
+  return (
+    <div
+      className={className}
+      style={{
+        width: "100%",
+        backgroundColor: "white",
+        borderRadius: "12px",
+        padding: "12px 16px",
+        boxSizing: "border-box",
+        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+        marginBottom: "8px",
+        transition: "height 0.3s ease-in-out",
+      }}
+    >
+      {/* 카드 헤더 */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          cursor: "pointer",
+          marginBottom: isExpanded ? "16px" : "0",
+        }}
+        onClick={handleToggle}
+      >
+        <IconBox hasAlert={hasAlert} />
+        <div style={{ flex: 1 }}>
+          <span
+            style={{
+              fontSize: "16px",
+              fontWeight: "500",
+              color: "#333",
+              fontFamily: "Paperlogy-5Medium",
+            }}
+          >
+            {deviceName}
+          </span>
+        </div>
+        {isExpanded ? (
+          <ChevronUp size={20} color="#666" />
+        ) : (
+          <ChevronDown size={20} color="#666" />
+        )}
+      </div>
+
+      {/* 확장된 내용 */}
+      {isExpanded && (
+        <>
+          {/* hasAlert가 True일 때만 RecommendAlert 표시 */}
+          {hasAlert && (
+            <div style={{ marginBottom: "16px" }}>
+              <RecommendAlert
+                text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
+                buttonText="바로 보기"
+                onButtonClick={handleRecommendClick}
+              />
+            </div>
+          )}
+
+          {/* ChartAppliances 직접 포함 */}
+          <ChartAppliances />
+        </>
+      )}
+    </div>
+  );
+}

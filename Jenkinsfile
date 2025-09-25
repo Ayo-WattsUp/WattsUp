@@ -6,6 +6,10 @@ pipeline {
         GIT_HASH = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
         A201 = 'j13a201.p.ssafy.io'
         A201A = 'j13a201a.p.ssafy.io'
+        VITE_AWS_ACCESS_KEY_ID     = credentials('VITE_AWS_ACCESS_KEY_ID')
+        VITE_AWS_SECRET_ACCESS_KEY = credentials('VITE_AWS_SECRET_ACCESS_KEY')
+        VITE_AWS_REGION            = credentials('VITE_AWS_REGION')
+        VITE_S3_BUCKET_NAME        = credentials('VITE_S3_BUCKET_NAME')
     }
 
     agent any
@@ -66,7 +70,6 @@ pipeline {
                     steps {
                         dir('wattsup/backend/batch-server') {
                             echo "Preparing Python Batch-Server..."
-                            sh 'pip install --no-cache-dir -r requirements.txt || echo "No requirements.txt found"'
                             sh 'python -m py_compile *.py || echo "No Python files to compile"'
                         }
                     }
@@ -80,7 +83,6 @@ pipeline {
                     steps {
                         dir('wattsup/backend/ai-server') {
                             echo "Building FastAPI AI-Server..."
-                            sh 'pip install --no-cache-dir -r requirements.txt'
                             sh 'python -m py_compile *.py || echo "No Python files to compile"'
                         }
                     }
@@ -184,7 +186,12 @@ pipeline {
                             echo "Packaging React Frontend Docker image..."
                             script {
                                 def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-frontend"
-                                def customImage = docker.build(imageName)
+                                def customImage = docker.build(imageName, 
+                                "--build-arg VITE_AWS_ACCESS_KEY_ID=$VITE_AWS_ACCESS_KEY_ID " +
+                                "--build-arg VITE_AWS_SECRET_ACCESS_KEY=$VITE_AWS_SECRET_ACCESS_KEY " +
+                                "--build-arg VITE_AWS_REGION=$VITE_AWS_REGION " +
+                                "--build-arg VITE_S3_BUCKET_NAME=$VITE_S3_BUCKET_NAME ."
+                                )
                                 docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
                                     customImage.push("${env.GIT_HASH}")
                                     customImage.push("latest")
@@ -244,7 +251,7 @@ pipeline {
                     steps {
                         echo "Deploying FastAPI [AI-server]..."
                         sshagent(credentials: ['SSH-Key']) {
-                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} 'cd ~/app && docker-compose pull ai-server && docker-compose up -d --force-recreate ai-server'"
+                            sh "ssh -o StrictHostKeyChecking=no ubuntu@${env.A201A} '~/app/deploy.sh ai-server'"
                         }
                     }
                 }

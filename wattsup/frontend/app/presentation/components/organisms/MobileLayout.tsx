@@ -10,8 +10,8 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
   return (
     <div
       style={{
-        width: "360px",
-        height: "740px",
+        width: "400px",
+        height: "800px",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
@@ -24,8 +24,8 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
       {/* 전체 컨테이너 - 패딩 20px */}
       <div
         style={{
-          width: isHome ? "360px" : "320px",
-          height: "700px",
+          width: isHome ? "400px" : "360px",
+          height: "760px",
           position: "absolute",
           top: "20px",
           left: isHome ? "0px" : "20px",
@@ -48,7 +48,7 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
               position: "absolute",
               top: "-20px",
               left: isHome ? "0px" : "-20px",
-              width: "360px",
+              width: "400px",
               height: "80px",
               backgroundColor: "white",
               boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
@@ -57,7 +57,7 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
           {/* 헤더 콘텐츠 */}
           <div
             style={{
-              width: isHome ? "320px" : "100%",
+              width: isHome ? "360px" : "100%",
               height: "100%",
               padding: "10px",
               boxSizing: "border-box",
@@ -124,7 +124,7 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
         <div
           style={{
             width: "100%",
-            height: "580px",
+            height: "640px",
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
             overflowX: "visible",
@@ -147,7 +147,7 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
               position: "absolute",
               bottom: "-20px",
               left: isHome ? "0px" : "-20px",
-              width: "360px",
+              width: "400px",
               height: "80px",
               backgroundColor: "white",
               boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
@@ -156,7 +156,7 @@ export default function MobileLayout({ children, isHome = false }: MobileLayoutP
           {/* 푸터 콘텐츠 */}
           <div
             style={{
-              width: isHome ? "320px" : "100%",
+              width: isHome ? "360px" : "100%",
               height: "100%",
               display: "flex",
               alignItems: "center",
