@@ -42,14 +42,8 @@ public class DeviceServiceImpl implements DeviceService {
         DeviceEntity deviceEntity = deviceRepository.findByDeviceIdAndUserId(deviceId, userId)
                 .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를 찾을 수 없거나 수정 권한이 없습니다."));
 
-        if (requestDto.getDeviceName() != null && !requestDto.getDeviceName().isBlank()) {
-            deviceEntity.setDeviceName(requestDto.getDeviceName());
-        }
-        if (requestDto.getModelName() != null && !requestDto.getModelName().isBlank()) {
-            deviceEntity.setModelName(requestDto.getModelName());
-        }
-        if (requestDto.getManufacturer() != null && !requestDto.getManufacturer().isBlank()) {
-            deviceEntity.setManufacturer(requestDto.getManufacturer());
+        if (requestDto.getReleaseYear() != null && !requestDto.getReleaseYear().isBlank()) {
+            deviceEntity.setReleaseYear(requestDto.getReleaseYear());
         }
 
         DeviceEntity updatedEntity = deviceRepository.save(deviceEntity);
