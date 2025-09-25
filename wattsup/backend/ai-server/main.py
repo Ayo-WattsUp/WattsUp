@@ -52,8 +52,8 @@ app = FastAPI(
     version=settings.mcp_server_version,
     description="WattsUp AI Server - 전력 사용량 예측 및 제품 추천 서비스",
     lifespan=lifespan,
-    # root_path="/ai",             # 엣지 프리픽스는 여기서 처리
-    docs_url="/docs",            # 외부: /ai/docs
+    root_path="/ai",             # 엣지 프리픽스는 여기서 처리
+    docs_url="/docs",            # 외부: /ai/docsFastAPI
     openapi_url="/openapi.json", # 외부: /ai/openapi.json
     # servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움), 승수(주석처리했음)
 )
@@ -121,21 +121,51 @@ mcp_app = FastAPI(
 
 from fastapi.openapi.utils import get_openapi
 
+def custom_openapi_for_mcp():
+    if mcp_app.openapi_schema:
+        return mcp_app.openapi_schema
+    schema = get_openapi(
+        title=mcp_app.title,
+        version=settings.mcp_server_version,
+        routes=mcp_app.routes,
+    )
+    schema["servers"] = [{"url": "https://j13a201a.p.ssafy.io/ai/mcp"}]
+    mcp_app.openapi_schema = schema
+    return schema
+
+mcp_app.openapi = custom_openapi_for_mcp
+
+
 ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
 
+# @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
+# async def mcp_root_all(request: Request):
+#     # 간단한 헬스/프루브용. POST도 200으로 응답
+#     if request.method == "OPTIONS":
+#         return Response(status_code=204)
+#     return JSONResponse({
+#         "ok": True,
+#         "app": "mcp_app",
+#         "accepts": ["GET","HEAD","POST","OPTIONS"],
+#         "openapi": "/mcp/openapi.json",
+#         "note": "MCP root accepts POST for external probes."
+#     })
 
-
-
-@mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
+@mcp_app.api_route("/", methods=["GET", "HEAD", "POST", "OPTIONS"])
 async def mcp_root_all(request: Request):
-    # 간단한 헬스/프루브용. POST도 200으로 응답
     if request.method == "OPTIONS":
         return Response(status_code=204)
+    # FastAPI의 openapi 라우트 이름은 기본적으로 "openapi"
+    try:
+        openapi_url = request.url_for("openapi")
+    except Exception:
+        # fallback: 서브앱 기준 상대경로
+        openapi_url = "/openapi.json"
     return JSONResponse({
         "ok": True,
         "app": "mcp_app",
         "accepts": ["GET","HEAD","POST","OPTIONS"],
-        "openapi": "/mcp/openapi.json",
+        "openapi": openapi_url,
         "note": "MCP root accepts POST for external probes."
     })
 
@@ -780,7 +810,7 @@ async def debug_pipeline_run_once(
             res = await daily_pipeline_worker.run_once(
                 client=client,
                 day=day,
-                force_dummy=dummy,
+                # force_dummy=dummy,
                 force_external_fetch=external,
                 house_filter=house,
             )
