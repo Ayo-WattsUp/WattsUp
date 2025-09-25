@@ -62,4 +62,36 @@ export const appliancesApi = {
       };
     }
   },
+
+  /**
+   * 기기 연도 수정 API
+   * PATCH /api/v1/devices/{deviceId}
+   */
+  async updateDeviceYear(
+    deviceId: number,
+    releaseYear: string
+  ): Promise<ApiResponse<ApplianceDto>> {
+    try {
+      const response = await stHttpClient.patch<{
+        success: boolean;
+        data: ApplianceDto;
+        error: null;
+      }>(`/api/v1/devices/${deviceId}`, {
+        releaseYear,
+      });
+
+      console.log("기기 연도 수정 API 응답:", response.data);
+
+      return {
+        success: true,
+        data: response.data.data,
+      };
+    } catch (error) {
+      console.error("기기 연도 수정 API 호출 실패:", error);
+      return {
+        success: false,
+        data: null as unknown as ApplianceDto,
+      };
+    }
+  },
 };

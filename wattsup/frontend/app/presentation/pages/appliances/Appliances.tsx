@@ -1,6 +1,6 @@
 import { Zap } from "lucide-react";
 import CardTitle from "../../components/atoms/CardTitle";
-import DeviceCard from "../../components/molecules/DeviceCard";
+import ApplianceEditCard from "../../components/molecules/ApplianceEditCard";
 import { useState } from "react";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 
@@ -48,6 +48,13 @@ export default function MyAppliances() {
   //     resetFilters();
   //   }
   // };
+
+  // 기기 연도 업데이트 핸들러
+  const handleYearUpdate = (id: string, year: number | null) => {
+    console.log(`기기 ${id}의 연도를 ${year}로 업데이트`);
+    // TODO: 실제 API 호출로 서버에 저장
+    // updateApplianceYear(id, year);
+  };
 
   // 로딩 상태
   if (loading) {
@@ -209,7 +216,7 @@ export default function MyAppliances() {
         </div>
       </div>
 
-      {/* 기기 목록 영역 */}
+      {/* 기기 목록 영역 - 새로운 카드 스타일 */}
       <div
         style={{
           height: "450px",
@@ -236,26 +243,29 @@ export default function MyAppliances() {
         ) : (
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, 1fr)",
-              gap: "20px 10px",
-              justifyItems: "stretch",
+              display: "flex",
+              flexDirection: "column",
+              gap: "15px",
             }}
           >
-            {appliances.map((appliance, index) => (
-              <div
+            {appliances.map((appliance) => (
+              <ApplianceEditCard
                 key={appliance.deviceId}
-                style={{
-                  display: "flex",
-                  justifyContent: index % 2 === 0 ? "flex-start" : "flex-end",
+                id={appliance.deviceId.toString()}
+                name={appliance.deviceName}
+                category={appliance.category || "기타"}
+                releaseYear={
+                  appliance.releaseYear ? parseInt(appliance.releaseYear) : null
+                }
+                onYearChange={(id, year) =>
+                  console.log(`기기 ${id}의 연도를 ${year}로 변경`)
+                }
+                onSave={(id, year) => {
+                  console.log(`기기 ${id}의 연도 ${year} 저장`);
+                  handleYearUpdate(id, year);
                 }}
-              >
-                <DeviceCard
-                  name={appliance.deviceName}
-                  isOn={true} // 실제로는 기기 상태를 확인해야 함
-                  onClick={() => console.log(`${appliance.deviceName} clicked`)}
-                />
-              </div>
+                onCancel={(id) => console.log(`기기 ${id} 편집 취소`)}
+              />
             ))}
           </div>
         )}

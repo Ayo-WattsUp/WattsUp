@@ -9,6 +9,7 @@ import { favoriteApi } from "../../../features/favorite/infrastructure/api/favor
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import UserInfoTemplate from "../../components/templates/UserInfoTemplate";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
+import { appliancesApi } from "../../../features/appliances/infrastructure/api/appliancesApi";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
@@ -34,6 +35,7 @@ export default function UserInfo() {
   const [expandedDevice, setExpandedDevice] = useState(false);
   const [expandedCode, setExpandedCode] = useState(false);
   const [codeInput, setCodeInput] = useState("");
+  const [updatingDevices, setUpdatingDevices] = useState(false);
 
   // 프로필 데이터가 로드되면 기존 값으로 초기화
   useEffect(() => {
@@ -113,6 +115,42 @@ export default function UserInfo() {
       setCodeInput("");
     } else {
       alert("6자리 코드를 입력해주세요.");
+    }
+  };
+
+  const handleDeviceYearUpdate = async (
+    updatedDevices: { deviceId: number; releaseYear: string }[]
+  ) => {
+    try {
+      setUpdatingDevices(true);
+
+      // 모든 기기를 병렬로 업데이트
+      const updatePromises = updatedDevices.map((device) =>
+        appliancesApi.updateDeviceYear(device.deviceId, device.releaseYear)
+      );
+
+      const results = await Promise.all(updatePromises);
+
+      // 실패한 업데이트가 있는지 확인
+      const failedUpdates = results.filter((result) => !result.success);
+
+      if (failedUpdates.length > 0) {
+        alert(
+          `일부 기기 업데이트에 실패했습니다. (${failedUpdates.length}개 실패)`
+        );
+      } else {
+        alert(
+          `${updatedDevices.length}개 기기의 구매연도가 성공적으로 업데이트되었습니다.`
+        );
+        // 기기 목록 새로고침
+        fetchAppliances();
+        setExpandedDevice(false);
+      }
+    } catch (error) {
+      console.error("기기 연도 업데이트 오류:", error);
+      alert("기기 연도 업데이트 중 오류가 발생했습니다.");
+    } finally {
+      setUpdatingDevices(false);
     }
   };
 
@@ -291,7 +329,9 @@ export default function UserInfo() {
       onDeviceEditToggle={handleDeviceClick}
       devices={appliances}
       devicesLoading={appliancesLoading}
+      onDeviceSave={handleDeviceYearUpdate}
       onDeviceCancel={() => setExpandedDevice(false)}
+      devicesUpdating={updatingDevices}
       // Code Input Section Props
       codeInputExpanded={expandedCode}
       onCodeInputToggle={handleCodeClick}
