@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from mcp.server.fastmcp import FastMCP
+from fastapi_mcp import FastApiMCP
 
 from app.core.config import settings
 from app.databases.database_mongo import init_mongo, close_mongo
@@ -254,7 +254,7 @@ async def mcp_debug_ping(
         "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
     }
 
-mcp = FastMCP(mcp_app)
+FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app) # 승수(끝에 슬래시 제거)
 
