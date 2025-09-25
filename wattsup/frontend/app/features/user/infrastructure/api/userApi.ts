@@ -9,7 +9,7 @@ import {
 
 // 유저 전용 HTTP 클라이언트 (다른 서버 사용)
 const userHttpClient = axios.create({
-  baseURL: "https://j13a201a.p.ssafy.io",
+  baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
@@ -84,9 +84,10 @@ export const userApi = {
    * GET /auth/me
    */
   getCurrentUser: async (): Promise<ApiResponse<UserResponseDto>> => {
-    const response = await userHttpClient.get<ApiResponse<UserResponseDto>>(
-      "/api/v1/users/me",
-    );
+    const response =
+      await userHttpClient.get<ApiResponse<UserResponseDto>>(
+        "/api/v1/users/me"
+      );
     return response.data;
   },
 
@@ -140,7 +141,7 @@ export const userApi = {
       // 실제 API 호출
       const response = await userHttpClient.post(
         "/api/v1/users/me",
-        profileData,
+        profileData
       );
       const apiData: ApiUserResponseDto = response.data.data;
 
@@ -263,7 +264,7 @@ export const userApi = {
       success: true,
       data: {
         redirectUrl: oauthUrl,
-      }
+      },
     };
   },
 
@@ -311,7 +312,7 @@ export const userApi = {
         state?: string;
       };
     }>(`/smart/oauth/redirect?${params.toString()}`, {
-      withCredentials: true
+      withCredentials: true,
     });
 
     // 백엔드 응답을 프론트엔드 형식에 맞게 변환
@@ -320,7 +321,7 @@ export const userApi = {
       data: {
         authorizationCode: response.data.data.authorizationCode,
         state: response.data.data.state,
-      }
+      },
     };
   },
 
