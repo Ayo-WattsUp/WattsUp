@@ -4,15 +4,13 @@
 
 export interface ApplianceDto {
   id: string;
+  stDeviceId: string;
   name: string;
-  type: string;
-  status: "on" | "off" | "unknown";
-  room?: string;
-  manufacturer?: string;
+  brand?: string;
   model?: string;
+  type?: string;
   capabilities?: string[];
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface GetAppliancesRequestDto {
@@ -21,15 +19,11 @@ export interface GetAppliancesRequestDto {
   type?: string;
   keyword?: string;
   sort?: string;
-  room?: string;
 }
 
 export interface GetAppliancesResponseDto {
   items: ApplianceDto[];
   total: number;
-  page?: number;
-  limit?: number;
-  totalPages?: number;
 }
 
 export interface ApiResponse<T> {
