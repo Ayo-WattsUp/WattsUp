@@ -41,7 +41,7 @@ const OAuthCallback: React.FC = () => {
             console.log("🏠 5초 후 홈으로 이동...");
             setTimeout(() => {
               console.log("🏠 홈으로 이동 실행");
-              navigate("/", { replace: true });
+              navigate("/?auth=success&setup=complete&locationId=" + locationId, { replace: true });
             }, 5000);
           } catch (error: unknown) {
             console.error("❌ 자동 연결 실패:", error);
@@ -105,7 +105,7 @@ const OAuthCallback: React.FC = () => {
           }
 
           setTimeout(() => {
-            navigate("/", { replace: true });
+            navigate("/?auth=success&setup=complete", { replace: true });
           }, 1500);
         } else {
           console.error("❌ 2단계 실패:", tokenResult);
