@@ -111,7 +111,7 @@ app.include_router(user_metadata_router)
 
 
 # ────────────────────────────────────────────────────────────────────────────────
-# MCP 전용 서브앱: /mcp 로 mount → 외부: /ai/mcp/*
+# MCP 전용 서브앱: /mcp 로 mount → 외부: /ai/mcp/* 
 # ────────────────────────────────────────────────────────────────────────────────
 mcp_app = FastAPI(
     title="wattsup-ai-server",
