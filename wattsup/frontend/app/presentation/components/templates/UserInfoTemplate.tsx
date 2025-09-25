@@ -31,7 +31,7 @@ interface UserInfoTemplateProps {
     };
   };
   favoritesLoading?: boolean;
-  onRemoveFavorite: (productId: number) => void;
+  onRemoveFavorite: (productId: number | undefined) => void;
   onProductClick: (recId: number) => void;
   isRemovingFavorite?: boolean;
 
@@ -53,11 +53,18 @@ interface UserInfoTemplateProps {
   deviceEditExpanded: boolean;
   onDeviceEditToggle: () => void;
   devices?: Array<{
-    name: string;
-    year?: string;
+    deviceId: number;
+    userId: number;
+    productId: number | null;
+    stDeviceId: string;
+    deviceName: string;
+    modelName: string | null;
+    manufacturer: string;
+    releaseYear: string | null;
+    category: string;
+    createdAt: string;
   }>;
-  onDeviceYearChange?: (deviceIndex: number, year: string) => void;
-  onDeviceSave?: () => void;
+  devicesLoading?: boolean;
   onDeviceCancel?: () => void;
 
   // Code Input Section Props
@@ -100,8 +107,7 @@ export default function UserInfoTemplate({
   deviceEditExpanded,
   onDeviceEditToggle,
   devices,
-  onDeviceYearChange,
-  onDeviceSave,
+  devicesLoading,
   onDeviceCancel,
 
   // Code Input Section Props
@@ -156,8 +162,7 @@ export default function UserInfoTemplate({
         isExpanded={deviceEditExpanded}
         onToggle={onDeviceEditToggle}
         devices={devices}
-        onYearChange={onDeviceYearChange}
-        onSave={onDeviceSave}
+        devicesLoading={devicesLoading}
         onCancel={onDeviceCancel}
       />
 

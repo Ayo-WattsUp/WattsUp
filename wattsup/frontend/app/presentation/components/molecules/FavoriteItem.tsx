@@ -8,7 +8,7 @@ interface FavoriteItemProps {
     productName?: string;
     productImageUrl?: string;
   };
-  onRemove: (productId: number) => void;
+  onRemove: (productId: number | undefined) => void;
   onClick: (recId: number) => void;
   isRemoving?: boolean;
 }
