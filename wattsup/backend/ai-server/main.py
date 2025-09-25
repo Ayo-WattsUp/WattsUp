@@ -121,18 +121,18 @@ mcp_app = FastAPI(
 
 
 
-@mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
-async def mcp_root_all(request: Request):
-    # 간단한 헬스/프루브용. POST도 200으로 응답
-    if request.method == "OPTIONS":
-        return Response(status_code=204)
-    return JSONResponse({
-        "ok": True,
-        "app": "mcp_app",
-        "accepts": ["GET","HEAD","POST","OPTIONS"],
-        "openapi": "/mcp/openapi.json",
-        "note": "MCP root accepts POST for external probes."
-    })
+# @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
+# async def mcp_root_all(request: Request):
+#     # 간단한 헬스/프루브용. POST도 200으로 응답
+#     if request.method == "OPTIONS":
+#         return Response(status_code=204)
+#     return JSONResponse({
+#         "ok": True,
+#         "app": "mcp_app",
+#         "accepts": ["GET","HEAD","POST","OPTIONS"],
+#         "openapi": "/mcp/openapi.json",
+#         "note": "MCP root accepts POST for external probes."
+#     })
 
 # 서브앱 인입 로깅
 @mcp_app.middleware("http")
