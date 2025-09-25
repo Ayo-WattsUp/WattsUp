@@ -27,8 +27,12 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 추천 서비스
- * 1) 소유권/카테고리 확인 → 2) AI 후보 요청 → 3) RDB 저장(항상 INSERT) →
- * 4) 내 기기 예측 조회 → 5) 후보 제품 예측 조회 → 6) 응답 조립(recId 포함)
+ * 1) 소유권/카테고리 확인
+ * 2) AI 후보 요청 (POST /recommendations/run)
+ * 3) RDB 저장(항상 INSERT)
+ * 4) 내 기기 예측 조회(Mongo)
+ * 5) 후보 제품 예측 조회(Mongo)
+ * 6) 응답 조립(recId 포함)
  */
 @Slf4j
 @Service
@@ -55,8 +59,9 @@ public class RecommendationServiceImpl implements RecommendationService {
         ProductCategory category = deviceRepository.findCategoryByDeviceAndUser(deviceId, userId);
         if (category == null) {
             boolean owns = deviceRepository.existsByDeviceIdAndUserId(deviceId, userId);
-            if (!owns)
+            if (!owns) {
                 throw new ApiException(ErrorCode.FORBIDDEN, "해당 기기에 접근 권한이 없습니다.");
+            }
             log.warn("기기 {} 의 카테고리를 찾지 못했습니다. (product 미연결)", deviceId);
         }
 
@@ -67,14 +72,34 @@ public class RecommendationServiceImpl implements RecommendationService {
 
         try {
             var ai = aiClient.requestCandidate(userId, deviceId, category);
-            chosenProductId = ai.productId();
+            String aiProductIdStr = ai.productId(); // AI 명세: string
             score = ai.score();
             rationale = ai.rationale();
-            if (chosenProductId == null) {
-                throw new ApiException(ErrorCode.RECOMMENDATION_FAILED, "AI 서버가 유효한 productId를 반환하지 않았습니다.");
+
+            try {
+                if (aiProductIdStr == null || aiProductIdStr.isBlank()) {
+                    throw new IllegalArgumentException("AI productId is empty");
+                }
+                // BE 내부 PK(Long)로 변환 시도 (숫자 문자열을 기대)
+                chosenProductId = Long.parseLong(aiProductIdStr);
+            } catch (Exception parseEx) {
+                // 외부코드 포맷(예: "product_001")일 수 있으므로 Fallback 처리
+                Optional<ProductEntity> fallback = (category != null)
+                        ? productRepository.findTopByCategoryOrderByProductIdAsc(category)
+                        : productRepository.findTopByOrderByProductIdAsc();
+
+                if (fallback.isEmpty()) {
+                    throw new ApiException(ErrorCode.RECOMMENDATION_FAILED,
+                            "AI/Fallback 모두 실패: 추천 가능한 제품이 없습니다.");
+                }
+                ProductEntity e = fallback.get();
+                chosenProductId = e.getProductId();
+                score = null;
+                rationale = "AI 서버 productId 파싱 실패로 기본 제품을 추천합니다.";
+                log.warn("AI productId 파싱 실패(productId='{}'), fallback productId={}", aiProductIdStr, chosenProductId);
             }
         } catch (ApiException aiEx) {
-            // Fallback: 카테고리 내 첫 제품 → 없으면 전체 첫 제품
+            // AI 호출 자체 실패 시 Fallback
             Optional<ProductEntity> fallback = (category != null)
                     ? productRepository.findTopByCategoryOrderByProductIdAsc(category)
                     : productRepository.findTopByOrderByProductIdAsc();
@@ -86,6 +111,7 @@ public class RecommendationServiceImpl implements RecommendationService {
             chosenProductId = e.getProductId();
             score = null;
             rationale = "AI 서버 장애로 기본 제품을 추천합니다.";
+            log.warn("AI 서버 요청 실패, fallback productId={}", chosenProductId, aiEx);
         }
 
         // 3) ✅ 항상 INSERT: 새 추천 저장 → 생성된 recId 확보
@@ -112,8 +138,8 @@ public class RecommendationServiceImpl implements RecommendationService {
 
     /** upsert 대신 항상 새 레코드 INSERT 후 저장 엔티티 반환 */
     @Transactional
-    protected RecommendationEntity saveNewRecommendation(Long userId, Long deviceId, Long productId, Double score,
-            String rationale) {
+    protected RecommendationEntity saveNewRecommendation(
+            Long userId, Long deviceId, Long productId, Double score, String rationale) {
         RecommendationEntity rec = RecommendationEntity.builder()
                 .userId(userId)
                 .deviceId(deviceId)
