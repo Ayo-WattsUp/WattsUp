@@ -1,5 +1,5 @@
 import { httpClient } from "../../../../shared/infrastructure/api/httpClient";
-import type { ReportsResponseDto } from "../dto/reportsDto.js";
+import type { ReportsResponseDto } from "../dto/reportsDto.ts";
 
 /**
  * 소비 패턴 리포트 API
