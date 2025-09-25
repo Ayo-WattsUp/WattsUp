@@ -3,9 +3,9 @@ import { Star } from "lucide-react";
 
 interface FavoriteItemProps {
   item: {
-    productId: number;
+    productId?: number;
     recId: number;
-    productName: string;
+    productName?: string;
     productImageUrl?: string;
   };
   onRemove: (productId: number) => void;
@@ -67,8 +67,8 @@ export default function FavoriteItem({
 
       {/* 노란 별 아이콘 */}
       <button
-        onClick={() => onRemove(item.productId)}
-        disabled={isRemoving}
+        onClick={() => item.productId && onRemove(item.productId)}
+        disabled={isRemoving || !item.productId}
         style={{
           position: "absolute",
           top: "5px",

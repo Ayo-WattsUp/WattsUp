@@ -23,9 +23,9 @@ interface UserInfoTemplateProps {
   favoritesData?: {
     data?: {
       items?: Array<{
-        productId: number;
+        productId?: number;
         recId: number;
-        productName: string;
+        productName?: string;
         productImageUrl?: string;
       }>;
     };

@@ -7,9 +7,9 @@ interface FavoritesSectionProps {
   favoritesData?: {
     data?: {
       items?: Array<{
-        productId: number;
+        productId?: number;
         recId: number;
-        productName: string;
+        productName?: string;
         productImageUrl?: string;
       }>;
     };
@@ -74,9 +74,9 @@ export default function FavoritesSection({
           </div>
         ) : favoritesData?.data?.items &&
           favoritesData.data.items.length > 0 ? (
-          favoritesData.data.items.map((item) => (
+          favoritesData.data.items.map((item, index) => (
             <FavoriteItem
-              key={item.productId}
+              key={item.productId || `favorite-${index}`}
               item={item}
               onRemove={onRemoveFavorite}
               onClick={onProductClick}
