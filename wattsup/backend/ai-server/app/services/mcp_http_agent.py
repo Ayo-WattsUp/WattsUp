@@ -249,7 +249,7 @@ class MCPHttpAgent:
             "mcp_servers": [{
                 "type": "url",
                 "url": self.mcp_http_url,
-                "name": "wattsup-ai-server",
+                "name": self.mcp_http_url,
                 "tool_configuration": {
                     "enabled": True,
                     "allowed_tools": allowed_tools or [
