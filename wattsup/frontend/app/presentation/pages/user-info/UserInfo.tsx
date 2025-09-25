@@ -10,9 +10,7 @@ import { useNavigate } from "react-router-dom";
 import CardTitle from "../../components/atoms/CardTitle";
 import SettingItem from "../../components/molecules/SettingItem";
 import { useState, useEffect } from "react";
-import {
-  useCurrentProfile,
-} from "../../../features/user/application/hooks/useUsers";
+import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
 import {
   useFavorites,
   useRemoveFavorite,
@@ -36,8 +34,6 @@ export default function UserInfo() {
   const [uploading, setUploading] = useState(false);
   const [expandedDevice, setExpandedDevice] = useState(false);
   const [expandedCode, setExpandedCode] = useState(false);
-  const [codeIssued, setCodeIssued] = useState(false);
-  const [issuedCode, setIssuedCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
 
   // 프로필 데이터가 로드되면 기존 값으로 초기화
@@ -71,8 +67,6 @@ export default function UserInfo() {
     setExpandedDevice(false); // 다른 영역 닫기
     if (expandedCode) {
       // 코드 영역 닫을 때 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
       setCodeInput("");
     }
     setExpandedCode(false); // 다른 영역 닫기
@@ -83,8 +77,6 @@ export default function UserInfo() {
     setExpandedProfile(false); // 다른 영역 닫기
     if (expandedCode) {
       // 코드 영역 닫을 때 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
       setCodeInput("");
     }
     setExpandedCode(false); // 다른 영역 닫기
@@ -92,21 +84,12 @@ export default function UserInfo() {
 
   const handleCodeClick = () => {
     if (expandedCode) {
-      // 닫을 때 코드 발급 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
+      // 닫을 때 코드 입력 상태 초기화
       setCodeInput("");
     }
     setExpandedCode(!expandedCode);
     setExpandedProfile(false); // 다른 영역 닫기
     setExpandedDevice(false); // 다른 영역 닫기
-  };
-
-  const handleCodeIssue = () => {
-    // 계정 고유 하우스 코드 사용
-    const houseCode = profileData?.data.houseCode || "H09Z2K";
-    setIssuedCode(houseCode);
-    setCodeIssued(true);
   };
 
   const handleCodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -215,11 +198,12 @@ export default function UserInfo() {
       }
 
       // 서버가 기대하는 형식으로 데이터 준비 (빈 값 제거)
-      const updateData: any = {};
+      const updateData: Record<string, string | number> = {};
 
       // 값이 있을 때만 포함
       if (profileName || profileData?.data.houseName) {
-        updateData.nickname = profileName || profileData?.data.houseName;
+        updateData.nickname = (profileName ||
+          profileData?.data.houseName) as string;
       }
 
       if (profileImageUrl) {
@@ -235,14 +219,17 @@ export default function UserInfo() {
       updateData.householdMembers = householdMembers;
 
       // 임시로 fetch 사용해서 에러 메시지 확인
-      const response = await fetch("https://j13a201a.p.ssafy.io/api/v1/users/me", {
-        method: "POST",
-        credentials: 'include',  // 쿠키 포함 설정 추가
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData),
-      });
+      const response = await fetch(
+        "https://j13a201a.p.ssafy.io/api/v1/users/me",
+        {
+          method: "POST",
+          credentials: "include", // 쿠키 포함 설정 추가
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
 
       const responseText = await response.text();
       console.log("🔍 서버 응답:", response.status, responseText);
@@ -267,16 +254,6 @@ export default function UserInfo() {
     }
   };
 
-  // 기기 개수에 따른 동적 높이 계산
-  const getDeviceAreaHeight = () => {
-    if (!expandedDevice) return "65px";
-
-    const baseHeight = 150; // 기본 높이 (헤더, 버튼 등)
-    const deviceItemHeight = 120; // 각 기기 항목당 높이
-    const deviceCount = favoritesData?.data?.items?.length || 0;
-
-    return `${baseHeight + deviceCount * deviceItemHeight}px`;
-  };
   return (
     <div>
       {/* 프로필 카드 영역 */}
@@ -578,7 +555,9 @@ export default function UserInfo() {
 
               {/* 노란 별 아이콘 */}
               <button
-                onClick={() => item.productId && handleRemoveFromFavorites(item.productId)}
+                onClick={() =>
+                  item.productId && handleRemoveFromFavorites(item.productId)
+                }
                 disabled={removeFavoriteMutation.isPending}
                 style={{
                   position: "absolute",
@@ -852,7 +831,7 @@ export default function UserInfo() {
       {/* 추가 영역 2 */}
       <div
         style={{
-          height: getDeviceAreaHeight(),
+          height: expandedDevice ? "auto" : "65px",
           marginTop: "10px",
           marginBottom: "10px",
           padding: "10px",
@@ -884,115 +863,81 @@ export default function UserInfo() {
                 <div
                   style={{
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: "15px",
+                    alignItems: "flex-start",
+                    gap: "15px",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    {/* 기기 아이콘 */}
-                    <div
-                      style={{
-                        width: "60px",
-                        height: "60px",
-                        backgroundColor: "#E0EAFC",
-                        borderRadius: "10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginRight: "15px",
-                      }}
-                    >
-                      <span style={{ fontSize: "24px" }}>📱</span>
-                    </div>
+                  {/* 기기 아이콘 */}
+                  <div
+                    style={{
+                      width: "80px",
+                      height: "80px",
+                      backgroundColor: "#E0EAFC",
+                      borderRadius: "15px",
+                      marginTop: "8px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span style={{ fontSize: "28px" }}>📱</span>
+                  </div>
 
-                    {/* 기기명 */}
+                  {/* 기기 정보 */}
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                      flex: 1,
+                    }}
+                  >
+                    {/* 기기명 표시 */}
                     <div
                       style={{
-                        fontSize: "18px",
+                        fontSize: "16px",
                         fontFamily: "Paperlogy-5Medium, sans-serif",
+                        color: "#333",
+                        padding: "8px 4px",
+                        marginTop: "6px",
                       }}
                     >
-                      기기명
+                      삼성 냉장고 RT62K7030SL
                     </div>
+
+                    {/* 년도 입력 */}
+                    <input
+                      type="number"
+                      placeholder="구매년도를 입력해주세요"
+                      min="1970"
+                      max="2025"
+                      maxLength={4}
+                      style={{
+                        width: "100%",
+                        height: "40px",
+                        backgroundColor: "#F8F9FA",
+                        border: "2px solid #E9ECEF",
+                        borderRadius: "12px",
+                        padding: "0 12px",
+                        fontSize: "16px",
+                        fontFamily: "Paperlogy-4Regular, sans-serif",
+                        color: "#333",
+                        boxSizing: "border-box",
+                        outline: "none",
+                      }}
+                      onInput={(e) => {
+                        const target = e.target as HTMLInputElement;
+                        const value = target.value;
+                        // 4자리 숫자만 허용
+                        if (value.length > 4) {
+                          target.value = value.slice(0, 4);
+                        }
+                        // 숫자가 아닌 문자 제거
+                        target.value = value.replace(/[^0-9]/g, "");
+                      }}
+                    />
                   </div>
-
-                  {/* 구매 년월 */}
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      color: "#595959",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                    }}
-                  >
-                    구매 년월
-                  </div>
-                </div>
-
-                {/* 입력 필드들 */}
-                <div
-                  style={{ display: "flex", gap: "10px", alignItems: "center" }}
-                >
-                  {/* 년도 입력 */}
-                  <select
-                    style={{
-                      width: "120px",
-                      height: "40px",
-                      backgroundColor: "#F3F3F5",
-                      border: "none",
-                      borderRadius: "10px",
-                      padding: "0 10px",
-                      fontSize: "16px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      color: "#8A8A8A",
-                    }}
-                  >
-                    <option>2020</option>
-                    <option>2021</option>
-                    <option>2022</option>
-                    <option>2023</option>
-                    <option>2024</option>
-                  </select>
-
-                  {/* 년 텍스트 */}
-                  <div
-                    style={{
-                      fontSize: "16px",
-                      color: "#595959",
-                      fontFamily: "Paperlogy-5Medium, sans-serif",
-                      margin: "0 5px",
-                    }}
-                  >
-                    년
-                  </div>
-
-                  {/* 월 선택 */}
-                  <select
-                    style={{
-                      width: "160px",
-                      height: "40px",
-                      backgroundColor: "#F3F3F5",
-                      border: "none",
-                      borderRadius: "10px",
-                      padding: "0 10px",
-                      fontSize: "16px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                    }}
-                  >
-                    <option>알 수 없음</option>
-                    <option>1월</option>
-                    <option>2월</option>
-                    <option>3월</option>
-                    <option>4월</option>
-                    <option>5월</option>
-                    <option>6월</option>
-                    <option>7월</option>
-                    <option>8월</option>
-                    <option>9월</option>
-                    <option>10월</option>
-                    <option>11월</option>
-                    <option>12월</option>
-                  </select>
                 </div>
               </div>
             ))}
@@ -1001,42 +946,63 @@ export default function UserInfo() {
             <div
               style={{
                 display: "flex",
-                gap: "10px",
+                gap: "12px",
                 justifyContent: "center",
-                marginTop: "20px",
+                marginTop: "25px",
+                padding: "0 10px",
               }}
             >
               <button
                 style={{
-                  width: "160px",
-                  height: "40px",
+                  flex: 1,
+                  height: "50px",
                   backgroundColor: "white",
-                  border: "1px solid #4A89FF",
-                  borderRadius: "10px",
+                  border: "2px solid #4A89FF",
+                  borderRadius: "16px",
                   color: "#4A89FF",
                   fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
                   cursor: "pointer",
+                  transition: "all 0.2s ease",
                 }}
                 onClick={() => setExpandedDevice(false)}
+                onMouseDown={(e) => {
+                  e.currentTarget.style.transform = "scale(0.98)";
+                }}
+                onMouseUp={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                }}
               >
                 취소
               </button>
               <button
                 style={{
-                  width: "160px",
-                  height: "40px",
-                  backgroundColor: "#1466FF",
+                  flex: 1,
+                  height: "50px",
+                  backgroundColor: "#4A89FF",
                   border: "none",
-                  borderRadius: "10px",
+                  borderRadius: "16px",
                   color: "white",
                   fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
                   cursor: "pointer",
+                  transition: "all 0.2s ease",
                 }}
                 onClick={() => {
                   alert("기기 정보가 저장되었습니다.");
                   setExpandedDevice(false);
+                }}
+                onMouseDown={(e) => {
+                  e.currentTarget.style.transform = "scale(0.98)";
+                }}
+                onMouseUp={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
                 }}
               >
                 저장
@@ -1058,7 +1024,7 @@ export default function UserInfo() {
       {/* 추가 영역 3 */}
       <div
         style={{
-          height: expandedCode ? (codeIssued ? "350px" : "450px") : "65px",
+          height: expandedCode ? "250px" : "65px",
           marginTop: "10px",
           padding: "10px",
           boxSizing: "border-box",
@@ -1082,162 +1048,50 @@ export default function UserInfo() {
               gap: "20px",
             }}
           >
-            {/* 설명 텍스트 */}
-            <div
+            {/* 6자리 코드 입력 필드 */}
+            <input
+              type="text"
+              placeholder="6자리 코드 입력"
+              value={codeInput}
+              onChange={handleCodeInputChange}
               style={{
+                width: "100%",
+                height: "62px",
+                borderRadius: "10px",
+                border: "1px solid #D3D3D3",
+                padding: "0 20px",
+                fontSize: "20px",
+                fontFamily: "Paperlogy-5Medium, sans-serif",
+                boxSizing: "border-box",
                 textAlign: "center",
-                fontSize: "16px",
-                fontFamily: "Paperlogy-4Regular, sans-serif",
-                color: "#5C5C5C",
-                lineHeight: "1.4",
               }}
+            />
+
+            {/* 계정 연결하기 버튼 */}
+            <button
+              style={{
+                width: "100%",
+                height: "62px",
+                backgroundColor: "white",
+                borderRadius: "10px",
+                border: "1px solid #D3D3D3",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: "pointer",
+              }}
+              onClick={handleAccountConnect}
             >
-              다른 기기에서 같은 계정으로
-              <br />
-              연결 할 수 있습니다
-            </div>
-
-            {/* 연결 코드 발급 버튼 또는 코드 발급 후 표시 영역 */}
-            {!codeIssued ? (
-              <>
-                {/* 연결 코드 발급 버튼 */}
-                <button
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    backgroundColor: "white",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                  }}
-                  onClick={handleCodeIssue}
-                >
-                  <span
-                    style={{
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif",
-                      fontSize: "20px",
-                      color: "black",
-                    }}
-                  >
-                    연결 코드 발급
-                  </span>
-                </button>
-
-                {/* 구분선 */}
-                <div
-                  style={{
-                    height: "1px",
-                    backgroundColor: "#D3D3D3",
-                    margin: "10px 0",
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                {/* 코드 발급 후 표시 영역 */}
-                <div
-                  style={{
-                    width: "100%",
-                    height: "120px",
-                    borderRadius: "10px",
-                    background:
-                      "linear-gradient(180deg, #F1F5FE 0%, #F2F5FE 7%, #F3F5FE 18%, #F4F5FE 35%, #F6F5FE 52%, #F8F6FE 72%)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    position: "relative",
-                  }}
-                >
-                  {/* 복사 버튼 - 우측 상단 */}
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(issuedCode);
-                      alert("코드가 복사되었습니다.");
-                    }}
-                    style={{
-                      position: "absolute",
-                      top: "10px",
-                      right: "10px",
-                      background: "rgba(255, 255, 255, 0.8)",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "8px",
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Copy size={16} color="#4960F2" />
-                  </button>
-
-                  {/* 발급된 코드 */}
-                  <div
-                    style={{
-                      fontSize: "32px",
-                      fontFamily: "Paperlogy-5Medium, sans-serif",
-                      color: "#4960F2",
-                      letterSpacing: "4px",
-                    }}
-                  >
-                    {issuedCode.split("").join(" ")}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* 코드가 발급되지 않았을 때만 6자리 코드 입력 영역 표시 */}
-            {!codeIssued && (
-              <>
-                {/* 6자리 코드 입력 필드 */}
-                <input
-                  type="text"
-                  placeholder="6자리 코드 입력"
-                  value={codeInput}
-                  onChange={handleCodeInputChange}
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 20px",
-                    fontSize: "20px",
-                    fontFamily: "Paperlogy-5Medium, sans-serif",
-                    boxSizing: "border-box",
-                    textAlign: "center",
-                  }}
-                />
-
-                {/* 계정 연결하기 버튼 */}
-                <button
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    backgroundColor: "white",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                  }}
-                  onClick={handleAccountConnect}
-                >
-                  <span
-                    style={{
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif",
-                      fontSize: "20px",
-                      color: "black",
-                    }}
-                  >
-                    계정 연결하기
-                  </span>
-                </button>
-              </>
-            )}
+              <span
+                style={{
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                  fontSize: "20px",
+                  color: "black",
+                }}
+              >
+                계정 연결하기
+              </span>
+            </button>
           </div>
         )}
       </div>
