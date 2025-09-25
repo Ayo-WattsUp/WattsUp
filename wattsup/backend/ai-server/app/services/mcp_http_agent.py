@@ -65,10 +65,18 @@ class MCPHttpAgent:
         #     _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
         #     "http://127.0.0.1:8000/mcp"
         # ).rstrip("/")
+
+        # self.mcp_http_url = (
+        #     _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
+        #     "http://127.0.0.1:8000/mcp"
+        # )
+
+        # 수정된 부분: URL이 항상 슬래시(/)로 끝나도록 보장
         self.mcp_http_url = (
             _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
             "http://127.0.0.1:8000/mcp"
-        )
+        ).rstrip("/") + "/"
+
 
         _enable_httpx_debug_if_needed()
         logger.info("[MCPHttpAgent]init api_base=%s mcp_http_url=%s model=%s",
