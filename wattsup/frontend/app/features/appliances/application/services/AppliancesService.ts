@@ -2,7 +2,7 @@ import { appliancesApi } from "../../infrastructure/api/appliancesApi";
 import type {
   GetAppliancesRequestDto,
   GetAppliancesResponseDto,
-} from "../../infrastructure/dto/AppliancesDto";
+} from "../../infrastructure/dto/appliancesDto";
 
 /**
  * 기기 관련 비즈니스 로직을 처리하는 서비스
