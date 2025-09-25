@@ -49,10 +49,8 @@ httpClient.interceptors.request.use(
     const token = getAuthToken();
     if (token) {
       config.headers["Authorization"] = `Bearer ${token}`;
-      console.log("🔑 JWT 토큰 추가:", config.url);
-    } else {
-      console.log("⚠️ JWT 토큰을 찾을 수 없습니다 (쿠키는 HttpOnly로 자동 포함):", config.url);
     }
+    // HttpOnly 쿠키는 자동으로 포함되므로 로그 제거
 
     return config;
   },
