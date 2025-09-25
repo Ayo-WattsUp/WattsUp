@@ -52,10 +52,10 @@ app = FastAPI(
     version=settings.mcp_server_version,
     description="WattsUp AI Server - 전력 사용량 예측 및 제품 추천 서비스",
     lifespan=lifespan,
-    root_path="/ai",             # 엣지 프리픽스는 여기서 처리
+    # root_path="/ai",             # 엣지 프리픽스는 여기서 처리
     docs_url="/docs",            # 외부: /ai/docs
     openapi_url="/openapi.json", # 외부: /ai/openapi.json
-    servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
+    # servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
 )
 
 app.add_middleware(
@@ -120,30 +120,6 @@ mcp_app = FastAPI(
     servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp"}],
     # servers=[{"url": "/ai/mcp"}],
 )
-
-# --- [추가할 부분 시작] ---
-# OpenAPI 스키마를 직접 수정하여 불필요한 서버 URL을 제거합니다.
-def custom_openapi():
-    if mcp_app.openapi_schema:
-        return mcp_app.openapi_schema
-    
-    openapi_schema = get_openapi(
-        title=mcp_app.title,
-        version=mcp_app.version,
-        routes=mcp_app.routes,
-    )
-    # GMS가 혼동하지 않도록 절대 경로 URL 하나만 남깁니다.
-    openapi_schema["servers"] = [
-        {"url": "https://j13a201a.p.ssafy.io/ai/mcp"}
-    ]
-    mcp_app.openapi_schema = openapi_schema
-    return mcp_app.openapi_schema
-
-# FastAPI의 openapi() 함수를 우리가 만든 함수로 교체합니다.
-from fastapi.openapi.utils import get_openapi
-mcp_app.openapi = custom_openapi
-# --- [추가할 부분 끝] ---
-
 
 
 @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
