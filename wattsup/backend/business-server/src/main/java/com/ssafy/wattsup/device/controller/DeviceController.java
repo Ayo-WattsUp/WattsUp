@@ -2,11 +2,10 @@ package com.ssafy.wattsup.device.controller;
 
 import java.util.List;
 
+import com.ssafy.wattsup.device.dto.request.DeviceUpdateRequestDto;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import com.ssafy.wattsup.common.response.ApiResponse;
 import com.ssafy.wattsup.device.dto.response.DeviceResponseDto;
@@ -40,5 +39,15 @@ public class DeviceController {
         Long userId = SecurityUtils.getCurrentUserIdOrThrow();
         DeviceResponseDto device = deviceService.getDeviceByDeviceIdAndUserId(deviceId, userId);
         return ApiResponse.okEntity(device);
+    }
+
+    @PatchMapping("/{deviceId}")
+    @Operation(summary = "특정 기기 정보 수정", description = "요청된 필드만 업데이트합니다.")
+    public ResponseEntity<ApiResponse<DeviceResponseDto>> updateDevice(
+            @PathVariable Long deviceId,
+            @Valid @RequestBody DeviceUpdateRequestDto requestDto) {
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
+        DeviceResponseDto updatedDevice = deviceService.updateDevice(deviceId, userId, requestDto);
+        return ApiResponse.okEntity(updatedDevice);
     }
 }
