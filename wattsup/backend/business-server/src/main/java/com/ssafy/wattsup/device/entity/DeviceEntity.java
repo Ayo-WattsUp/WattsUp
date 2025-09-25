@@ -66,6 +66,9 @@ public class DeviceEntity {
     @Column(name = "release_year")
     private String releaseYear;
 
+    @Column(name = "category", length = 100)
+    private String category;
+
     @Column(name = "created_at", nullable = false, columnDefinition = "timestamp default current_timestamp")
     private OffsetDateTime createdAt;
 
