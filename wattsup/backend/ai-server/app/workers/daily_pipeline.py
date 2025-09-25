@@ -71,6 +71,54 @@ def _make_dummy_meta(house_id: str, washer_id: str, dryer_id: str) -> Dict[str, 
 # ────────────────────────────────────────────────────────────────────────────────
 # 유틸
 # ────────────────────────────────────────────────────────────────────────────────
+# 파일 상단/클래스 바깥 아무데나 추가
+def _normalize_house_daily_payloads(raw: List[dict], fallback_day: str) -> List[dict]:
+    """
+    다양한 응답 형태를 '기기 단위' 레코드로 평탄화:
+    반환 형태: [{"device_id": str, "date": str, "hourly": list[24]} ...]
+    - hourly는 power_delta/hourly_wh/hourlyDelta/hourly 중 하나를 채택
+    - date가 없으면 fallback_day 사용
+    """
+    out: List[dict] = []
+    if not isinstance(raw, list):
+        return out
+
+    for item in raw:
+        # 1) 이미 기기 단위 형태라면 그대로 매핑
+        device_id = item.get("device_id") or item.get("deviceId")
+        hourly = (item.get("hourly_wh")
+                  or item.get("power_delta")
+                  or item.get("hourlyDelta")
+                  or item.get("hourly")
+                  or None)
+        if device_id and isinstance(hourly, list) and len(hourly) == 24:
+            out.append({
+                "device_id": str(device_id),
+                "date": str(item.get("date") or item.get("day") or fallback_day),
+                "hourly": [float(x) for x in hourly],
+            })
+            continue
+
+        # 2) 하우스 단위 형태면 appliances 내부를 풀어준다
+        appliances = item.get("appliances")
+        if isinstance(appliances, list):
+            day_str = str(item.get("date") or item.get("day") or fallback_day)
+            for ap in appliances:
+                dev = ap.get("device_id") or ap.get("deviceId")
+                hr = (ap.get("hourly_wh")
+                      or ap.get("power_delta")
+                      or ap.get("hourlyDelta")
+                      or ap.get("hourly")
+                      or None)
+                if dev and isinstance(hr, list) and len(hr) == 24:
+                    out.append({
+                        "device_id": str(dev),
+                        "date": day_str,
+                        "hourly": [float(x) for x in hr],
+                    })
+    return out
+
+
 def _iso_date(d: datetime) -> str:
     return d.date().isoformat()
 
@@ -220,14 +268,16 @@ class DailyPipelineWorker:
             # 기기별 윈도우 채우기
             devices_pushed = set()
             for d in days_14:
-                daily_payloads = await client.fetch_house_daily_power(hid, d)
-                for p in (daily_payloads or []):
-                    device_id = str(p.get("device_id") or "")
-                    day_str   = str(p.get("date", d))
-                    hourly    = p.get("hourly_wh", [])
+                raw = await client.fetch_house_daily_power(hid, d)
+                dev_records = _normalize_house_daily_payloads(raw or [], fallback_day=d)
+                if not dev_records:
+                    logger.info(f"[DailyPipeline] no device records after normalize for house={hid}, day={d}")
+                    continue
 
-                    if not device_id or len(hourly) != 24:
-                        continue
+                for rec in dev_records:
+                    device_id = rec["device_id"]
+                    day_str   = rec["date"]
+                    hourly    = rec["hourly"]
 
                     info = window_store.push_day(
                         device_id=device_id,
@@ -236,7 +286,6 @@ class DailyPipelineWorker:
                     )
                     pushed_total += 1
                     devices_pushed.add(device_id)
-
             # 채워진 디바이스 중 준비 완료 카운트
             for dev in devices_pushed:
                 if window_store.is_ready(dev):
