@@ -1,0 +1,286 @@
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
+import {
+  useFavorites,
+  useRemoveFavorite,
+} from "../../../features/favorite/application/hooks/useFavorite";
+import { favoriteApi } from "../../../features/favorite/infrastructure/api/favoriteApi";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import UserInfoTemplate from "../../components/templates/UserInfoTemplate";
+
+export default function UserInfo() {
+  const { data: profileData, isLoading, error } = useCurrentProfile();
+  // const updateProfileMutation = useUpdateProfile();
+
+  // 즐겨찾기 데이터 사용
+  const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
+  const removeFavoriteMutation = useRemoveFavorite();
+  const [expandedProfile, setExpandedProfile] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [householdMembers, setHouseholdMembers] = useState<number>(1);
+  const [uploading, setUploading] = useState(false);
+  const [expandedDevice, setExpandedDevice] = useState(false);
+  const [expandedCode, setExpandedCode] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+
+  // 프로필 데이터가 로드되면 기존 값으로 초기화
+  useEffect(() => {
+    if (profileData?.data) {
+      setHouseholdMembers(profileData.data.householdMembers || 1);
+    }
+  }, [profileData]);
+
+  const navigate = useNavigate();
+
+  const handleRemoveFromFavorites = async (productId: number) => {
+    try {
+      // productId로 favoriteId 찾아서 삭제
+      const favoriteInfo = await favoriteApi.findFavoriteByProductId(productId);
+      if (favoriteInfo.favoriteId) {
+        await removeFavoriteMutation.mutateAsync(favoriteInfo.favoriteId);
+      }
+    } catch (error) {
+      console.error("즐겨찾기 삭제 실패:", error);
+    }
+  };
+
+  const handleProductClick = (recId: number) => {
+    // 저장된 추천 상세 페이지로 이동
+    navigate(`/saved-recommendation?recId=${recId}`);
+  };
+
+  const handleProfileClick = () => {
+    setExpandedProfile(!expandedProfile);
+    setExpandedDevice(false); // 다른 영역 닫기
+    if (expandedCode) {
+      // 코드 영역 닫을 때 상태 초기화
+      setCodeInput("");
+    }
+    setExpandedCode(false); // 다른 영역 닫기
+  };
+
+  const handleDeviceClick = () => {
+    setExpandedDevice(!expandedDevice);
+    setExpandedProfile(false); // 다른 영역 닫기
+    if (expandedCode) {
+      // 코드 영역 닫을 때 상태 초기화
+      setCodeInput("");
+    }
+    setExpandedCode(false); // 다른 영역 닫기
+  };
+
+  const handleCodeClick = () => {
+    if (expandedCode) {
+      // 닫을 때 코드 입력 상태 초기화
+      setCodeInput("");
+    }
+    setExpandedCode(!expandedCode);
+    setExpandedProfile(false); // 다른 영역 닫기
+    setExpandedDevice(false); // 다른 영역 닫기
+  };
+
+  const handleCodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // 영어, 숫자만 허용하고 6자리 제한
+    const filteredValue = value.replace(/[^A-Za-z0-9]/g, "");
+    if (filteredValue.length <= 6) {
+      setCodeInput(filteredValue.toUpperCase());
+    }
+  };
+
+  const handleAccountConnect = () => {
+    if (codeInput.length === 6) {
+      alert(`코드 ${codeInput}로 계정 연결을 시도합니다.`);
+      setCodeInput("");
+    } else {
+      alert("6자리 코드를 입력해주세요.");
+    }
+  };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // 이미지 파일 타입 검사
+      if (!file.type.startsWith("image/")) {
+        alert("이미지 파일만 선택해주세요.");
+        return;
+      }
+
+      // 파일 크기 검사 (5MB 제한)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("파일 크기는 5MB 이하로 선택해주세요.");
+        return;
+      }
+
+      // 파일을 읽어서 미리보기 URL 생성
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setSelectedImage(e.target?.result as string);
+        setSelectedImageFile(file);
+        setImageLoadError(false);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const uploadImageToS3 = async (file: File): Promise<string> => {
+    // 환경변수 값 확인 및 디버깅
+    const region = import.meta.env.VITE_AWS_REGION || "ap-northeast-2";
+    const accessKeyId = import.meta.env.VITE_AWS_ACCESS_KEY_ID;
+    const secretAccessKey = import.meta.env.VITE_AWS_SECRET_ACCESS_KEY;
+    const bucketName = import.meta.env.VITE_S3_BUCKET_NAME || "ssafywattsup";
+
+    console.log("🔧 S3 설정 확인:");
+    console.log("Region:", region);
+    console.log("AccessKey 존재:", !!accessKeyId);
+    console.log("SecretKey 존재:", !!secretAccessKey);
+    console.log("Bucket:", bucketName);
+
+    const s3Client = new S3Client({
+      region: region,
+      credentials: {
+        accessKeyId: accessKeyId,
+        secretAccessKey: secretAccessKey,
+      },
+    });
+
+    const fileName = `profile-images/${Date.now()}-${file.name}`;
+
+    try {
+      // File을 ArrayBuffer로 변환
+      const arrayBuffer = await file.arrayBuffer();
+
+      const command = new PutObjectCommand({
+        Bucket: bucketName,
+        Key: fileName,
+        Body: new Uint8Array(arrayBuffer),
+        ContentType: file.type,
+      });
+
+      await s3Client.send(command);
+
+      // S3 URL 반환
+      return `https://${bucketName}.s3.ap-northeast-2.amazonaws.com/${fileName}`;
+    } catch (error) {
+      console.error("S3 업로드 오류:", error);
+      throw new Error("이미지 업로드에 실패했습니다.");
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      setUploading(true);
+
+      let profileImageUrl = profileData?.data.profileImageUrl || "";
+
+      // 새로운 이미지가 선택되었다면 S3에 업로드
+      if (selectedImageFile) {
+        try {
+          profileImageUrl = await uploadImageToS3(selectedImageFile);
+          console.log("🎯 S3 업로드 성공:", profileImageUrl);
+        } catch (uploadError) {
+          console.error("S3 업로드 실패:", uploadError);
+          alert("이미지 업로드에 실패했습니다. 프로필명만 저장됩니다.");
+        }
+      }
+
+      // 서버가 기대하는 형식으로 데이터 준비 (빈 값 제거)
+      const updateData: Record<string, string | number> = {};
+
+      // 값이 있을 때만 포함
+      if (profileName || profileData?.data.houseName) {
+        updateData.nickname = (profileName ||
+          profileData?.data.houseName) as string;
+      }
+
+      if (profileImageUrl) {
+        updateData.profileImgUrl = profileImageUrl;
+      }
+
+      // email 업데이트 제거 (서버에서 허용하지 않을 수 있음)
+      // if (profileData?.data.email) {
+      //   updateData.email = profileData.data.email;
+      // }
+
+      // 가족수 포함
+      updateData.householdMembers = householdMembers;
+
+      // 임시로 fetch 사용해서 에러 메시지 확인
+      const response = await fetch(
+        "https://j13a201a.p.ssafy.io/api/v1/users/me",
+        {
+          method: "POST",
+          credentials: "include", // 쿠키 포함 설정 추가
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
+
+      const responseText = await response.text();
+      console.log("🔍 서버 응답:", response.status, responseText);
+
+      if (!response.ok) {
+        throw new Error(`서버 에러 ${response.status}: ${responseText}`);
+      }
+
+      alert("프로필 정보가 저장되었습니다.");
+      setExpandedProfile(false);
+      setSelectedImage(null);
+      setSelectedImageFile(null);
+      setProfileName("");
+
+      // 페이지 새로고침 대신 데이터 갱신 (필요시 useCurrentProfile을 useQuery로 변경하여 invalidateQueries 사용)
+      window.location.reload();
+    } catch (error) {
+      console.error("프로필 저장 오류:", error);
+      alert("프로필 저장 중 오류가 발생했습니다.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <UserInfoTemplate
+      // Profile Card Props
+      profileData={profileData?.data}
+      profileLoading={isLoading}
+      profileError={error}
+      onImageError={() => setImageLoadError(true)}
+      // Favorites Section Props
+      favoritesData={favoritesData}
+      favoritesLoading={favoritesLoading}
+      onRemoveFavorite={handleRemoveFromFavorites}
+      onProductClick={handleProductClick}
+      isRemovingFavorite={removeFavoriteMutation.isPending}
+      // Profile Edit Section Props
+      profileEditExpanded={expandedProfile}
+      onProfileEditToggle={handleProfileClick}
+      selectedImage={selectedImage}
+      profileName={profileName}
+      householdMembers={householdMembers}
+      onImageChange={handleImageChange}
+      onNameChange={setProfileName}
+      onMembersChange={setHouseholdMembers}
+      onProfileSave={handleSaveProfile}
+      onProfileCancel={() => setExpandedProfile(false)}
+      profileUploading={uploading}
+      imageLoadError={imageLoadError}
+      // Device Edit Section Props
+      deviceEditExpanded={expandedDevice}
+      onDeviceEditToggle={handleDeviceClick}
+      onDeviceCancel={() => setExpandedDevice(false)}
+      // Code Input Section Props
+      codeInputExpanded={expandedCode}
+      onCodeInputToggle={handleCodeClick}
+      codeInput={codeInput}
+      onCodeChange={setCodeInput}
+      onCodeConnect={handleAccountConnect}
+    />
+  );
+}

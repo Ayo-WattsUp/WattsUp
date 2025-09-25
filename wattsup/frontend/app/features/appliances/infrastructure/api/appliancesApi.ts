@@ -15,51 +15,47 @@ const stHttpClient = axios.create({
   withCredentials: true,
 });
 
-// 목업 데이터
+// 목업 데이터 (API 스펙에 맞게 수정)
 const mockAppliances = [
   {
     id: "dev-1",
+    stDeviceId: "ST_abc123",
     name: "Bespoke 냉장고",
-    type: "refrigerator",
-    status: "on" as const,
-    manufacturer: "Samsung",
+    brand: "Samsung",
     model: "RF90A...",
+    type: "refrigerator",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-01T10:00:00+09:00",
-    updatedAt: "2025-09-01T10:00:00+09:00",
   },
   {
     id: "dev-2",
+    stDeviceId: "ST_def456",
     name: "무풍에어컨",
-    type: "air_conditioner",
-    status: "off" as const,
-    manufacturer: "Samsung",
+    brand: "Samsung",
     model: "AF17TX977G2B",
+    type: "air_conditioner",
     capabilities: ["powerMeter", "switch", "temperatureMeasurement"],
     createdAt: "2025-09-02T14:30:00+09:00",
-    updatedAt: "2025-09-02T14:30:00+09:00",
   },
   {
     id: "dev-3",
+    stDeviceId: "ST_ghi789",
     name: "트롬 세탁기",
-    type: "washing_machine",
-    status: "on" as const,
-    manufacturer: "LG",
+    brand: "LG",
     model: "WD95J9400KS",
+    type: "washing_machine",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-03T09:15:00+09:00",
-    updatedAt: "2025-09-03T09:15:00+09:00",
   },
   {
     id: "dev-4",
+    stDeviceId: "ST_jkl012",
     name: "QLED TV",
-    type: "tv",
-    status: "off" as const,
-    manufacturer: "Samsung",
+    brand: "Samsung",
     model: "QN85QN90A",
+    type: "tv",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-04T16:45:00+09:00",
-    updatedAt: "2025-09-04T16:45:00+09:00",
   },
 ];
 
@@ -69,7 +65,7 @@ const mockAppliances = [
 export const appliancesApi = {
   /**
    * ST 내 기기 목록 조회 API
-   * GET /smart/devices
+   * GET /api/v1/devices
    */
   async getAppliances(
     params: GetAppliancesRequestDto = {}
@@ -78,10 +74,10 @@ export const appliancesApi = {
       // 실제 API 호출
       const response = await stHttpClient.get<
         ApiResponse<GetAppliancesResponseDto>
-      >("/smart/devices", {
+      >("/api/v1/devices", {
         params,
         headers: {
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac`,
+          Authorization: `Bearer ${localStorage.getItem("accessToken") || "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsImVtYWlsIjoidXNlcjFAZXhhbXBsZS5jb20iLCJpYXQiOjE3NTgyOTMwMTksImV4cCI6MTc1ODg5NzgxOX0.bR7G6ReFZA9KXFLontR0LE_QHBYkKtl_Vis4kga-lac"}`,
         },
       });
       return response.data;
@@ -104,7 +100,7 @@ export const appliancesApi = {
           (appliance) =>
             appliance.name.toLowerCase().includes(keyword) ||
             appliance.model?.toLowerCase().includes(keyword) ||
-            appliance.manufacturer?.toLowerCase().includes(keyword)
+            appliance.brand?.toLowerCase().includes(keyword)
         );
       }
 
