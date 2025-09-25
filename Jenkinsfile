@@ -6,6 +6,10 @@ pipeline {
         GIT_HASH = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
         A201 = 'j13a201.p.ssafy.io'
         A201A = 'j13a201a.p.ssafy.io'
+        VITE_AWS_ACCESS_KEY_ID     = credentials('VITE_AWS_ACCESS_KEY_ID')
+        VITE_AWS_SECRET_ACCESS_KEY = credentials('VITE_AWS_SECRET_ACCESS_KEY')
+        VITE_AWS_REGION            = credentials('VITE_AWS_REGION')
+        VITE_S3_BUCKET_NAME        = credentials('VITE_S3_BUCKET_NAME')
     }
 
     agent any
@@ -182,7 +186,12 @@ pipeline {
                             echo "Packaging React Frontend Docker image..."
                             script {
                                 def imageName = "${env.DOCKERHUB_USERNAME}/wattsup-frontend"
-                                def customImage = docker.build(imageName)
+                                def customImage = docker.build(imageName, 
+                                "--build-arg VITE_AWS_ACCESS_KEY_ID=$VITE_AWS_ACCESS_KEY_ID " +
+                                "--build-arg VITE_AWS_SECRET_ACCESS_KEY=$VITE_AWS_SECRET_ACCESS_KEY " +
+                                "--build-arg VITE_AWS_REGION=$VITE_AWS_REGION " +
+                                "--build-arg VITE_S3_BUCKET_NAME=$VITE_S3_BUCKET_NAME ."
+                                )
                                 docker.withRegistry('https://index.docker.io/v1/', 'dockerhub-credentials') {
                                     customImage.push("${env.GIT_HASH}")
                                     customImage.push("latest")
