@@ -11,7 +11,6 @@ except Exception:
     ZoneInfo = None
 
 from app.core.config import settings
-# 수정해야됨
 from app.adapters.external_api_client import BusinessAPIClient
 from app.services.state import window_store, inference_service
 from app.databases.database_mongo import save_many_forecasts
@@ -20,7 +19,9 @@ import uuid
 
 logger = logging.getLogger(__name__)
 
-########## 더미 테스트
+# ────────────────────────────────────────────────────────────────────────────────
+# (사용 안 함) 더미 관련 헬퍼 — 유지만 하고 실제 로직에서는 호출하지 않음
+# ────────────────────────────────────────────────────────────────────────────────
 def _yesterday(dt: datetime) -> date:
     return (dt - timedelta(days=1)).date()
 
@@ -67,6 +68,28 @@ def _make_dummy_meta(house_id: str, washer_id: str, dryer_id: str) -> Dict[str, 
         "fetched_at": datetime.utcnow().isoformat(),
     }
 
+# ────────────────────────────────────────────────────────────────────────────────
+# 유틸
+# ────────────────────────────────────────────────────────────────────────────────
+def _iso_date(d: datetime) -> str:
+    return d.date().isoformat()
+
+def _parse_or_today(day: Optional[str], now_fn) -> str:
+    """요청 day가 없으면 now_fn() 기준 오늘(YYYY-MM-DD) 반환, 있으면 형식 검증 후 그대로"""
+    if day:
+        datetime.strptime(day, "%Y-%m-%d")
+        return day
+    return _iso_date(now_fn())
+
+def _last_n_days(end_ymd: str, n: int) -> List[str]:
+    """end_ymd(YYYY-MM-DD)를 포함하여 과거 n일을 오름차순으로 반환"""
+    end = datetime.strptime(end_ymd, "%Y-%m-%d").date()
+    start = end - timedelta(days=n - 1)
+    return [(start + timedelta(days=i)).isoformat() for i in range(n)]
+
+# ────────────────────────────────────────────────────────────────────────────────
+# 워커
+# ────────────────────────────────────────────────────────────────────────────────
 class DailyPipelineWorker:
     """
     매일 정해진 시간에:
@@ -77,7 +100,6 @@ class DailyPipelineWorker:
       5) MongoDB에 30일 예측 upsert 저장
     를 수행하는 백그라운드 워커.
     """
-    @classmethod
     def __init__(self):
         self._task: Optional[asyncio.Task] = None
         self._running = False
@@ -90,8 +112,7 @@ class DailyPipelineWorker:
         self.tz_name  = settings.ingestion_tz or "UTC"
         self.tz = ZoneInfo(self.tz_name) if ZoneInfo else None
 
-    @classmethod
-    def get_status(cls) -> Dict[str, Any]:
+    def get_status(self) -> Dict[str, Any]:
         return {
             "running": self._running,
             "next_run_at": self._calc_next_run_at().isoformat(),
@@ -144,112 +165,98 @@ class DailyPipelineWorker:
         self,
         client: BusinessAPIClient,
         day: Optional[str] = None,
-        force_dummy: Optional[bool] = None,
-        force_external_fetch: bool = False,   # ✅ 외부 수집 강제
-        house_filter: Optional[str] = None,   # ✅ 특정 집만 추론
+        # force_dummy: Optional[bool] = None,   # ← 사용 안함 (더미 비활성화)
+        force_external_fetch: bool = False,     # ✅ 외부 수집 강제(14일 구간 전체)
+        house_filter: Optional[str] = None,     # ✅ 특정 집만 추론
     ) -> Dict[str, Any]:
 
-        target_day = day or (self._now()).date().isoformat()
+        target_day = _parse_or_today(day, self._now)
         logger.info(f"[DailyPipeline] run_once start for day={target_day}")
 
-        # 1) ✅ operations(메타데이터) 즉시 조회
+        # 1) ✅ operations(메타데이터) 조회 (target_day 기준)
         users_meta = await client.fetch_all_users_metadata_today(target_day)
         logger.info(f"[DailyPipeline] users_meta count={len(users_meta)}")
 
-        # 2) ✅ power-deltas 강제 새로고침 옵션
+        # house 필터 미리 적용
+        if house_filter:
+            users_meta = [m for m in users_meta if str(m.get("houseId") or "") == str(house_filter)]
+
+        # ─────────────────────────────────────────────────────────────
+        # 더미 로직 제거 (실데이터만 사용)
+        # dev_seed = getattr(settings, "dev_seed_on_empty", True)
+        # use_dummy_seed = force_dummy if force_dummy is not None else dev_seed
+        # used_dummy = False
+        # if use_dummy_seed and not users_meta: ...
+        # ─────────────────────────────────────────────────────────────
+
+        # 2) ✅ 14일 구간 산출 (target_day 포함, 과거로 13일)
+        days_14 = _last_n_days(target_day, 14)  # 오름차순
+
+        # 3) ✅ 필요 시 14일 구간 전체 캐시 강제 리프레시
         if force_external_fetch:
-            try:
-                # 캐시 무시하고 지정한 날짜의 deltas를 다시 가져와 캐시에 채움
-                if hasattr(client, "refresh_power_cache"):
-                    await client.refresh_power_cache(target_day)
-                else:
-                    # 호환: 내부 캐시 키 제거 후 ensure 호출
-                    client._power_cache.pop(target_day, None)
-                    await client._ensure_power_cache(target_day, force=True)  # type: ignore
-                logger.info(f"[DailyPipeline] power-deltas refreshed for {target_day}")
-            except Exception as e:
-                logger.warning(f"[DailyPipeline] refresh_power_cache failed: {e}")
-
-        # 3) ✅ 더미 사용 여부 결정(명시 옵션이 기본설정보다 우선)
-        dev_seed = getattr(settings, "dev_seed_on_empty", True)
-        use_dummy_seed = force_dummy if force_dummy is not None else dev_seed
-
-        used_dummy = False
-        if use_dummy_seed and not users_meta:
-            used_dummy = True
-            # 더미 식별자
-            house_id = "house_dummy_001"
-            washer_id = "dev_" + uuid.uuid4().hex[:8]
-            dryer_id  = "dev_" + uuid.uuid4().hex[:8]
-
-            dummy_meta = _make_dummy_meta(house_id, washer_id, dryer_id)
-            users_meta = [dummy_meta]
-
-            # 어제를 마지막 날로 14일치 윈도우 채움
-            end_day = _yesterday(self._now()).isoformat()
-            start_dt = (self._now().date() - timedelta(days=14))
-            days = [(start_dt + timedelta(days=i)).isoformat() for i in range(1, 15)]
-
-            pushed = 0
-            for idx, d in enumerate(days):
-                for ap in dummy_meta["appliances"]:
-                    hourly = _gen_hourly_profile(ap["name"], idx)
-                    window_store.push_day(ap["deviceId"], d, hourly)
-                    pushed += 1
-            logger.info(f"[DailyPipeline][DEV] seeded {pushed} device-days for dummy house")
+            for d in days_14:
+                try:
+                    if hasattr(client, "refresh_power_cache"):
+                        await client.refresh_power_cache(d)
+                    else:
+                        # 호환: 내부 캐시 키 제거 후 ensure 호출
+                        client._power_cache.pop(d, None)
+                        await client._ensure_power_cache(d, force=True)  # type: ignore
+                    logger.info(f"[DailyPipeline] power-deltas refreshed for {d}")
+                except Exception as e:
+                    logger.warning(f"[DailyPipeline] refresh_power_cache failed for {d}: {e}")
 
         saved_total = 0
         pushed_total = 0
         ready_devices = 0
+        houses_processed = 0
 
-        # 4) ✅ 공통 루프 (더미/실수집 공통)
+        # 4) ✅ 각 집에 대해 14일치를 강제로 슬라이딩 윈도우에 적재
         for meta in users_meta:
             hid = str(meta.get("houseId") or "")
             if not hid:
                 continue
-            # 특정 집만 실행하고 싶을 때 필터
-            if house_filter and hid != str(house_filter):
-                continue
 
-            if used_dummy:
-                # 시드 모드면 당일 데이터 한 번 더 푸시(옵션)
-                for ap in meta.get("appliances", []):
-                    hourly = _gen_hourly_profile(ap["name"], 15)
-                    info = window_store.push_day(device_id=str(ap["deviceId"]), day=target_day, hourly_wh=hourly)
-                    pushed_total += 1
-                    if info["ready"]:
-                        ready_devices += 1
-            else:
-                # 실수집: 강제 새로고침된 캐시에서 per-house 꺼내서 push
-                daily_payloads = await client.fetch_house_daily_power(hid, target_day)
+            # 기기별 윈도우 채우기
+            devices_pushed = set()
+            for d in days_14:
+                daily_payloads = await client.fetch_house_daily_power(hid, d)
                 for p in (daily_payloads or []):
                     device_id = str(p.get("device_id") or "")
-                    day_str   = str(p.get("date", target_day))
+                    day_str   = str(p.get("date", d))
                     hourly    = p.get("hourly_wh", [])
+
                     if not device_id or len(hourly) != 24:
                         continue
-                    info = window_store.push_day(device_id=device_id, day=day_str, hourly_wh=hourly)
-                    pushed_total += 1
-                    if info["ready"]:
-                        ready_devices += 1
 
-            # 추론 및 저장
+                    info = window_store.push_day(
+                        device_id=device_id,
+                        day=day_str,
+                        hourly_wh=hourly
+                    )
+                    pushed_total += 1
+                    devices_pushed.add(device_id)
+
+            # 채워진 디바이스 중 준비 완료 카운트
+            for dev in devices_pushed:
+                if window_store.is_ready(dev):
+                    ready_devices += 1
+
+            # 5) ✅ 슬라이딩 윈도우가 준비된 상태에서 추론 및 저장
             docs = await inference_service.run_for_house_async(meta_today=meta)
-            logger.debug(f"[DailyPipeline] docs={docs}")
-            saved = await save_many_forecasts(docs)
+            _ = await save_many_forecasts(docs)
             saved_total += len(docs)
+            houses_processed += 1
 
         return {
             "day": target_day,
-            "houses": (len(users_meta) if not house_filter else 1),
+            "houses": houses_processed,
             "pushed_device_days": pushed_total,
             "ready_devices": ready_devices,
             "saved_docs": saved_total,
-            "dev_seed_used": used_dummy,
             "forced_external_fetch": force_external_fetch,
             "house_filter": house_filter,
         }
-
 
     async def start(self):
         if self._task and not self._task.done():
