@@ -24,8 +24,6 @@ interface LayoutGridProps {
 export default function LayoutGrid({ deviceData }: LayoutGridProps) {
   // 컴포넌트 매핑 함수
   const getDeviceComponent = (deviceType: string, deviceInfo: DeviceInfo) => {
-    console.log(`🔍 컴포넌트 매핑 시도: ${deviceType}`);
-
     const componentMap: Record<string, React.JSX.Element> = {
       airConditioner: <AirConditioner isOn={deviceInfo.isOn} onToggle={deviceInfo.onToggle} />,
       television: <Television isOn={deviceInfo.isOn} onToggle={deviceInfo.onToggle} />,
@@ -34,10 +32,7 @@ export default function LayoutGrid({ deviceData }: LayoutGridProps) {
       refrigerator: <Refrigerator isOn={deviceInfo.isOn} onToggle={deviceInfo.onToggle} />,
     };
 
-    const component = componentMap[deviceType] || null;
-    console.log(`🔍 ${deviceType} → 컴포넌트:`, component ? '존재' : 'null');
-
-    return component;
+    return componentMap[deviceType] || null;
   };
 
   // 에어컨 필터링 (고정 위치)
@@ -53,7 +48,6 @@ export default function LayoutGrid({ deviceData }: LayoutGridProps) {
     ...allBottomDevices.filter(([type]) => type !== 'television')
   ].slice(0, 3); // 최대 3개 기기만 표시
 
-  console.log("📍 하단 기기 배치 순서:", bottomDevices.map(([type], index) => `${index}: ${type}`));
 
   return (
     <div style={{width: '100%', height: '100%', position: 'relative', backgroundImage: 'url(/images/room_bg.png)', backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', padding: '5px'}}>
@@ -72,8 +66,6 @@ export default function LayoutGrid({ deviceData }: LayoutGridProps) {
         {bottomDevices.map(([deviceType, deviceInfo], index) => {
           const deviceWidths = [120, 105, 105]; // 첫 번째 기기가 더 넓음
           const devicePositions = [0, 120, 225]; // left 위치값들
-
-          console.log(`📍 ${deviceType} 기기 위치: left=${devicePositions[index]}, width=${deviceWidths[index]}`);
 
           return (
             <div

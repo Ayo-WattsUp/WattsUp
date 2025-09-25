@@ -49,8 +49,6 @@ export default function Home() {
 
         const response = await userHttpClient.get('/api/v1/devices');
 
-        console.log("📱 사용자 기기 목록 API 응답:", response.data);
-        console.log("📱 기기 개수:", response.data.data?.length || 0);
         setUserDevices(response.data.data || []);
 
         // 초기 기기 상태 설정 (모두 false로 시작)
@@ -396,12 +394,20 @@ export default function Home() {
       }
 
       // EventSource 인스턴스 생성
-      const eventSource = new EventSource(
-        `/smart/events?locationId=${locationId}`
-      );
+      const sseUrl = `/smart/events?locationId=${locationId}`;
+      console.log("🔗 SSE 연결 시도:", sseUrl);
+      console.log("🏠 현재 환경:", import.meta.env.DEV ? "개발(로컬)" : "배포");
+
+      const eventSource = new EventSource(sseUrl);
+
+      // 연결 성공 시 호출
+      eventSource.onopen = () => {
+        console.log("✅ SSE 연결 성공!");
+      };
 
       // 메시지 수신 시 호출
       eventSource.onmessage = (event) => {
+        console.log("📨 SSE 메시지 수신:", event.data);
         try {
           const eventData = JSON.parse(event.data);
 
@@ -424,7 +430,11 @@ export default function Home() {
       };
 
       // 에러 발생 시 호출
-      eventSource.onerror = () => {
+      eventSource.onerror = (error) => {
+        console.error("❌ SSE 연결 에러:", error);
+        console.log("🔗 SSE 연결 상태:", eventSource.readyState);
+        console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
+        console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
         eventSource.close();
       };
 
