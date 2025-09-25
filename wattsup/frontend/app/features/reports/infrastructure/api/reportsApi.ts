@@ -1,6 +1,6 @@
 import { httpClient } from "../../../../shared/infrastructure/api/httpClient";
-import type { ReportsResponseDto } from "../dto/reportsDto.ts";
-
+// 이 부분을 수정
+import type { ReportsResponseDto } from "../../../../features/reports/infrastructure/dto/reportsDto";
 /**
  * 소비 패턴 리포트 API
  */
