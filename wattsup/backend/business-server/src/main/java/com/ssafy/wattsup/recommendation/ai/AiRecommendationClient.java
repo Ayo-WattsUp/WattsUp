@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * AI 서버 통신 클라이언트
- * 요청: { userId, deviceId, category }
+ * 요청: { userId, deviceId, deviceType }
  * 응답: { productId, score, rationale }
  */
 @Slf4j
@@ -35,10 +35,13 @@ public class AiRecommendationClient {
 
     public AiRecommendationResponse requestCandidate(Long userId, Long deviceId, ProductCategory category) {
         try {
+            // BE의 ProductCategory → AI가 요구하는 deviceType(소문자 문자열)로 매핑
+            String deviceType = toDeviceType(category); // 아래 private 메서드 신규 추가
+
             AiRecommendationRequest body = new AiRecommendationRequest(
                     userId,
                     deviceId,
-                    category == null ? null : category.name());
+                    deviceType);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -57,5 +60,18 @@ public class AiRecommendationClient {
             log.warn("AI 서버 요청 실패: {}", e.getMessage());
             throw new ApiException(ErrorCode.RECOMMENDATION_FAILED, "AI server request failed: " + e.getMessage());
         }
+    }
+
+    // enum → 소문자 deviceType 매핑
+    private String toDeviceType(ProductCategory category) {
+        if (category == null)
+            return "other";
+        return switch (category) {
+            case AIRCON -> "aircon";
+            case FRIDGE -> "fridge";
+            case TV -> "tv";
+            case WASHER -> "washer";
+            default -> "other";
+        };
     }
 }
