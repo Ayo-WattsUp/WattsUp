@@ -121,6 +121,29 @@ mcp_app = FastAPI(
     # servers=[{"url": "/ai/mcp"}],
 )
 
+# --- [추가할 부분 시작] ---
+# OpenAPI 스키마를 직접 수정하여 불필요한 서버 URL을 제거합니다.
+def custom_openapi():
+    if mcp_app.openapi_schema:
+        return mcp_app.openapi_schema
+    
+    openapi_schema = get_openapi(
+        title=mcp_app.title,
+        version=mcp_app.version,
+        routes=mcp_app.routes,
+    )
+    # GMS가 혼동하지 않도록 절대 경로 URL 하나만 남깁니다.
+    openapi_schema["servers"] = [
+        {"url": "https://j13a201a.p.ssafy.io/ai/mcp"}
+    ]
+    mcp_app.openapi_schema = openapi_schema
+    return mcp_app.openapi_schema
+
+# FastAPI의 openapi() 함수를 우리가 만든 함수로 교체합니다.
+from fastapi.openapi.utils import get_openapi
+mcp_app.openapi = custom_openapi
+# --- [추가할 부분 끝] ---
+
 
 
 @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
