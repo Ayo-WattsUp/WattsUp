@@ -3,7 +3,7 @@ import type {
   GetAppliancesRequestDto,
   GetAppliancesResponseDto,
   ApiResponse,
-} from "../dto/AppliancesDto";
+} from "../dto/appliancesDto";
 
 // ST 서버용 HTTP 클라이언트
 const stHttpClient = axios.create({

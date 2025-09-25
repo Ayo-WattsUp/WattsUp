@@ -4,7 +4,7 @@ import type {
   GetAppliancesRequestDto,
   GetAppliancesResponseDto,
   ApplianceDto,
-} from "../../infrastructure/dto/AppliancesDto";
+} from "../../infrastructure/dto/appliancesDto";
 
 /**
  * ST 기기 목록을 관리하는 훅
