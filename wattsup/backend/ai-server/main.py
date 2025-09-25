@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from mcp.server.fastmcp import FastMCP
+from fastapi_mcp import FastApiMCP
 
 from app.core.config import settings
 from app.databases.database_mongo import init_mongo, close_mongo
@@ -116,11 +116,12 @@ app.include_router(mcp_tools_router)  # MCP 도구 라우터 등록
 mcp_app = FastAPI(
     title="wattsup-ai-server",
     docs_url=None,
-    openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출  
-    servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp"}], # 승수(끝에 슬래시 제거)
+    openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
 )
 
 from fastapi.openapi.utils import get_openapi
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+from fastapi.responses import Response
 
 def custom_openapi_for_mcp():
     if mcp_app.openapi_schema:
@@ -134,7 +135,7 @@ def custom_openapi_for_mcp():
     mcp_app.openapi_schema = schema
     return schema
 
-mcp_app.openapi = custom_openapi_for_mcp
+mcp_app.openapi = custom_openapi_for_mc
 
 
 ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
@@ -151,6 +152,11 @@ ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
 #         "openapi": "/mcp/openapi.json",
 #         "note": "MCP root accepts POST for external probes."
 #     })
+
+# 프로메테우스 메트릭 에러 방지
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @mcp_app.api_route("/", methods=["GET", "HEAD", "POST", "OPTIONS"])
 async def mcp_root_all(request: Request):
@@ -246,8 +252,7 @@ async def mcp_debug_ping(
         "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
     }
 
-# FastMCP를 사용하여 MCP 서버 설정
-mcp = FastMCP(mcp_app)
+FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app) # 승수(끝에 슬래시 제거)
 
