@@ -132,11 +132,10 @@ async def mcp_root_all(request: Request):
     if request.method == "OPTIONS":
         return Response(status_code=204)
     return JSONResponse({
-        "ok": True,
-        "app": "mcp_app",
-        "accepts": ["GET","HEAD","POST","OPTIONS"],
-        "openapi": "/mcp/openapi.json",
-        "note": "MCP root accepts POST for external probes."
+        "capabilities": {
+            "tools": {}
+        },
+        "openapi": "/mcp/openapi.json"
     })
 
 # 서브앱 인입 로깅
