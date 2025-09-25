@@ -1,31 +1,37 @@
-// ST 기기 정보 DTO
+/**
+ * 기기(Appliance) 관련 DTO 타입 정의
+ */
+
 export interface ApplianceDto {
   id: string;
-  stDeviceId: string;
   name: string;
-  brand?: string;
+  type: string;
+  status: "on" | "off" | "unknown";
+  room?: string;
+  manufacturer?: string;
   model?: string;
-  type?: string;
   capabilities?: string[];
   createdAt: string;
+  updatedAt: string;
 }
 
-// ST 기기 목록 조회 요청 DTO
 export interface GetAppliancesRequestDto {
   page?: number;
   limit?: number;
   type?: string;
   keyword?: string;
   sort?: string;
+  room?: string;
 }
 
-// ST 기기 목록 조회 응답 DTO
 export interface GetAppliancesResponseDto {
   items: ApplianceDto[];
   total: number;
+  page?: number;
+  limit?: number;
+  totalPages?: number;
 }
 
-// API 응답 래퍼
 export interface ApiResponse<T> {
   success: boolean;
   data: T;
