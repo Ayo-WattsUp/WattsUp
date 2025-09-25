@@ -290,7 +290,7 @@ export default function Home() {
     usage: appliance.usage,
     color: getDeviceColor(appliance.name),
   })) || [
-    { device: "냉장고", usage: 30, color: "#1A7CFF" },
+    { device: "건조기", usage: 30, color: "#1A7CFF" },
     { device: "에어컨", usage: 45, color: "#6AC3F5" },
     { device: "세탁기", usage: 20, color: "#50EAB7" },
     { device: "TV", usage: 15, color: "#FBFBFB" },
@@ -299,7 +299,7 @@ export default function Home() {
   // 기기별 색상 매핑 함수
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
-      냉장고: "#1A7CFF",
+      건조기: "#1A7CFF",
       에어컨: "#6AC3F5",
       세탁기: "#50EAB7",
       TV: "#FBFBFB",

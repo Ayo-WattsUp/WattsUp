@@ -16,9 +16,6 @@ export default function AppLayout() {
       case "home":
         navigate("/");
         break;
-      case "device":
-        navigate("/appliances");
-        break;
       case "pattern":
         navigate("/consumption-pattern");
         break;
@@ -33,7 +30,6 @@ export default function AppLayout() {
   // 현재 경로에 따라 활성 탭 결정
   const getActiveTab = () => {
     if (location.pathname === "/") return "home";
-    if (location.pathname === "/appliances") return "device";
     if (location.pathname === "/consumption-pattern") return "pattern";
     if (location.pathname === "/user-info") return "profile";
     return "home";

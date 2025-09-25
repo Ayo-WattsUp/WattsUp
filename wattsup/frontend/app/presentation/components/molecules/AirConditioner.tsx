@@ -76,17 +76,6 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
               {isOn ? "22°C" : "OFF"}
             </div>
 
-            {/* 브랜드 로고 */}
-            <div
-              style={{
-                marginLeft: "auto",
-                fontSize: "5px",
-                color: "#ffffffff",
-                fontWeight: "bold",
-              }}
-            >
-              SAMSUNG
-            </div>
           </div>
 
           {/* 에어 플로우 벤트 */}
@@ -124,13 +113,12 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
             ))}
           </div>
 
-          {/* Simple Paper Strip - Wind Indicator - 영역 밖으로 확장 */}
+          {/* Simple Paper Strip - Wind Indicator - 우측에 부착 */}
           <div
             style={{
               position: "absolute",
               bottom: "0",
-              left: "50%",
-              transform: "translateX(-50%)",
+              right: "15%", // 우측으로 이동
               height: "0",
               overflow: "visible",
               pointerEvents: "none",
@@ -146,9 +134,9 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
                 boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
                 top: "0px", // 에어컨 바닥부터 시작
                 position: "relative",
-                transformOrigin: "top center",
+                transformOrigin: "top center", // 상단이 고정점
                 opacity: isOn ? 0.9 : 0.5,
-                animation: isOn ? "paperWave 2s ease-in-out infinite" : "none",
+                animation: isOn ? "paperWindBlow 2s ease-in-out infinite" : "none",
               }}
             >
               {/* Paper texture lines */}
@@ -221,7 +209,7 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
             </div>
           </div>
 
-          {/* Subtle Cool Air Effect at Bottom */}
+          {/* Enhanced Cool Air Effect - 더 진하게 */}
           {isOn && (
             <div
               style={{
@@ -231,8 +219,8 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
                 right: "12px",
                 height: "24px",
                 background:
-                  "linear-gradient(to top, rgba(165, 243, 252, 0.3), transparent)",
-                opacity: 0.3,
+                  "linear-gradient(to top, rgba(165, 243, 252, 0.8), transparent)",
+                opacity: 0.8,
                 animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
                 borderRadius: "0 0 8px 8px",
               }}
@@ -243,6 +231,24 @@ export function AirConditioner({ isOn, onToggle }: AirConditionerProps) {
 
       {/* CSS 애니메이션을 inline으로 추가 */}
       <style>{`
+        @keyframes paperWindBlow {
+          0% {
+            transform: rotateZ(-25deg) scaleY(0.92);
+          }
+          25% {
+            transform: rotateZ(-35deg) scaleY(0.88);
+          }
+          50% {
+            transform: rotateZ(-20deg) scaleY(0.95);
+          }
+          75% {
+            transform: rotateZ(-30deg) scaleY(0.90);
+          }
+          100% {
+            transform: rotateZ(-25deg) scaleY(0.92);
+          }
+        }
+
         @keyframes paperWave {
           0% {
             transform: rotateZ(0deg) skewX(0deg);

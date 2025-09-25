@@ -3,6 +3,8 @@ package com.ssafy.wattsup.device.service;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.ssafy.wattsup.device.dto.request.DeviceUpdateRequestDto;
+import com.ssafy.wattsup.device.entity.DeviceEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,20 @@ public class DeviceServiceImpl implements DeviceService {
     public DeviceResponseDto getDeviceByDeviceIdAndUserId(Long deviceId, Long userId) {
         return deviceRepository.findByDeviceIdAndUserId(deviceId, userId)
                 .map(DeviceResponseDto::from)
-                .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를 찾을 수 없습니다."));
+                .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를 찾을  수 없습니다."));
+    }
+
+    @Override
+    @Transactional
+    public DeviceResponseDto updateDevice(Long deviceId, Long userId, DeviceUpdateRequestDto requestDto) {
+        DeviceEntity deviceEntity = deviceRepository.findByDeviceIdAndUserId(deviceId, userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를  찾을 수 없거나 수정 권한이 없습니다."));
+
+        if (requestDto.getReleaseYear() != null && !requestDto.getReleaseYear().isBlank()) {
+            deviceEntity.setReleaseYear(requestDto.getReleaseYear());
+        }
+
+        DeviceEntity updatedEntity = deviceRepository.save(deviceEntity);
+        return DeviceResponseDto.from(updatedEntity);
     }
 }

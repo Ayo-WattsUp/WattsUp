@@ -13,16 +13,6 @@ export default function Footer({
 }: FooterProps) {
   const tabs = [
     {
-      id: "home",
-      label: "홈",
-      icon: House,
-    },
-    {
-      id: "device",
-      label: "기기",
-      icon: Zap,
-    },
-    {
       id: "pattern",
       label: "패턴",
       icon: ChartColumn,
@@ -69,44 +59,109 @@ export default function Footer({
           margin: isHome ? "0 20px" : "0",
         }}
       >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
+        {/* 왼쪽 패턴 버튼 */}
+        <button
+          onClick={() => onTabChange?.("pattern")}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "transparent",
+            border: "none",
+            cursor: "pointer",
+            padding: "0",
+            color: activeTab === "pattern" ? "#0088FE" : "#6c757d",
+            flex: "1",
+          }}
+        >
+          <ChartColumn
+            size={16}
+            strokeWidth={activeTab === "pattern" ? 2.5 : 2}
+            color={activeTab === "pattern" ? "#0088FE" : "#6c757d"}
+          />
+          <span
+            style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: activeTab === "pattern" ? "600" : "400",
+              color: activeTab === "pattern" ? "#0088FE" : "#6c757d",
+              marginTop: "2px",
+            }}
+          >
+            패턴
+          </span>
+        </button>
 
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange?.(tab.id)}
-              style={{
-                flex: "1",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "transparent",
-                border: "none",
-                cursor: "pointer",
-                padding: "0",
-                color: isActive ? "#0088FE" : "#6c757d",
-              }}
-            >
-              <Icon
-                size={16}
-                strokeWidth={isActive ? 2.5 : 2}
-                color={isActive ? "#0088FE" : "#6c757d"}
-              />
-              <span style={{
-                fontSize: "10px",
-                fontFamily: "Paperlogy-5Medium, sans-serif",
-                fontWeight: isActive ? "600" : "400",
-                color: isActive ? "#0088FE" : "#6c757d",
-                marginTop: "2px",
-              }}>
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
+        {/* 가운데 홈 버튼 (동그란) */}
+        <button
+          onClick={() => onTabChange?.("home")}
+          style={{
+            width: "60px",
+            height: "60px",
+            borderRadius: "50%",
+            backgroundColor: activeTab === "home" ? "#0088FE" : "#f8f9fa",
+            border: "none",
+            cursor: "pointer",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+            margin: "0 20px",
+          }}
+        >
+          <House
+            size={18}
+            strokeWidth={2}
+            color={activeTab === "home" ? "white" : "#6c757d"}
+          />
+          <span
+            style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-4Regular, sans-serif",
+              fontWeight: activeTab === "home" ? "600" : "400",
+              color: activeTab === "home" ? "white" : "#6c757d",
+              marginTop: "1px",
+            }}
+          >
+            홈
+          </span>
+        </button>
+
+        {/* 오른쪽 프로필 버튼 */}
+        <button
+          onClick={() => onTabChange?.("profile")}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "transparent",
+            border: "none",
+            cursor: "pointer",
+            padding: "0",
+            color: activeTab === "profile" ? "#0088FE" : "#6c757d",
+            flex: "1",
+          }}
+        >
+          <UserRound
+            size={16}
+            strokeWidth={activeTab === "profile" ? 2.5 : 2}
+            color={activeTab === "profile" ? "#0088FE" : "#6c757d"}
+          />
+          <span
+            style={{
+              fontSize: "10px",
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontWeight: activeTab === "profile" ? "600" : "400",
+              color: activeTab === "profile" ? "#0088FE" : "#6c757d",
+              marginTop: "2px",
+            }}
+          >
+            프로필
+          </span>
+        </button>
       </div>
     </div>
   );
