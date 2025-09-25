@@ -55,8 +55,7 @@ app = FastAPI(
     root_path="/ai",             # 엣지 프리픽스는 여기서 처리
     docs_url="/docs",            # 외부: /ai/docs
     openapi_url="/openapi.json", # 외부: /ai/openapi.json
-    # servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
-    servers=[{"url": "/ai/mcp"}],
+    servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
 )
 
 app.add_middleware(
@@ -118,7 +117,8 @@ mcp_app = FastAPI(
     title="wattsup-ai-server",
     docs_url=None,
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
-    servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp/"}],
+    # servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp/"}],
+    servers=[{"url": "/ai/mcp"}],
 )
 
 
