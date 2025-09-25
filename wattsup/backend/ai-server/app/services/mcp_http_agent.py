@@ -77,8 +77,8 @@ class MCPHttpAgent:
         # 수정된 부분: URL이 항상 슬래시(/)로 끝나도록 보장
         self.mcp_http_url = (
             _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
-            "https://j13a201a.p.ssafy.io/ai/mcp"
-        )
+            "https://j13a201a.p.ssafy.io/ai/mcp/"
+        ).rstrip("/")
 
         _enable_httpx_debug_if_needed()
         logger.info("[MCPHttpAgent]init api_base=%s mcp_http_url=%s model=%s",
