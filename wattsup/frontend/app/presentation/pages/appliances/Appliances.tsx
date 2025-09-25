@@ -217,7 +217,7 @@ export default function MyAppliances() {
           overflow: "auto",
         }}
       >
-        {appliances.length === 0 ? (
+        {!appliances || appliances.length === 0 ? (
           <div
             style={{
               height: "100%",

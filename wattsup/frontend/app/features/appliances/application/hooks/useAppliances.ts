@@ -27,13 +27,16 @@ export const useAppliances = (initialParams: GetAppliancesRequestDto = {}) => {
       const currentParams = newParams || params;
       const response = await appliancesService.getAppliances(currentParams);
 
-      setAppliances(response.items);
-      setTotal(response.total);
+      setAppliances(response.items || []);
+      setTotal(response.total || 0);
       setParams(currentParams);
     } catch (err) {
+      console.error("기기 목록 조회 에러:", err);
       setError(
         err instanceof Error ? err.message : "기기 목록 조회에 실패했습니다."
       );
+      setAppliances([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
