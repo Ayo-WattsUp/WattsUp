@@ -302,19 +302,6 @@ export function WashingMachine({ isOn, onToggle }: WashingMachineProps) {
           )}
         </div>
 
-        {/* 브랜드 라벨 */}
-        <div
-          style={{
-            position: "absolute",
-            top: "4px",
-            right: "8px",
-            fontSize: "6px",
-            opacity: 0.6,
-            color: "#333",
-          }}
-        >
-          SAMSUNG
-        </div>
 
         {/* 상태 표시등들 */}
         <div
