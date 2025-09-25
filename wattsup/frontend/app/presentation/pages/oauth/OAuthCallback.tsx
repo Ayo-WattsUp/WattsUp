@@ -38,18 +38,24 @@ const OAuthCallback: React.FC = () => {
             setStatus("success");
             setMessage("연결 성공! 홈으로 이동합니다.");
             console.log("🍪 연결 성공 후 쿠키 상태:", document.cookie);
-            console.log("🏠 1.5초 후 홈으로 이동...");
+            console.log("🏠 5초 후 홈으로 이동...");
             setTimeout(() => {
               console.log("🏠 홈으로 이동 실행");
               navigate("/", { replace: true });
-            }, 1500);
+            }, 5000);
           } catch (error: unknown) {
             console.error("❌ 자동 연결 실패:", error);
             console.error("📋 에러 상세:", error);
+            console.error("❌❌❌ 에러를 5초동안 확인하세요 ❌❌❌");
             setStatus("error");
             const errorMessage = error instanceof Error ? error.message : "알 수 없는 오류";
-            setMessage("연결 중 오류가 발생했습니다: " + errorMessage);
+            setMessage("연결 중 오류가 발생했습니다: " + errorMessage + " (5초 후 로그인 페이지로 이동)");
             console.log("🍪 연결 실패 후 쿠키 상태:", document.cookie);
+
+            // 에러 시에는 5초 후 로그인 페이지로 이동
+            setTimeout(() => {
+              navigate("/login");
+            }, 5000);
           }
           return;
         }
