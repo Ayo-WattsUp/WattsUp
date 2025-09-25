@@ -132,7 +132,9 @@ async def mcp_root_all(request: Request):
     if request.method == "OPTIONS":
         return Response(status_code=204)
     return JSONResponse({
-        "capabilities": {"tools": True},
+        "capabilities": {
+            "tools": {}
+        },
         "openapi": "/mcp/openapi.json"
     })
 
