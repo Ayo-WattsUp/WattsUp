@@ -215,7 +215,7 @@ async def mcp_debug_ping(
 
 FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
-app.mount("/mcp", mcp_app)
+app.mount("/mcp/", mcp_app)
 
 # mcp_app 만들고 나서:
 @mcp_app.middleware("http")
