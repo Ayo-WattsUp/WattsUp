@@ -123,21 +123,7 @@ from fastapi.openapi.utils import get_openapi
 
 ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
 
-def custom_mcp_openapi():
-    if mcp_app.openapi_schema:
-        mcp_app.openapi_schema["servers"] = [{"url": ABS_MCP_URL}]
-        return mcp_app.openapi_schema
 
-    schema = get_openapi(
-        title=mcp_app.title,
-        version=mcp_app.version,
-        routes=mcp_app.routes,
-    )
-    schema["servers"] = [{"url": ABS_MCP_URL}]
-    mcp_app.openapi_schema = schema
-    return mcp_app.openapi_schema
-
-mcp_app.openapi = custom_mcp_openapi
 
 
 @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
