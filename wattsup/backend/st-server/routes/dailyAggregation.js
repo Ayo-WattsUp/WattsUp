@@ -10,13 +10,23 @@ const DailyPowerDelta = require('../models/mongodb/dailyPowerDelta');
 router.post("/aggregate", async (req, res) => {
     try {
         console.log("🔄 [DailyAggregationAPI] 수동 일일 데이터 집계 요청");
+        const { days } = req.query;
+        const d = days || 1;
+        console.log(`🔄 [DailyAggregationAPI] 수동 일일 데이터 집계 요청. 기간: ${d}일`);
         
-        const result = await aggregateAndSaveDailyData();
+        const results = [];
+
+        for (let i = 1; i <= d; i++) {
+            console.log(`[API] ${i}일 전 데이터 집계 시작...`);
+            const result = await aggregateAndSaveDailyData(i);
+            results.push(result);
+            console.log(`[API] ${i}일 전 데이터 집계 완료.`);
+        }
         
         res.json({
             success: true,
             message: "일일 데이터 집계 완료",
-            data: result
+            data: results
         });
         
     } catch (error) {
@@ -111,16 +121,20 @@ router.get("/operations/:date", async (req, res) => {
 // 특정 날짜의 전력변화량 데이터 조회
 router.get("/power-deltas/:date", async (req, res) => {
     try {
-        const { date, houseId } = req.params; // YYYY-MM-DD 형식, userId
-        console.log(`📅 [DailyAggregationAPI] ${date} 전력변화량 데이터 조회`);
+        const { date } = req.params; // URL 파라미터에서 날짜 추출
+        const { houseId } = req.query; // 쿼리 파라미터에서 houseId 추출
+        
+        console.log(`📅 [DailyAggregationAPI] ${date} 전력변화량 데이터 조회${houseId ? ` (houseId: ${houseId})` : ''}`);
         
         const targetDate = new Date(date + 'T00:00:00.000Z');
-        const powerDelta = null;
-        if(!houseId){
-            powerDelta = await DailyPowerDelta.findOne({ timestamp: targetDate });
-        }else{
-            powerDelta = await DailyPowerDelta.findOne({ timestamp: targetDate, 'houses.houseId': houseId });
+        
+        // 조건에 따른 쿼리 구성
+        let query = { timestamp: targetDate };
+        if (houseId) {
+            query['houses.houseId'] = houseId;
         }
+        
+        const powerDelta = await DailyPowerDelta.findOne(query);
         
         if (!powerDelta) {
             return res.status(404).json({

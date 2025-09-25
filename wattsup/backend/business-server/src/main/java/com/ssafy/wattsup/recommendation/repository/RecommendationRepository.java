@@ -8,8 +8,10 @@ import com.ssafy.wattsup.recommendation.entity.RecommendationEntity;
 
 public interface RecommendationRepository extends JpaRepository<RecommendationEntity, Long> {
 
-    /** userId + deviceId 기준으로 가장 최신(동일 시 rec_id 큰 것 우선) 1건 */
     Optional<RecommendationEntity> findTopByUserIdAndDeviceIdOrderByCreatedAtDescRecIdDesc(Long userId, Long deviceId);
+
+    // 선택: recId + userId로 바로 조회
+    Optional<RecommendationEntity> findByRecIdAndUserId(Long recId, Long userId);
 
     long deleteByUserId(Long userId);
 }
