@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_mcp import FastApiMCP
+from mcp.server.fastmcp import FastMCP
 
 from app.core.config import settings
 from app.databases.database_mongo import init_mongo, close_mongo
@@ -116,7 +116,8 @@ app.include_router(mcp_tools_router)  # MCP 도구 라우터 등록
 mcp_app = FastAPI(
     title="wattsup-ai-server",
     docs_url=None,
-    openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
+    openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출  
+    servers=[{"url": "https://j13a201a.p.ssafy.io/ai/mcp"}], # 승수(끝에 슬래시 제거)
 )
 
 from fastapi.openapi.utils import get_openapi
@@ -132,10 +133,11 @@ async def mcp_root_all(request: Request):
     if request.method == "OPTIONS":
         return Response(status_code=204)
     return JSONResponse({
-        "capabilities": {
-            "tools": {}
-        },
-        "openapi": "/mcp/openapi.json"
+        "ok": True,
+        "app": "mcp_app",
+        "accepts": ["GET","HEAD","POST","OPTIONS"],
+        "openapi": "/mcp/openapi.json",
+        "note": "MCP root accepts POST for external probes."
     })
 
 # 서브앱 인입 로깅
@@ -216,7 +218,8 @@ async def mcp_debug_ping(
         "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
     }
 
-FastApiMCP(mcp_app).mount_http()
+# FastMCP를 사용하여 MCP 서버 설정
+mcp = FastMCP(mcp_app)
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app) # 승수(끝에 슬래시 제거)
 
