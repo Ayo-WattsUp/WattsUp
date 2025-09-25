@@ -77,7 +77,7 @@ class DailyPipelineWorker:
       5) MongoDB에 30일 예측 upsert 저장
     를 수행하는 백그라운드 워커.
     """
-
+    @classmethod
     def __init__(self):
         self._task: Optional[asyncio.Task] = None
         self._running = False
@@ -90,7 +90,8 @@ class DailyPipelineWorker:
         self.tz_name  = settings.ingestion_tz or "UTC"
         self.tz = ZoneInfo(self.tz_name) if ZoneInfo else None
 
-    def get_status(self) -> Dict[str, Any]:
+    @classmethod
+    def get_status(cls) -> Dict[str, Any]:
         return {
             "running": self._running,
             "next_run_at": self._calc_next_run_at().isoformat(),
