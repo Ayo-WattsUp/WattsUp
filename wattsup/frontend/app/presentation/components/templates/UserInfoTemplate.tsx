@@ -65,7 +65,11 @@ interface UserInfoTemplateProps {
     createdAt: string;
   }>;
   devicesLoading?: boolean;
+  onDeviceSave?: (
+    updatedDevices: { deviceId: number; releaseYear: string }[]
+  ) => void;
   onDeviceCancel?: () => void;
+  devicesUpdating?: boolean;
 
   // Code Input Section Props
   codeInputExpanded: boolean;
@@ -108,7 +112,9 @@ export default function UserInfoTemplate({
   onDeviceEditToggle,
   devices,
   devicesLoading,
+  onDeviceSave,
   onDeviceCancel,
+  devicesUpdating,
 
   // Code Input Section Props
   codeInputExpanded,
@@ -163,6 +169,7 @@ export default function UserInfoTemplate({
         onToggle={onDeviceEditToggle}
         devices={devices}
         devicesLoading={devicesLoading}
+        onSave={onDeviceSave}
         onCancel={onDeviceCancel}
       />
 
