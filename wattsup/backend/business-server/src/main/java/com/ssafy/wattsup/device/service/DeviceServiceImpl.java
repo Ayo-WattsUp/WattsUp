@@ -33,7 +33,7 @@ public class DeviceServiceImpl implements DeviceService {
     public DeviceResponseDto getDeviceByDeviceIdAndUserId(Long deviceId, Long userId) {
         return deviceRepository.findByDeviceIdAndUserId(deviceId, userId)
                 .map(DeviceResponseDto::from)
-                .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를 찾을 수 없습니다."));
+                .orElseThrow(() -> new ApiException(ErrorCode.DEVICE_NOT_FOUND, "디바이스를 찾을  수 없습니다."));
     }
 
     @Override
