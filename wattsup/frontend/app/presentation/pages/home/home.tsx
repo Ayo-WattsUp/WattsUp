@@ -353,6 +353,10 @@ export default function Home() {
     }
   }, [searchParams, setSearchParams]);
 
+  // SSE 재연결을 위한 상태
+  const [sseRetryCount, setSseRetryCount] = useState(0);
+  const maxRetries = 3;
+
   // SSE 연결을 위한 useEffect
   useEffect(() => {
     const initializeSSE = async () => {
@@ -403,6 +407,7 @@ export default function Home() {
       // 연결 성공 시 호출
       eventSource.onopen = () => {
         console.log("✅ SSE 연결 성공!");
+        setSseRetryCount(0); // 재연결 카운트 초기화
       };
 
       // 메시지 수신 시 호출
@@ -413,6 +418,7 @@ export default function Home() {
 
           // 기기 상태 업데이트 처리 - stDeviceId 기반
           if (eventData.type === 'device_state_change') {
+            console.log(`🔄 기기 상태 변경: ${eventData.stDeviceId} → ${eventData.isOn ? 'ON' : 'OFF'}`);
             setDeviceStates(prev => ({
               ...prev,
               [eventData.stDeviceId]: eventData.isOn
@@ -421,6 +427,7 @@ export default function Home() {
 
           // 실시간 전력량/금액 업데이트 처리 (5분 단위)
           if (eventData.type === 'power_usage_update') {
+            console.log(`💰 실시간 요금 업데이트: ${eventData.currentPrice}원`);
             setRealTimePrice(eventData.currentPrice);
           }
 
@@ -433,8 +440,22 @@ export default function Home() {
       eventSource.onerror = (error) => {
         console.error("❌ SSE 연결 에러:", error);
         console.log("🔗 SSE 연결 상태:", eventSource.readyState);
-        console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
-        console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
+
+        if (import.meta.env.DEV) {
+          console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
+          console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
+        } else if (sseRetryCount < maxRetries) {
+          console.log(`🔄 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`);
+          setSseRetryCount(prev => prev + 1);
+
+          // 3초 후 재연결 시도
+          setTimeout(() => {
+            initializeSSE();
+          }, 3000);
+        } else {
+          console.log("❌ SSE 재연결 최대 시도 횟수 초과");
+        }
+
         eventSource.close();
       };
 
@@ -445,7 +466,7 @@ export default function Home() {
     };
 
     initializeSSE();
-  }, []); // 빈 배열로 한 번만 실행
+  }, [sseRetryCount]); // sseRetryCount 변경 시 재실행
 
   // API 훅들 사용
   const { data: currentUser, error: userError } = useCurrentUser();
