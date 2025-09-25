@@ -23,15 +23,15 @@ interface UserInfoTemplateProps {
   favoritesData?: {
     data?: {
       items?: Array<{
-        productId: number;
+        productId?: number;
         recId: number;
-        productName: string;
+        productName?: string;
         productImageUrl?: string;
       }>;
     };
   };
   favoritesLoading?: boolean;
-  onRemoveFavorite: (productId: number) => void;
+  onRemoveFavorite: (productId: number | undefined) => void;
   onProductClick: (recId: number) => void;
   isRemovingFavorite?: boolean;
 

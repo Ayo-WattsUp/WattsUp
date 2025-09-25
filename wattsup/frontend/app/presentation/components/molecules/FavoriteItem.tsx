@@ -3,12 +3,12 @@ import { Star } from "lucide-react";
 
 interface FavoriteItemProps {
   item: {
-    productId: number;
+    productId?: number;
     recId: number;
-    productName: string;
+    productName?: string;
     productImageUrl?: string;
   };
-  onRemove: (productId: number) => void;
+  onRemove: (productId: number | undefined) => void;
   onClick: (recId: number) => void;
   isRemoving?: boolean;
 }

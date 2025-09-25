@@ -36,7 +36,9 @@ export default function UserInfo() {
 
   const navigate = useNavigate();
 
-  const handleRemoveFromFavorites = async (productId: number) => {
+  const handleRemoveFromFavorites = async (productId: number | undefined) => {
+    if (!productId) return;
+
     try {
       // productId로 favoriteId 찾아서 삭제
       const favoriteInfo = await favoriteApi.findFavoriteByProductId(productId);

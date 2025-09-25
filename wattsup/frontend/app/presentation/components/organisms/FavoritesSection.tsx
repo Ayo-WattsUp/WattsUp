@@ -7,15 +7,15 @@ interface FavoritesSectionProps {
   favoritesData?: {
     data?: {
       items?: Array<{
-        productId: number;
+        productId?: number;
         recId: number;
-        productName: string;
+        productName?: string;
         productImageUrl?: string;
       }>;
     };
   };
   isLoading?: boolean;
-  onRemoveFavorite: (productId: number) => void;
+  onRemoveFavorite: (productId: number | undefined) => void;
   onProductClick: (recId: number) => void;
   isRemoving?: boolean;
 }
