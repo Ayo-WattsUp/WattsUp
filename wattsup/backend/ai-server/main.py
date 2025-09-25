@@ -55,7 +55,7 @@ app = FastAPI(
     # root_path="/ai",             # 엣지 프리픽스는 여기서 처리
     docs_url="/docs",            # 외부: /ai/docs
     openapi_url="/openapi.json", # 외부: /ai/openapi.json
-    servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
+    # servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움), 승수(주석처리했음)
 )
 
 app.add_middleware(
@@ -111,7 +111,7 @@ app.include_router(user_metadata_router)
 
 
 # ────────────────────────────────────────────────────────────────────────────────
-# MCP 전용 서브앱: /mcp 로 mount → 외부: /ai/mcp/*
+# MCP 전용 서브앱: /mcp 로 mount → 외부: /ai/mcp/*  
 # ────────────────────────────────────────────────────────────────────────────────
 mcp_app = FastAPI(
     title="wattsup-ai-server",
@@ -138,7 +138,6 @@ def custom_mcp_openapi():
     return mcp_app.openapi_schema
 
 mcp_app.openapi = custom_mcp_openapi
-
 
 
 @mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
@@ -234,9 +233,9 @@ async def mcp_debug_ping(
 
 FastApiMCP(mcp_app).mount_http()
 mcp_app.include_router(mcp_tools_router)
-app.mount("/mcp/", mcp_app)
+app.mount("/mcp", mcp_app) # 승수(끝에 슬래시 제거)
 
-# mcp_app 만들고 나서:
+# mcp_app 만들고 나서: 
 @mcp_app.middleware("http")
 async def _log_all_mcp(req, call_next):
     start = time.time()

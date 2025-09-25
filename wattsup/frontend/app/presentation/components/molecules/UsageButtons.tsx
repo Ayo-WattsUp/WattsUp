@@ -4,13 +4,23 @@ interface StatButtonProps {
   backgroundColor: string;
 }
 
+interface UsageButtonsProps {
+  weeklyAverageHours?: number;
+  mostUsedDay?: string;
+  mostUsedDevice?: string;
+  isDeviceView?: boolean; // 기기별 뷰인지 구분
+  efficiency?: string;
+  peakTime?: string;
+}
+
 const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   <div
     style={{
       backgroundColor,
-      borderRadius: "16px",
-      padding: "16px 20px",
-      minWidth: "120px",
+      borderRadius: "12px",
+      padding: "0",
+      width: "90px",
+      height: "75px",
       flexShrink: 0,
       display: "flex",
       flexDirection: "column",
@@ -33,21 +43,23 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   >
     <span
       style={{
-        fontSize: "12px",
+        fontSize: "14px",
+        fontFamily: "Paperlogy-3Light",
         color: "white",
-        fontWeight: "500",
+        fontWeight: "300",
         textAlign: "center",
         opacity: 0.9,
-        lineHeight: 1.2,
+        lineHeight: 1.1,
       }}
     >
       {label}
     </span>
     <span
       style={{
-        fontSize: "16px",
+        fontSize: "24px",
+        fontFamily: "Paperlogy-5Medium",
         color: "white",
-        fontWeight: "700",
+        fontWeight: "500",
         textAlign: "center",
         textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
       }}
@@ -57,17 +69,54 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   </div>
 );
 
-export default function UsageButtons() {
-  // Mock 데이터 - 실제로는 API에서 가져와야 함
-  const usageStats = [
+export default function UsageButtons({
+  weeklyAverageHours = 0,
+  mostUsedDay = "월",
+  mostUsedDevice = "기기",
+  isDeviceView = false,
+  efficiency = "보통",
+  peakTime = "오후"
+}: UsageButtonsProps) {
+  // 기기 이름을 카테고리로 변환
+  const getDeviceCategory = (deviceName: string) => {
+    if (deviceName.includes('세탁기')) return '세탁기';
+    if (deviceName.includes('TV') || deviceName.includes('스마트TV')) return 'TV';
+    if (deviceName.includes('에어컨')) return '에어컨';
+    if (deviceName.includes('냉장고')) return '냉장고';
+    // 기본값
+    return deviceName.replace(/삼성|LG/g, '').trim();
+  };
+
+  const usageStats = isDeviceView ? [
     {
-      label: "주간 사용 시간",
-      value: "234h",
+      label: "주간 평균 시간",
+      value: `${weeklyAverageHours}h`,
       backgroundColor: "#6366f1", // 인디고
     },
     {
       label: "피크 데이",
-      value: "토요일",
+      value: `${mostUsedDay}요일`,
+      backgroundColor: "#8b5cf6", // 보라
+    },
+    {
+      label: "효율성",
+      value: efficiency,
+      backgroundColor: "#10b981", // 에메랄드
+    },
+    {
+      label: "주 이용 시간",
+      value: peakTime,
+      backgroundColor: "#06b6d4", // 시안
+    },
+  ] : [
+    {
+      label: "주간 평균 시간",
+      value: `${weeklyAverageHours}h`,
+      backgroundColor: "#6366f1", // 인디고
+    },
+    {
+      label: "피크 데이",
+      value: `${mostUsedDay}요일`,
       backgroundColor: "#8b5cf6", // 보라
     },
     {
@@ -77,41 +126,43 @@ export default function UsageButtons() {
     },
     {
       label: "최다 이용 기기",
-      value: "세탁기",
+      value: getDeviceCategory(mostUsedDevice),
       backgroundColor: "#06b6d4", // 시안
     },
   ];
 
   return (
-    <div style={{ margin: "16px" }}>
-      {/* 사용량 통계 버튼들 - 가로 스크롤 */}
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          overflowX: "auto",
-          paddingBottom: "8px",
-          paddingTop: "4px",
-          // 스크롤 동작 개선
-          scrollBehavior: "smooth",
-          WebkitOverflowScrolling: "touch",
-        }}
-      >
-        {usageStats.map((stat, index) => (
-          <StatButton
-            key={index}
-            label={stat.label}
-            value={stat.value}
-            backgroundColor={stat.backgroundColor}
-          />
-        ))}
-      </div>
+    <div
+      style={{
+        display: "flex",
+        gap: "10px",
+        overflowX: "auto",
+        overflowY: "visible",
+        width: "100%",
+        height: "100%",
+        alignItems: "center",
+        padding: 0,
+        margin: 0,
+        backgroundColor: "transparent",
+        // 스크롤 동작 개선
+        scrollBehavior: "smooth",
+        WebkitOverflowScrolling: "touch",
+      }}
+    >
+      {usageStats.map((stat, index) => (
+        <StatButton
+          key={index}
+          label={stat.label}
+          value={stat.value}
+          backgroundColor={stat.backgroundColor}
+        />
+      ))}
 
       {/* 전역 스타일 */}
       <style>{`
         /* 스크롤바 스타일링 */
         div[style*="overflowX"]::-webkit-scrollbar {
-          height: 4px;
+          height: 0px;
         }
         div[style*="overflowX"]::-webkit-scrollbar-track {
           background: transparent;

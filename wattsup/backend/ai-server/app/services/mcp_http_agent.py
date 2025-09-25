@@ -60,11 +60,26 @@ class MCPHttpAgent:
         self.api_key = _secret_to_str(settings.mcp_api_key)
         self.model = _secret_to_str(settings.mcp_model)
         self.api_base = _secret_to_str(settings.mcp_api_base).rstrip("/")
+        # 승수 (주석 했음)
         # 예: 외부 https://.../ai/mcp  또는 내부 http://ai-server:8000/mcp
+        # self.mcp_http_url = (
+        #     _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
+        #     "http://127.0.0.1:8000/mcp"
+        # ).rstrip("/")
+
+        # 승수 (추가했음)
+        # self.mcp_http_url = (
+        #     _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
+        #     "http://127.0.0.1:8000/mcp"
+        # )
+
+        # 승수 (추가했음)
+        # 수정된 부분: URL이 항상 슬래시(/)로 끝나도록 보장
         self.mcp_http_url = (
             _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
             "http://127.0.0.1:8000/mcp"
-        ).rstrip("/")
+        ).rstrip("/") + "/"
+
 
         _enable_httpx_debug_if_needed()
         logger.info("[MCPHttpAgent]init api_base=%s mcp_http_url=%s model=%s",

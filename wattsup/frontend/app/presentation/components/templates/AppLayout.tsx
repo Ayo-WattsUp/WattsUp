@@ -7,8 +7,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
 
   const handleNotificationClick = () => {
-    console.log("Notification clicked");
-    // 알림 페이지로 이동하거나 알림 목록을 표시하는 로직
+    navigate("/notifications");
   };
 
   const handleTabChange = (tab: string) => {
@@ -46,8 +45,8 @@ export default function AppLayout() {
   return (
     <div
       style={{
-        width: "360px",
-        height: "740px",
+        width: "400px",
+        height: "800px",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
@@ -60,8 +59,8 @@ export default function AppLayout() {
       {/* 전체 컨테이너 - 패딩 20px */}
       <div
         style={{
-          width: isHome ? "360px" : "320px",
-          height: "700px",
+          width: isHome ? "400px" : "360px",
+          height: "760px",
           position: "absolute",
           top: "20px",
           left: isHome ? "0px" : "20px",
@@ -76,11 +75,11 @@ export default function AppLayout() {
           onNotificationClick={handleNotificationClick}
         />
 
-        {/* 컨텐츠 영역 - W: 320px, H: 580px */}
+        {/* 컨텐츠 영역 - W: 360px, H: 640px */}
         <div
           style={{
             width: "100%",
-            height: "580px",
+            height: "640px",
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
             overflowX: "visible",

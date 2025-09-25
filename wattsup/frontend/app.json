@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "b6fc3571-953d-4a60-a305-013592a613f6"
+      }
+    },
+    "android": {
+      "package": "com.ayo.wattsup"
+    }
+  }
+}

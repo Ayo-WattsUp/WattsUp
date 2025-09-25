@@ -25,7 +25,7 @@ export default function Header({
           position: "absolute",
           top: "-20px",
           left: isHome ? "0px" : "-20px",
-          width: "360px",
+          width: "400px",
           height: "80px",
           backgroundColor: "white",
           boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
@@ -34,7 +34,7 @@ export default function Header({
       {/* 헤더 콘텐츠 */}
       <div
         style={{
-          width: isHome ? "320px" : "100%",
+          width: isHome ? "360px" : "100%",
           height: "100%",
           padding: "10px",
           boxSizing: "border-box",
