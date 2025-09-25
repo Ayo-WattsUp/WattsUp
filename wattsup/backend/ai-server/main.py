@@ -156,11 +156,9 @@ ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
 async def mcp_root_all(request: Request):
     if request.method == "OPTIONS":
         return Response(status_code=204)
-    # FastAPI의 openapi 라우트 이름은 기본적으로 "openapi"
     try:
-        openapi_url = request.url_for("openapi")
+        openapi_url = str(request.url_for("openapi"))
     except Exception:
-        # fallback: 서브앱 기준 상대경로
         openapi_url = "/openapi.json"
     return JSONResponse({
         "ok": True,
