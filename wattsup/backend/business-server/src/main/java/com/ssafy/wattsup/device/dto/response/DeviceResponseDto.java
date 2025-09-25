@@ -22,6 +22,7 @@ public class DeviceResponseDto {
     private String deviceName;
     private String modelName;
     private String manufacturer;
+    private String releaseYear;
     private OffsetDateTime createdAt;
 
     public static DeviceResponseDto from(DeviceEntity entity) {
@@ -33,6 +34,7 @@ public class DeviceResponseDto {
                 .deviceName(entity.getDeviceName())
                 .modelName(entity.getModelName())
                 .manufacturer(entity.getManufacturer())
+                .releaseYear(entity.getReleaseYear())
                 .createdAt(entity.getCreatedAt())
                 .build();
     }
