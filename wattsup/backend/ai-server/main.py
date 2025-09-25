@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_mcp import FastApiMCP
+from mcp.server.fastmcp import FastMCP
 
 from app.core.config import settings
 from app.databases.database_mongo import init_mongo, close_mongo
@@ -135,7 +135,7 @@ def custom_openapi_for_mcp():
     mcp_app.openapi_schema = schema
     return schema
 
-mcp_app.openapi = custom_openapi_for_mc
+mcp_app.openapi = custom_openapi_for_mcp
 
 
 ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
@@ -162,9 +162,11 @@ def metrics():
 async def mcp_root_all(request: Request):
     if request.method == "OPTIONS":
         return Response(status_code=204)
+    # FastAPI의 openapi 라우트 이름은 기본적으로 "openapi"
     try:
-        openapi_url = str(request.url_for("openapi"))
+        openapi_url = request.url_for("openapi")
     except Exception:
+        # fallback: 서브앱 기준 상대경로
         openapi_url = "/openapi.json"
     return JSONResponse({
         "ok": True,
@@ -252,7 +254,7 @@ async def mcp_debug_ping(
         "note": "이 엔드포인트는 배포 확인용 임시 디버그입니다.",
     }
 
-FastApiMCP(mcp_app).mount_http()
+mcp = FastMCP(mcp_app)
 mcp_app.include_router(mcp_tools_router)
 app.mount("/mcp", mcp_app) # 승수(끝에 슬래시 제거)
 
