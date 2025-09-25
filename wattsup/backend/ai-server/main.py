@@ -55,7 +55,8 @@ app = FastAPI(
     root_path="/ai",             # 엣지 프리픽스는 여기서 처리
     docs_url="/docs",            # 외부: /ai/docs
     openapi_url="/openapi.json", # 외부: /ai/openapi.json
-    servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
+    # servers=[{"url": "/ai"}],    # OpenAPI servers 힌트 (클라이언트가 절대경로 추론에 도움)
+    servers=[{"url": "/ai/mcp"}],
 )
 
 app.add_middleware(
