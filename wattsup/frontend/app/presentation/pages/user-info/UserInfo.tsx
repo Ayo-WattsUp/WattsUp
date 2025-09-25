@@ -8,6 +8,7 @@ import {
 import { favoriteApi } from "../../../features/favorite/infrastructure/api/favoriteApi";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import UserInfoTemplate from "../../components/templates/UserInfoTemplate";
+import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
@@ -16,6 +17,13 @@ export default function UserInfo() {
   // 즐겨찾기 데이터 사용
   const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
   const removeFavoriteMutation = useRemoveFavorite();
+
+  // 기기 데이터 사용
+  const {
+    appliances,
+    loading: appliancesLoading,
+    fetchAppliances,
+  } = useAppliances();
   const [expandedProfile, setExpandedProfile] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -71,6 +79,11 @@ export default function UserInfo() {
       setCodeInput("");
     }
     setExpandedCode(false); // 다른 영역 닫기
+
+    // 기기 정보 수정이 열릴 때 기기 목록 새로고침
+    if (!expandedDevice) {
+      fetchAppliances();
+    }
   };
 
   const handleCodeClick = () => {
@@ -252,14 +265,12 @@ export default function UserInfo() {
       profileLoading={isLoading}
       profileError={error}
       onImageError={() => setImageLoadError(true)}
-      
       // Favorites Section Props
       favoritesData={favoritesData}
       favoritesLoading={favoritesLoading}
       onRemoveFavorite={handleRemoveFromFavorites}
       onProductClick={handleProductClick}
       isRemovingFavorite={removeFavoriteMutation.isPending}
-      
       // Profile Edit Section Props
       profileEditExpanded={expandedProfile}
       onProfileEditToggle={handleProfileClick}
@@ -273,12 +284,12 @@ export default function UserInfo() {
       onProfileCancel={() => setExpandedProfile(false)}
       profileUploading={uploading}
       imageLoadError={imageLoadError}
-      
       // Device Edit Section Props
       deviceEditExpanded={expandedDevice}
       onDeviceEditToggle={handleDeviceClick}
+      devices={appliances}
+      devicesLoading={appliancesLoading}
       onDeviceCancel={() => setExpandedDevice(false)}
-      
       // Code Input Section Props
       codeInputExpanded={expandedCode}
       onCodeInputToggle={handleCodeClick}

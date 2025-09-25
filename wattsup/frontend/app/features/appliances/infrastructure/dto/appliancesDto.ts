@@ -3,13 +3,15 @@
  */
 
 export interface ApplianceDto {
-  id: string;
+  deviceId: number;
+  userId: number;
+  productId: number | null;
   stDeviceId: string;
-  name: string;
-  brand?: string;
-  model?: string;
-  type?: string;
-  capabilities?: string[];
+  deviceName: string;
+  modelName: string | null;
+  manufacturer: string;
+  releaseYear: string | null;
+  category: string;
   createdAt: string;
 }
 
