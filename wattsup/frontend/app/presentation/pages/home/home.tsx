@@ -17,6 +17,8 @@ import {
 } from "../../../features/consumption/application/hooks/useUserTitle";
 // 예상 요금 API 훅 import
 import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
+// 연결 API import
+import { connectionApi } from "../../../features/auth/infrastructure/api/connectionApi";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -26,6 +28,79 @@ export default function Home() {
   // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+
+  // locationId를 이용한 자동 연결 처리 함수
+  const handleLocationIdConnection = async (locationId: string, source: string) => {
+    console.log(`🔄 ${source}에서 locationId 발견:`, locationId);
+    console.log("🔄 connectionCode 발급을 위한 GET 요청 시작");
+
+    try {
+      // 1단계: locationId로 connectionCode 발급
+      const codeResponse = await fetch(`/smart/auth/code?locationId=${locationId}`, {
+        method: "GET",
+        credentials: "include",
+      });
+
+      console.log("📡 connectionCode 발급 API 응답 상태:", codeResponse.status);
+      const codeData = await codeResponse.json();
+      console.log("✅ connectionCode 발급 성공:", codeData);
+
+      const connectionCode = codeData.connectionCode;
+      if (!connectionCode) {
+        throw new Error("connectionCode가 없습니다");
+      }
+
+      console.log("🔄 2단계: connectionCode로 로그인 시작");
+
+      // 2단계: connectionCode로 로그인
+      const loginResponse = await fetch("/api/v1/auth/connection-login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          connectionCode: connectionCode,
+        }),
+      });
+
+      console.log("📡 connection-login API 응답 상태:", loginResponse.status);
+      console.log("🍪 응답 후 쿠키:", document.cookie);
+
+      const loginData = await loginResponse.json();
+      console.log("✅ connection-login 성공:", loginData);
+
+      if (loginData.success && loginData.data.cookieSet) {
+        console.log(`🎉 ${source} 계정 연결 성공!`);
+
+        // 임시: 응답에 토큰이 있다면 localStorage에 저장
+        if (loginData.data.token) {
+          console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
+          localStorage.setItem('jwt_token', loginData.data.token);
+        }
+
+        // 쿠키에서 WATTSUP_AUTH 확인
+        const cookies = document.cookie.split(";").reduce(
+          (acc, cookie) => {
+            const [key, value] = cookie.trim().split("=");
+            acc[key] = value;
+            return acc;
+          },
+          {} as Record<string, string>
+        );
+
+        if (cookies['WATTSUP_AUTH']) {
+          console.log("🎉 WATTSUP_AUTH 쿠키가 성공적으로 설정됨:", cookies['WATTSUP_AUTH']);
+        }
+
+        console.log(`✅ ${source} 연동 프로세스 완료`);
+      } else {
+        console.error(`❌ ${source} connection-login 실패:`, loginData);
+      }
+    } catch (error) {
+      console.error(`❌ ${source} 연동 프로세스 실패:`, error);
+    }
+  };
 
   // OAuth 결과 파라미터 처리
   useEffect(() => {
@@ -134,88 +209,24 @@ export default function Home() {
       setSearchParams({}, { replace: true });
     }
 
-    // 새로 연결하기에서 온 locationId 처리
+    // 쿠키에서 locationId 확인 (OAuth 후 자동 연동)
+    const cookies = document.cookie.split(";").reduce(
+      (acc, cookie) => {
+        const [key, value] = cookie.trim().split("=");
+        acc[key] = value;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
+
+    const cookieLocationId = cookies['locationId'];
+    if (cookieLocationId && !auth && !locationId) {
+      handleLocationIdConnection(cookieLocationId, "OAuth 쿠키");
+    }
+
+    // URL 파라미터에서 온 locationId 처리 (수동 연결)
     if (locationId && !auth) {
-      console.log("🔄 새로 연결하기에서 locationId 수신:", locationId);
-      console.log("🔄 connectionCode 발급을 위한 GET 요청 시작");
-
-      // 1단계: locationId로 connectionCode 발급
-      fetch(`/smart/auth/code?locationId=${locationId}`, {
-        method: "GET",
-        credentials: "include",
-      })
-        .then((response) => {
-          console.log("📡 connectionCode 발급 API 응답 상태:", response.status);
-          return response.json();
-        })
-        .then((data) => {
-          console.log("✅ connectionCode 발급 성공:", data);
-          const connectionCode = data.connectionCode;
-
-          if (connectionCode) {
-            console.log("🔄 2단계: connectionCode로 로그인 시작");
-
-            // 2단계: connectionCode로 로그인 (가족 계정 연결과 동일한 로직)
-            return fetch("/api/v1/auth/connection-login", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              credentials: "include",
-              body: JSON.stringify({
-                connectionCode: connectionCode,
-              }),
-            });
-          } else {
-            throw new Error("connectionCode가 없습니다");
-          }
-        })
-        .then((response) => {
-          console.log("📡 connection-login API 응답 상태:", response.status);
-          console.log("🍪 응답 후 쿠키:", document.cookie);
-          return response.json();
-        })
-        .then((data) => {
-          console.log("✅ connection-login 성공:", data);
-
-          if (data.success && data.data.cookieSet) {
-            console.log("🎉 계정 연결 성공!");
-
-            // Set-Cookie 헤더는 JavaScript에서 읽을 수 없음 (CORS 보안 정책)
-            // 하지만 브라우저가 자동으로 쿠키를 설정함
-            console.log("🍪 쿠키 설정 완료");
-
-            // 임시: 응답에 토큰이 있다면 localStorage에 저장
-            if (data.data.token) {
-              console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
-              localStorage.setItem('jwt_token', data.data.token);
-            }
-
-            // 쿠키에서 WATTSUP_AUTH 확인
-            const cookies = document.cookie.split(";").reduce(
-              (acc, cookie) => {
-                const [key, value] = cookie.trim().split("=");
-                acc[key] = value;
-                return acc;
-              },
-              {} as Record<string, string>
-            );
-
-            if (cookies['WATTSUP_AUTH']) {
-              console.log("🎉 WATTSUP_AUTH 쿠키가 성공적으로 설정됨:", cookies['WATTSUP_AUTH']);
-            } else {
-              console.warn("⚠️ WATTSUP_AUTH 쿠키가 설정되지 않았지만 정상 처리됨");
-            }
-
-            console.log("✅ 새로 연결하기 프로세스 완료");
-          } else {
-            console.error("❌ connection-login 실패:", data);
-          }
-        })
-        .catch((error) => {
-          console.error("❌ 새로 연결하기 프로세스 실패:", error);
-        });
-
+      handleLocationIdConnection(locationId, "URL 파라미터");
       // 파라미터 정리
       setSearchParams({}, { replace: true });
     }
@@ -279,7 +290,7 @@ export default function Home() {
     usage: appliance.usage,
     color: getDeviceColor(appliance.name),
   })) || [
-    { device: "냉장고", usage: 30, color: "#1A7CFF" },
+    { device: "건조기", usage: 30, color: "#1A7CFF" },
     { device: "에어컨", usage: 45, color: "#6AC3F5" },
     { device: "세탁기", usage: 20, color: "#50EAB7" },
     { device: "TV", usage: 15, color: "#FBFBFB" },
@@ -288,7 +299,7 @@ export default function Home() {
   // 기기별 색상 매핑 함수
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
-      냉장고: "#1A7CFF",
+      건조기: "#1A7CFF",
       에어컨: "#6AC3F5",
       세탁기: "#50EAB7",
       TV: "#FBFBFB",

@@ -29,12 +29,12 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
           transformOrigin: "center center",
         }}
       >
-        {/* Right Vase */}
+        {/* Right Vase - 더 우측으로 이동 */}
         <div
           style={{
             position: "absolute",
             width: "12px",
-            right: "15px",
+            right: "5px", // 15px에서 5px로 변경
             top: "140px",
             zIndex: 10,
           }}
@@ -129,12 +129,12 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
           </div>
         </div>
 
-        {/* Left Vase */}
+        {/* Left Vase - 더 좌측으로 이동 */}
         <div
           style={{
             position: "absolute",
             width: "12px",
-            left: "15px",
+            left: "5px", // 15px에서 5px로 변경
             top: "140px",
             perspective: "120px",
             zIndex: 10,
@@ -292,40 +292,212 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
               }}
             >
               {isOn ? (
-                <div style={{ animation: "pulse 2s infinite" }}>📺 ON AIR</div>
+                <div
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    background: "black",
+                    position: "relative",
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Pacman Game Screen */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "2px",
+                      left: "2px",
+                      right: "2px",
+                      fontSize: "6px",
+                      color: "yellow",
+                      fontWeight: "bold",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    PACMAN
+                  </div>
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "2px",
+                      left: "2px",
+                      fontSize: "4px",
+                      color: "white",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Score: 1240
+                  </div>
+
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "2px",
+                      right: "2px",
+                      fontSize: "4px",
+                      color: "white",
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    Lives: ●●●
+                  </div>
+
+                  {/* Game maze background pattern */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "12px",
+                      left: "6px",
+                      right: "6px",
+                      bottom: "12px",
+                      background: `
+                        radial-gradient(circle at 15% 25%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 35% 25%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 55% 25%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 75% 25%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 15% 45%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 85% 45%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 15% 65%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 35% 65%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 55% 65%, blue 1px, transparent 1px),
+                        radial-gradient(circle at 75% 65%, blue 1px, transparent 1px)
+                      `,
+                      backgroundSize: "100% 100%",
+                    }}
+                  />
+
+                  {/* Pacman character - 자동 이동 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "30px",
+                      left: "25px",
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      background: "yellow",
+                      animation: "pacmanChomp 0.5s infinite, pacmanMove 4s linear infinite",
+                    }}
+                  />
+
+                  {/* Ghost 1 - Red - 자동 이동 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "25px",
+                      right: "20px",
+                      width: "6px",
+                      height: "6px",
+                      borderRadius: "3px 3px 0 0",
+                      background: "red",
+                      animation: "ghostFloat 1s ease-in-out infinite, redGhostMove 5s linear infinite",
+                    }}
+                  />
+
+                  {/* Ghost 2 - Pink - 자동 이동 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "45px",
+                      left: "40px",
+                      width: "6px",
+                      height: "6px",
+                      borderRadius: "3px 3px 0 0",
+                      background: "pink",
+                      animation: "ghostFloat 1s ease-in-out infinite 0.5s, pinkGhostMove 3.5s linear infinite",
+                    }}
+                  />
+
+                  {/* Ghost 3 - Blue - 추가 유령 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "35px",
+                      left: "15px",
+                      width: "6px",
+                      height: "6px",
+                      borderRadius: "3px 3px 0 0",
+                      background: "cyan",
+                      animation: "ghostFloat 1s ease-in-out infinite 1s, blueGhostMove 4.5s linear infinite",
+                    }}
+                  />
+
+                  {/* Game border walls */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "10px",
+                      left: "4px",
+                      right: "4px",
+                      height: "1px",
+                      background: "blue",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "10px",
+                      left: "4px",
+                      right: "4px",
+                      height: "1px",
+                      background: "blue",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "10px",
+                      left: "4px",
+                      width: "1px",
+                      height: "calc(100% - 20px)",
+                      background: "blue",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "10px",
+                      right: "4px",
+                      width: "1px",
+                      height: "calc(100% - 20px)",
+                      background: "blue",
+                    }}
+                  />
+                </div>
               ) : (
                 <div style={{ color: "#9ca3af" }}>📺 OFF</div>
               )}
 
-              {/* TV Light Effects */}
-              {isOn && (
-                <>
-                  <div
-                    style={{
-                      position: "absolute",
-                      background:
-                        "linear-gradient(to bottom, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%)",
-                      width: "60px",
-                      height: "300px",
-                      transform: "rotate(35deg)",
-                      right: "107px",
-                      top: "-50px",
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      background:
-                        "linear-gradient(to bottom, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%)",
-                      width: "8px",
-                      height: "300px",
-                      transform: "rotate(35deg)",
-                      right: "83px",
-                      top: "-50px",
-                    }}
-                  />
-                </>
-              )}
+              {/* TV Light Effects - 켜지는 순간만 표시 */}
+              <div
+                style={{
+                  position: "absolute",
+                  background:
+                    "linear-gradient(to bottom, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%)",
+                  width: "60px",
+                  height: "300px",
+                  transform: "rotate(35deg)",
+                  right: "107px",
+                  top: "-50px",
+                  opacity: isOn ? 0 : 1,
+                  animation: isOn ? "lightFadeOut 1s ease-out" : "none",
+                }}
+              />
+              <div
+                style={{
+                  position: "absolute",
+                  background:
+                    "linear-gradient(to bottom, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 100%)",
+                  width: "8px",
+                  height: "300px",
+                  transform: "rotate(35deg)",
+                  right: "83px",
+                  top: "-50px",
+                  opacity: isOn ? 0 : 1,
+                  animation: isOn ? "lightFadeOut 1s ease-out" : "none",
+                }}
+              />
             </div>
           </div>
         </div>
@@ -558,6 +730,147 @@ export function Television({ isOn, onToggle }: TelevisionProps) {
           }
           50% {
             opacity: 0.5;
+          }
+        }
+
+        @keyframes pacmanChomp {
+          0% {
+            clip-path: circle(50% at 50% 50%);
+          }
+          25% {
+            clip-path: polygon(100% 0%, 60% 50%, 100% 100%, 0% 100%, 0% 0%);
+          }
+          50% {
+            clip-path: polygon(100% 0%, 80% 50%, 100% 100%, 0% 100%, 0% 0%);
+          }
+          75% {
+            clip-path: polygon(100% 0%, 60% 50%, 100% 100%, 0% 100%, 0% 0%);
+          }
+          100% {
+            clip-path: circle(50% at 50% 50%);
+          }
+        }
+
+        @keyframes lightFadeOut {
+          0% {
+            opacity: 1;
+          }
+          100% {
+            opacity: 0;
+          }
+        }
+
+        @keyframes ghostFloat {
+          0%, 100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-1px);
+          }
+        }
+
+        /* 팩맨 이동 애니메이션 - 방향에 따른 회전 포함 */
+        @keyframes pacmanMove {
+          0% {
+            left: 5px;
+            top: 30px;
+            transform: rotate(0deg); /* 오른쪽으로 이동 */
+          }
+          25% {
+            left: 50px;
+            top: 30px;
+            transform: rotate(90deg); /* 아래로 이동 */
+          }
+          50% {
+            left: 50px;
+            top: 50px;
+            transform: rotate(180deg); /* 왼쪽으로 이동 */
+          }
+          75% {
+            left: 20px;
+            top: 50px;
+            transform: rotate(270deg); /* 위로 이동 */
+          }
+          100% {
+            left: 5px;
+            top: 30px;
+            transform: rotate(360deg); /* 다시 오른쪽 */
+          }
+        }
+
+        /* 빨간 유령 이동 */
+        @keyframes redGhostMove {
+          0% {
+            right: 5px;
+            top: 25px;
+          }
+          30% {
+            right: 40px;
+            top: 25px;
+          }
+          60% {
+            right: 40px;
+            top: 45px;
+          }
+          80% {
+            right: 15px;
+            top: 45px;
+          }
+          100% {
+            right: 5px;
+            top: 25px;
+          }
+        }
+
+        /* 핑크 유령 이동 */
+        @keyframes pinkGhostMove {
+          0% {
+            left: 40px;
+            top: 45px;
+          }
+          25% {
+            left: 15px;
+            top: 45px;
+          }
+          50% {
+            left: 15px;
+            top: 25px;
+          }
+          75% {
+            left: 35px;
+            top: 25px;
+          }
+          100% {
+            left: 40px;
+            top: 45px;
+          }
+        }
+
+        /* 파란 유령 이동 */
+        @keyframes blueGhostMove {
+          0% {
+            left: 15px;
+            top: 35px;
+          }
+          20% {
+            left: 30px;
+            top: 35px;
+          }
+          40% {
+            left: 30px;
+            top: 50px;
+          }
+          60% {
+            left: 45px;
+            top: 50px;
+          }
+          80% {
+            left: 45px;
+            top: 25px;
+          }
+          100% {
+            left: 15px;
+            top: 35px;
           }
         }
       `}</style>

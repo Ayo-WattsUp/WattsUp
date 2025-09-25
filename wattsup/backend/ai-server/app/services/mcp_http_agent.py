@@ -77,9 +77,8 @@ class MCPHttpAgent:
         # 수정된 부분: URL이 항상 슬래시(/)로 끝나도록 보장
         self.mcp_http_url = (
             _secret_to_str(getattr(settings, "mcp_http_server_url", "")) or
-            "http://127.0.0.1:8000/mcp"
-        ).rstrip("/") + "/"
-
+            "https://j13a201a.p.ssafy.io/ai/mcp"
+        )
 
         _enable_httpx_debug_if_needed()
         logger.info("[MCPHttpAgent]init api_base=%s mcp_http_url=%s model=%s",
@@ -224,10 +223,13 @@ class MCPHttpAgent:
         logger.info("[MCPHttpAgent] Messages URL resolved to: %s/api.anthropic.com/v1/messages", self.api_base)
         logger.info("[MCPHttpAgent] MCP base url => %s", self.mcp_http_url)
 
-        # 1) OpenAPI 프리플라이트
-        allowed_tools = await self._preflight_check()
-        
-        logger.info("[MCPHttpAgent] allowed_tools=%s", allowed_tools)
+        # 1) OpenAPI 프리플라이트 (실패해도 계속 진행)
+        try:
+            allowed_tools = await self._preflight_check()
+            logger.info("[MCPHttpAgent] 프리플라이트 체크 성공: %s", allowed_tools)
+        except Exception as e:
+            logger.warning("[MCPHttpAgent] 프리플라이트 체크 실패, 계속 진행: %s", e)
+            allowed_tools = None
 
         # 2) Anthropic/GMS 요청
         headers = {
@@ -252,7 +254,7 @@ class MCPHttpAgent:
                     "enabled": True,
                     "allowed_tools": allowed_tools or [
                         "get_user_device_info_mongo",
-                        "get_products_from_mysql",
+                        "get_products_from_mysql", 
                         "store_products_to_redis",
                         "find_similar_devices_vector",
                         "run_inference_models",
@@ -260,7 +262,7 @@ class MCPHttpAgent:
                         "get_final_recommendation",
                     ],
                 },
-            }],
+            }] if allowed_tools is not None else [],
         }
 
         # 요청 바디/헤더 로그(민감정보 제거)
