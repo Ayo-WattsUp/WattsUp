@@ -119,25 +119,6 @@ mcp_app = FastAPI(
     openapi_url="/openapi.json",  # 외부에서는 /ai/mcp/openapi.json 로 노출
 )
 
-from fastapi.openapi.utils import get_openapi
-
-ABS_MCP_URL = "https://j13a201a.p.ssafy.io/ai/mcp/"
-
-
-
-
-@mcp_app.api_route("/", methods=["GET", "HEAD","POST", "OPTIONS"])
-async def mcp_root_all(request: Request):
-    # 간단한 헬스/프루브용. POST도 200으로 응답
-    if request.method == "OPTIONS":
-        return Response(status_code=204)
-    return JSONResponse({
-        "capabilities": {
-            "tools": {}
-        },
-        "openapi": "/mcp/openapi.json"
-    })
-
 # 서브앱 인입 로깅
 @mcp_app.middleware("http")
 async def log_incoming_mcp(request: Request, call_next):
