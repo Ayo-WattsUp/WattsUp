@@ -137,7 +137,7 @@ export default function Home() {
       if (componentType !== 'unknown') {
         deviceData[componentType] = {
           isOn: deviceStates[device.stDeviceId] || false,
-          onToggle: () => toggleDevice(device.stDeviceId),
+          onToggle: () => {}, // 터치 조작 비활성화 - SSE로만 상태 업데이트
           deviceInfo: device, // 추가 기기 정보
         };
       }
@@ -416,12 +416,16 @@ export default function Home() {
         try {
           const eventData = JSON.parse(event.data);
 
-          // 기기 상태 업데이트 처리 - stDeviceId 기반
-          if (eventData.type === 'device_state_change') {
-            console.log(`🔄 기기 상태 변경: ${eventData.stDeviceId} → ${eventData.isOn ? 'ON' : 'OFF'}`);
+          // 기기 상태 업데이트 처리 - switch 타입 메시지 처리
+          if (eventData.type === 'switch' && eventData.eventData?.stDeviceId) {
+            const deviceId = eventData.eventData.stDeviceId;
+            const isOn = eventData.value === 'on';
+
+            console.log(`🔄 기기 상태 변경: ${eventData.deviceName} (${deviceId}) → ${isOn ? 'ON' : 'OFF'}`);
+
             setDeviceStates(prev => ({
               ...prev,
-              [eventData.stDeviceId]: eventData.isOn
+              [deviceId]: isOn
             }));
           }
 
