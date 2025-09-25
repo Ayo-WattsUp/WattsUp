@@ -1,5 +1,5 @@
 import { httpClient } from "../../../../shared/infrastructure/api/httpClient";
-import type { ReportsResponseDto } from "../dto/reportsDto";
+import type { ReportsResponseDto } from "../dto/reportsDto.js";
 
 /**
  * 소비 패턴 리포트 API
@@ -15,7 +15,7 @@ export const reportsApi = {
     try {
       const response = await httpClient.post<ReportsResponseDto>(
         `/api/v1/reports?days=${days}`,
-        {}, // 빈 body
+        {} // 빈 body
       );
       console.log("✅ 소비 패턴 데이터 조회 성공:", response.data);
       return response.data;
