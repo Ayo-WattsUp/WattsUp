@@ -34,7 +34,7 @@ class BusinessAPIClient:
     ):
         # ✅ URL 우선순위 정리: 인자 > settings.business_server_url > settings.st_server_url
         self.base_url = (
-            (base_url or getattr(settings, "business_server_url", None) or getattr(settings, "st_server_url", ""))
+            (base_url or getattr(settings, "st_server_url", None) or getattr(settings, "st_server_url", ""))
             .rstrip("/")
         )
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
@@ -42,11 +42,11 @@ class BusinessAPIClient:
 
         self.ops_url_tpl = (
             getattr(settings, "smart_ops_endpoint", None)
-            or f"{self.base_url}/smart/daily/operations/{{date}}"
+            or f"{self.base_url}/daily/operations/{{date}}"
         )
         self.deltas_url_tpl = (
             getattr(settings, "smart_power_deltas_endpoint", None)
-            or f"{self.base_url}/smart/daily/power-deltas/{{date}}"
+            or f"{self.base_url}/daily/power-deltas/{{date}}"
         )
 
         self._power_cache: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
