@@ -244,16 +244,16 @@ export default function MyAppliances() {
           >
             {appliances.map((appliance, index) => (
               <div
-                key={appliance.id}
+                key={appliance.deviceId}
                 style={{
                   display: "flex",
                   justifyContent: index % 2 === 0 ? "flex-start" : "flex-end",
                 }}
               >
                 <DeviceCard
-                  name={appliance.name}
+                  name={appliance.deviceName}
                   isOn={true} // 실제로는 기기 상태를 확인해야 함
-                  onClick={() => console.log(`${appliance.name} clicked`)}
+                  onClick={() => console.log(`${appliance.deviceName} clicked`)}
                 />
               </div>
             ))}
