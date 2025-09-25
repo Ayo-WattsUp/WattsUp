@@ -2,7 +2,6 @@ import { appliancesApi } from "../../infrastructure/api/appliancesApi";
 import type {
   GetAppliancesRequestDto,
   GetAppliancesResponseDto,
-  ApplianceDto,
 } from "../../infrastructure/dto/AppliancesDto";
 
 /**

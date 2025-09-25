@@ -10,7 +10,6 @@ export default function MyAppliances() {
 
   const {
     appliances,
-    total,
     loading,
     error,
     filterByType,
