@@ -32,6 +32,14 @@ export default function Home() {
   const [deviceStates, setDeviceStates] = useState<Record<string, boolean>>({});
   const [realTimePrice, setRealTimePrice] = useState(0);
 
+  // 전력량 데이터 관리 상태
+  const [devicePowerData, setDevicePowerData] = useState<Record<string, {
+    energy: number; // Wh 단위
+    power: number; // W 단위
+    deviceName: string;
+    lastUpdated: string;
+  }>>({});
+
   // 사용자 기기 목록 가져오기
   useEffect(() => {
     const fetchUserDevices = async () => {
@@ -113,6 +121,28 @@ export default function Home() {
       ...prev,
       [stDeviceId]: newState
     }));
+  };
+
+  // 요금 계산 로직
+  const calculateEstimatedCost = () => {
+    const UNIT_PRICE = 120; // 원/kWh (한국 가정용 평균 단가)
+
+    let totalEnergyWh = 0;
+
+    // 모든 기기의 전력량 합계 계산
+    Object.values(devicePowerData).forEach(data => {
+      totalEnergyWh += data.energy;
+    });
+
+    // Wh를 kWh로 변환하고 요금 계산
+    const totalEnergyKwh = totalEnergyWh / 1000;
+    const estimatedCost = Math.round(totalEnergyKwh * UNIT_PRICE);
+
+    return {
+      totalEnergyKwh: Math.round(totalEnergyKwh * 100) / 100, // 소수점 둘째 자리까지
+      estimatedCost,
+      deviceCount: Object.keys(devicePowerData).length
+    };
   };
 
   // 기기 카테고리별 컴포넌트 매핑
@@ -426,6 +456,25 @@ export default function Home() {
             setDeviceStates(prev => ({
               ...prev,
               [deviceId]: isOn
+            }));
+          }
+
+          // 전력 소비 보고서 처리 - powerConsumptionReport 타입 메시지 처리
+          if (eventData.type === 'powerConsumptionReport' && eventData.eventData?.stDeviceId) {
+            const deviceId = eventData.eventData.stDeviceId;
+            const powerData = eventData.powerData;
+
+            console.log(`⚡ 전력 데이터 업데이트: ${eventData.deviceName} (${deviceId})`);
+            console.log(`   에너지: ${powerData.energy} Wh, 전력: ${powerData.power} W`);
+
+            setDevicePowerData(prev => ({
+              ...prev,
+              [deviceId]: {
+                energy: powerData.energy,
+                power: powerData.power,
+                deviceName: eventData.deviceName,
+                lastUpdated: eventData.timestamp
+              }
             }));
           }
 
@@ -899,7 +948,7 @@ export default function Home() {
           height: "300px",
         }}
       >
-        <LayoutGrid deviceData={getDynamicDeviceData()} />
+        <LayoutGrid deviceData={getDynamicDeviceData()} costData={calculateEstimatedCost()} />
       </div>
     </div>
   );
