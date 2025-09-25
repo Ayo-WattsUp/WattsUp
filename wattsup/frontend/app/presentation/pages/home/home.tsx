@@ -25,6 +25,127 @@ export default function Home() {
   const totalSlides = 3;
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // 사용자 기기 목록 상태
+  const [userDevices, setUserDevices] = useState<any[]>([]);
+
+  // SSE 관련 상태 - stDeviceId 기반으로 변경
+  const [deviceStates, setDeviceStates] = useState<Record<string, boolean>>({});
+  const [realTimePrice, setRealTimePrice] = useState(0);
+
+  // 사용자 기기 목록 가져오기
+  useEffect(() => {
+    const fetchUserDevices = async () => {
+      try {
+        // userApi와 같은 방식으로 axios 사용
+        const { default: axios } = await import('axios');
+        const userHttpClient = axios.create({
+          baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
+          timeout: 10000,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          withCredentials: true,
+        });
+
+        const response = await userHttpClient.get('/api/v1/devices');
+
+        setUserDevices(response.data.data || []);
+
+        // 초기 기기 상태 설정 (모두 false로 시작)
+        const initialStates: Record<string, boolean> = {};
+        response.data.data?.forEach((device: any) => {
+          initialStates[device.stDeviceId] = false;
+        });
+        setDeviceStates(initialStates);
+
+      } catch (error) {
+        console.error("❌ 사용자 기기 목록 조회 오류:", error);
+      }
+    };
+
+    fetchUserDevices();
+  }, []);
+
+  // 기기 토글 함수 - stDeviceId 기반으로 변경
+  const toggleDevice = async (stDeviceId: string) => {
+    const cookies = document.cookie.split(";").reduce(
+      (acc, cookie) => {
+        const [key, value] = cookie.trim().split("=");
+        acc[key] = value;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
+
+    let locationId = cookies['locationId'];
+
+    // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
+    if (!locationId) {
+      try {
+        const { default: axios } = await import('axios');
+        const userHttpClient = axios.create({
+          baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
+          timeout: 10000,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          withCredentials: true,
+        });
+
+        const userResponse = await userHttpClient.get('/api/v1/users/me');
+        locationId = userResponse.data.data?.locationId;
+
+        if (!locationId) {
+          console.warn("사용자 정보에서도 locationId를 찾을 수 없습니다.");
+          return;
+        }
+      } catch (error) {
+        console.error("사용자 정보 조회 실패:", error);
+        return;
+      }
+    }
+
+    const currentState = deviceStates[stDeviceId];
+    const newState = !currentState;
+
+    // 임시로 상태만 토글 (control API 없음)
+    setDeviceStates(prev => ({
+      ...prev,
+      [stDeviceId]: newState
+    }));
+  };
+
+  // 기기 카테고리별 컴포넌트 매핑
+  const getCategoryMapping = (category: string): string => {
+    const categoryMap: Record<string, string> = {
+      'AirConditioner': 'airConditioner',
+      'Television': 'television',
+      'Dryer': 'dryer',
+      'Washer': 'washingMachine',
+      // 추가 카테고리들
+      'Refrigerator': 'refrigerator',
+    };
+    return categoryMap[category] || 'unknown';
+  };
+
+  // 사용자 기기를 기반으로 LayoutGrid에 전달할 동적 데이터 생성
+  const getDynamicDeviceData = () => {
+    const deviceData: any = {};
+
+    userDevices.forEach((device) => {
+      const componentType = getCategoryMapping(device.category);
+      if (componentType !== 'unknown') {
+        deviceData[componentType] = {
+          isOn: deviceStates[device.stDeviceId] || false,
+          onToggle: () => toggleDevice(device.stDeviceId),
+          deviceInfo: device, // 추가 기기 정보
+        };
+      }
+    });
+
+    return deviceData;
+  };
+
   // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
@@ -232,6 +353,121 @@ export default function Home() {
     }
   }, [searchParams, setSearchParams]);
 
+  // SSE 재연결을 위한 상태
+  const [sseRetryCount, setSseRetryCount] = useState(0);
+  const maxRetries = 3;
+
+  // SSE 연결을 위한 useEffect
+  useEffect(() => {
+    const initializeSSE = async () => {
+      const cookies = document.cookie.split(";").reduce(
+        (acc, cookie) => {
+          const [key, value] = cookie.trim().split("=");
+          acc[key] = value;
+          return acc;
+        },
+        {} as Record<string, string>
+      );
+
+      let locationId = cookies['locationId'];
+
+      // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
+      if (!locationId) {
+        try {
+          const { default: axios } = await import('axios');
+          const userHttpClient = axios.create({
+            baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
+            timeout: 10000,
+            headers: {
+              "Content-Type": "application/json",
+            },
+            withCredentials: true,
+          });
+
+          const userResponse = await userHttpClient.get('/api/v1/users/me');
+          locationId = userResponse.data.data?.locationId;
+
+          if (!locationId) {
+            console.warn("사용자 정보에서도 locationId를 찾을 수 없습니다.");
+            return;
+          }
+        } catch (error) {
+          console.error("사용자 정보 조회 실패:", error);
+          return;
+        }
+      }
+
+      // EventSource 인스턴스 생성
+      const sseUrl = `/smart/events?locationId=${locationId}`;
+      console.log("🔗 SSE 연결 시도:", sseUrl);
+      console.log("🏠 현재 환경:", import.meta.env.DEV ? "개발(로컬)" : "배포");
+
+      const eventSource = new EventSource(sseUrl);
+
+      // 연결 성공 시 호출
+      eventSource.onopen = () => {
+        console.log("✅ SSE 연결 성공!");
+        setSseRetryCount(0); // 재연결 카운트 초기화
+      };
+
+      // 메시지 수신 시 호출
+      eventSource.onmessage = (event) => {
+        console.log("📨 SSE 메시지 수신:", event.data);
+        try {
+          const eventData = JSON.parse(event.data);
+
+          // 기기 상태 업데이트 처리 - stDeviceId 기반
+          if (eventData.type === 'device_state_change') {
+            console.log(`🔄 기기 상태 변경: ${eventData.stDeviceId} → ${eventData.isOn ? 'ON' : 'OFF'}`);
+            setDeviceStates(prev => ({
+              ...prev,
+              [eventData.stDeviceId]: eventData.isOn
+            }));
+          }
+
+          // 실시간 전력량/금액 업데이트 처리 (5분 단위)
+          if (eventData.type === 'power_usage_update') {
+            console.log(`💰 실시간 요금 업데이트: ${eventData.currentPrice}원`);
+            setRealTimePrice(eventData.currentPrice);
+          }
+
+        } catch (error) {
+          console.error("❌ SSE 이벤트 파싱 오류:", error);
+        }
+      };
+
+      // 에러 발생 시 호출
+      eventSource.onerror = (error) => {
+        console.error("❌ SSE 연결 에러:", error);
+        console.log("🔗 SSE 연결 상태:", eventSource.readyState);
+
+        if (import.meta.env.DEV) {
+          console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
+          console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
+        } else if (sseRetryCount < maxRetries) {
+          console.log(`🔄 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`);
+          setSseRetryCount(prev => prev + 1);
+
+          // 3초 후 재연결 시도
+          setTimeout(() => {
+            initializeSSE();
+          }, 3000);
+        } else {
+          console.log("❌ SSE 재연결 최대 시도 횟수 초과");
+        }
+
+        eventSource.close();
+      };
+
+      // 컴포넌트 언마운트 시 연결 종료
+      return () => {
+        eventSource.close();
+      };
+    };
+
+    initializeSSE();
+  }, [sseRetryCount]); // sseRetryCount 변경 시 재실행
+
   // API 훅들 사용
   const { data: currentUser, error: userError } = useCurrentUser();
   const { data: userTitle } = useUserTitle();
@@ -415,10 +651,26 @@ export default function Home() {
                 }}
               >
                 {/* CardTitle */}
-                <CardTitle
-                  icon={cardData[currentSlide].icon}
-                  title={cardData[currentSlide].title}
-                />
+                <div style={{ position: "relative" }}>
+                  <CardTitle
+                    icon={cardData[currentSlide].icon}
+                    title={realTimePrice > 0 ? "실시간 누적 요금" : cardData[currentSlide].title}
+                  />
+                  {realTimePrice > 0 && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "0",
+                        right: "20px",
+                        width: "8px",
+                        height: "8px",
+                        borderRadius: "50%",
+                        backgroundColor: "#10b981",
+                        animation: "pulse 2s infinite",
+                      }}
+                    />
+                  )}
+                </div>
 
                 {/* 금액 - API 데이터 사용 */}
                 <div
@@ -444,7 +696,7 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {billingData.monthlyExpectedBill.toLocaleString()}
+                      {(realTimePrice > 0 ? realTimePrice : billingData.monthlyExpectedBill).toLocaleString()}
                     </span>
                     <span
                       style={{
@@ -643,7 +895,7 @@ export default function Home() {
           height: "300px",
         }}
       >
-        <LayoutGrid />
+        <LayoutGrid deviceData={getDynamicDeviceData()} />
       </div>
     </div>
   );

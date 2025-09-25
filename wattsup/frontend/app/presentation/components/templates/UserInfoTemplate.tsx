@@ -31,7 +31,7 @@ interface UserInfoTemplateProps {
     };
   };
   favoritesLoading?: boolean;
-  onRemoveFavorite: (productId: number) => void;
+  onRemoveFavorite: (productId: number | undefined) => void;
   onProductClick: (recId: number) => void;
   isRemovingFavorite?: boolean;
 
