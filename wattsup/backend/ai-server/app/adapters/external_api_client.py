@@ -36,7 +36,7 @@ class BusinessAPIClient:
         self.base_url = (
             (base_url or getattr(settings, "st_server_url", None) or getattr(settings, "st_server_url", ""))
             
-        )
+        ).rstrip("/")
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
         self.timeout = aiohttp.ClientTimeout(total=60)
 
