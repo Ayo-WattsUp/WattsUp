@@ -19,43 +19,47 @@ const stHttpClient = axios.create({
 const mockAppliances = [
   {
     id: "dev-1",
-    stDeviceId: "ST_abc123",
     name: "Bespoke 냉장고",
-    brand: "Samsung",
-    model: "RF90A...",
     type: "refrigerator",
+    status: "on" as const,
+    manufacturer: "Samsung",
+    model: "RF90A...",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-01T10:00:00+09:00",
+    updatedAt: "2025-09-01T10:00:00+09:00",
   },
   {
     id: "dev-2",
-    stDeviceId: "ST_def456",
     name: "무풍에어컨",
-    brand: "Samsung",
-    model: "AF17TX977G2B",
     type: "air_conditioner",
+    status: "off" as const,
+    manufacturer: "Samsung",
+    model: "AF17TX977G2B",
     capabilities: ["powerMeter", "switch", "temperatureMeasurement"],
     createdAt: "2025-09-02T14:30:00+09:00",
+    updatedAt: "2025-09-02T14:30:00+09:00",
   },
   {
     id: "dev-3",
-    stDeviceId: "ST_ghi789",
     name: "트롬 세탁기",
-    brand: "LG",
-    model: "WD95J9400KS",
     type: "washing_machine",
+    status: "on" as const,
+    manufacturer: "LG",
+    model: "WD95J9400KS",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-03T09:15:00+09:00",
+    updatedAt: "2025-09-03T09:15:00+09:00",
   },
   {
     id: "dev-4",
-    stDeviceId: "ST_jkl012",
     name: "QLED TV",
-    brand: "Samsung",
-    model: "QN85QN90A",
     type: "tv",
+    status: "off" as const,
+    manufacturer: "Samsung",
+    model: "QN85QN90A",
     capabilities: ["powerMeter", "switch"],
     createdAt: "2025-09-04T16:45:00+09:00",
+    updatedAt: "2025-09-04T16:45:00+09:00",
   },
 ];
 
@@ -100,7 +104,7 @@ export const appliancesApi = {
           (appliance) =>
             appliance.name.toLowerCase().includes(keyword) ||
             appliance.model?.toLowerCase().includes(keyword) ||
-            appliance.brand?.toLowerCase().includes(keyword)
+            appliance.manufacturer?.toLowerCase().includes(keyword)
         );
       }
 

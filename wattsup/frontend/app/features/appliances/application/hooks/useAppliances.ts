@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { appliancesService } from "../services/AppliancesService";
 import type {
   GetAppliancesRequestDto,
+  GetAppliancesResponseDto,
   ApplianceDto,
 } from "../../infrastructure/dto/AppliancesDto";
 
