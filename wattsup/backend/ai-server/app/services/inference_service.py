@@ -135,7 +135,7 @@ class InferenceService:
             out[ch, :] = self.target_scaler.inverse_transform(y[ch, :].reshape(1, -1)).ravel()
         return out
     # ----------------- 공개 API -----------------
-
+    SEQ_LEN = 14
     async def run_for_house_async(self, meta_today: Dict) -> List[Dict]:
         if self.window_store is None:
             logger.warning("window_store가 없습니다. 예측을 수행하지 않습니다.")
@@ -147,6 +147,7 @@ class InferenceService:
         windows_per_device: Dict[str, List[List[float]]] = {}
         last_day_per_device: Dict[str, date] = {}
 
+        # 준비된 디바이스만 수집
         for ap in appliances:
             dev_id = str(ap.get("deviceId") or "")
             if not dev_id:
@@ -156,6 +157,7 @@ class InferenceService:
             wnd = self.window_store.get_window(dev_id)
             if not wnd or len(wnd) != SEQ_LEN:
                 continue
+
             windows_per_device[dev_id] = [s.hourly_wh for s in wnd]
             y, m, d = map(int, wnd[-1].day.split("-"))
             last_day_per_device[dev_id] = date(y, m, d)
@@ -164,7 +166,7 @@ class InferenceService:
             logger.info(f"[Inference] house={house_id} ready device 없음. skip")
             return []
 
-        # ---- 여기서 30일 확장 예측 실행 ----
+        # ---- 30일 확장 예측 실행 ----
         pred_30 = self.predict_house_extended(
             house_meta_today=meta_today,
             windows_per_device=windows_per_device,
@@ -172,8 +174,10 @@ class InferenceService:
             target_horizon=self.target_horizon,   # 보통 30
         )
 
-        now_iso = datetime.utcnow().isoformat() + "Z"
-        docs: List[Dict] = []
+        now_utc = datetime.utcnow()
+        now_iso = now_utc.isoformat() + "Z"
+        run_date = now_utc.date().isoformat()
+
         model_meta = {
             "name": "MultiChannelTFT",
             "version": (self.model_name or "v1"),
@@ -181,13 +185,14 @@ class InferenceService:
             "internal_chunk": self.pred_len,  # ex) 7
         }
 
+        devices_docs: List[Dict] = []
         for ap in appliances:
             dev_id = str(ap.get("deviceId") or "")
             if dev_id not in pred_30:
                 continue
 
             dev_name = ap.get("name") or "etc"
-            last_day = last_day_per_device.get(dev_id, datetime.utcnow().date())
+            last_day = last_day_per_device.get(dev_id, now_utc.date())
             start_dt = last_day + timedelta(days=1)
             end_dt = start_dt + timedelta(days=self.target_horizon - 1)
 
@@ -198,19 +203,32 @@ class InferenceService:
                 days_map[cur.isoformat()] = float(v)
                 cur += timedelta(days=1)
 
-            docs.append({
+            devices_docs.append({
                 "device_id": dev_id,
-                "userId": house_id,
                 "name": dev_name,
-                "generated_at": now_iso,
-                "model": model_meta,
-                "horizon_days": self.target_horizon,
+                "last_observed_day": last_day.isoformat(),
                 "start_date": start_dt.isoformat(),
                 "end_date": end_dt.isoformat(),
                 "days": days_map,
             })
 
-        return docs
+        if not devices_docs:
+            logger.info(f"[Inference] house={house_id} 예측 결과 없음. skip")
+            return []
+
+        # 가구 단위 단일 문서
+        house_doc = {
+            "userId": house_id,
+            "generated_at": now_iso,
+            "run_date": run_date,
+            "model": model_meta,
+            "horizon_days": self.target_horizon,
+            "device_count": len(devices_docs),
+            "devices": devices_docs,
+        }
+
+        # 반환은 리스트 인터페이스 유지 (상위 저장 로직과 호환)
+        return [house_doc]
 
     # ----------------- 30일 확장 핵심 -----------------
 
