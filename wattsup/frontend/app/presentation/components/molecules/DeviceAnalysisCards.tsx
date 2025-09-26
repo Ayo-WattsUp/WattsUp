@@ -8,13 +8,22 @@ interface Device {
   hasAlert?: boolean;
 }
 
+interface DevicePatternData {
+  weeklyAverageHours: number;
+  mostUsedDay: { day: string; usage: number };
+  efficiency: string;
+  peakTime: string;
+}
+
 interface DeviceAnalysisCardsProps {
   devices: Device[];
+  devicePatternDataMap?: Map<number, DevicePatternData>;
   onDeviceClick?: (deviceId: number, deviceName: string) => void;
 }
 
 export default function DeviceAnalysisCards({
   devices,
+  devicePatternDataMap,
   onDeviceClick,
 }: DeviceAnalysisCardsProps) {
   if (devices.length === 0) {
@@ -66,6 +75,7 @@ export default function DeviceAnalysisCards({
           deviceId={device.deviceId}
           category={device.category}
           isSingleDevice={devices.length === 1}
+          devicePatternData={devicePatternDataMap?.get(device.deviceId)}
           onClick={() => onDeviceClick?.(device.deviceId, device.deviceName)}
         />
       ))}
