@@ -70,13 +70,7 @@ httpClient.interceptors.response.use(
     // 라우트 보호
     // 로그인 안 된 사용자들도 접근할 수 있는 라우트에 있으면,
     // 토큰 갱신에 실패해도 강제로 로그인 페이지로 이동하지 않음
-    const nonLoginRoutes = [
-      "/",
-      "/login",
-      "/oauth/callback",
-      "/onboarding/organization-code",
-      "/onboarding/additional-info",
-    ];
+    const nonLoginRoutes = ["/login", "/home-code", "/oauth/callback"];
 
     const shouldUserRedirect = () => {
       return !nonLoginRoutes.some((route) =>

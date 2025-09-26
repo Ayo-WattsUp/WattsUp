@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import wattsLogo from "../../../shared/assets/icons/watts.svg";
 import {
   useSmartThingsLogin,
@@ -9,8 +9,15 @@ import {
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState<boolean | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const smartThingsLogin = useSmartThingsLogin();
   const smartThingsCallback = useSmartThingsCallback();
+
+  // 로그인 성공 후 리다이렉트할 경로 결정
+  const getRedirectPath = () => {
+    const from = location.state?.from?.pathname || "/";
+    return from;
+  };
 
   // SmartThings 콜백 처리
   const handleSmartThingsCallback = useCallback(
@@ -20,13 +27,14 @@ export default function Login() {
           code,
           state: state || undefined,
         });
-        // 콜백 처리 성공 시 홈 화면으로 이동
-        navigate("/");
+        // 콜백 처리 성공 시 원래 페이지로 이동
+        const redirectPath = getRedirectPath();
+        navigate(redirectPath, { replace: true });
       } catch (error) {
         console.error("SmartThings 콜백 처리 실패:", error);
       }
     },
-    [smartThingsCallback, navigate]
+    [smartThingsCallback, navigate, location.state]
   );
 
   // URL 파라미터에서 code와 state 확인

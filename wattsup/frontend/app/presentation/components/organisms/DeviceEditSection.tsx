@@ -118,7 +118,7 @@ export default function DeviceEditSection({
       if (year < 2012 || year > currentYear) {
         setYearErrors((prev) => ({
           ...prev,
-          [deviceId]: "올바른 년도를 입력해주세요 (2012 - 2025)",
+          [deviceId]: `올바른 년도를 입력해주세요. (2012 ~ ${currentYear})`,
         }));
       } else {
         setYearErrors((prev) => ({ ...prev, [deviceId]: "" }));
@@ -253,7 +253,7 @@ export default function DeviceEditSection({
                       onChange={(e) =>
                         handleYearChange(device.deviceId, e.target.value)
                       }
-                      placeholder="구매하신 연도를 입력해주세요"
+                      placeholder="구매하신 연도를 입력해주세요."
                       style={{
                         width: "100%",
                         padding: "8px 12px",

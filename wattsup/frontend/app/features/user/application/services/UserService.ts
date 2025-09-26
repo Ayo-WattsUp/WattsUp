@@ -90,19 +90,93 @@ export class UserService {
    */
   async getCurrentUser(): Promise<User> {
     try {
+      console.log("🔍 사용자 정보 조회 시작...");
+      
+      // 로컬 개발 환경에서 Mock 데이터 사용 (임시)
+      if (import.meta.env.DEV) {
+        console.log("💻 개발 환경: Mock 데이터 사용");
+        const mockUser: User = {
+          id: 1,
+          oauthUserId: null,
+          organizationId: null,
+          role: null,
+          name: '테스트 사용자',
+          email: 'test@example.com',
+          phoneNumber: null,
+          profileImageUrl: null,
+          address: null,
+          fcmToken: null,
+          createdAt: new Date(),
+          updatedAt: null,
+          needsAdditionalInfo: false,
+        };
+        console.log("✅ Mock 사용자 데이터:", mockUser);
+        return mockUser;
+      }
+      
       const response = await userApi.getCurrentUser();
-      return {
-        ...response.result,
-        role: response.result.role
-          ? UserMapper.userRoleToEntity(response.result.role)
-          : null,
-        createdAt: parseDateTime(response.result.createdAt),
-        updatedAt: response.result.updatedAt
-          ? parseDateTime(response.result.updatedAt)
-          : null,
+      console.log("✅ 사용자 정보 조회 성공:", response);
+      console.log("📋 응답 구조 상세 분석:", {
+        responseType: typeof response,
+        responseKeys: Object.keys(response),
+        hasData: !!response.data,
+        hasResult: !!response.result,
+        dataType: typeof response.data,
+        resultType: typeof response.result,
+        dataKeys: response.data ? Object.keys(response.data) : 'undefined',
+        resultKeys: response.result ? Object.keys(response.result) : 'undefined',
+        fullResponse: JSON.stringify(response, null, 2)
+      });
+
+      // 다양한 응답 구조 처리
+      let userData;
+      
+      if (response.data) {
+        console.log("📋 response.data 사용:", response.data);
+        userData = response.data;
+      } else if (response.result) {
+        console.log("�� response.result 사용:", response.result);
+        userData = response.result;
+      } else {
+        console.error("❌ 응답 구조 오류: data와 result가 모두 없습니다");
+        console.error("❌ 전체 응답:", response);
+        throw new Error("Invalid API response: missing data and result");
+      }
+
+      console.log("�� 최종 사용자 데이터:", userData);
+
+      // 안전한 사용자 객체 생성
+      const user: User = {
+        id: userData.id || userData.userId || 0,
+        oauthUserId: userData.oauthUserId || null,
+        organizationId: userData.organizationId || null,
+        role: userData.role ? UserMapper.userRoleToEntity(userData.role) : null,
+        name: userData.name || userData.nickname || '',
+        email: userData.email || '',
+        phoneNumber: userData.phoneNumber || null,
+        profileImageUrl: userData.profileImageUrl || userData.profileImgUrl || null,
+        address: userData.address || null,
+        fcmToken: userData.fcmToken || null,
+        createdAt: userData.createdAt ? parseDateTime(userData.createdAt) : new Date(),
+        updatedAt: userData.updatedAt ? parseDateTime(userData.updatedAt) : null,
+        needsAdditionalInfo: userData.needsAdditionalInfo || false,
       };
-    } catch {
-      throw new Error("Failed to get current user");
+
+      console.log("✅ 사용자 객체 생성 완료:", user);
+      return user;
+    } catch (error) {
+      console.error("❌ 사용자 정보 조회 실패:", error);
+      console.error("❌ 에러 상세:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+        response:
+          error instanceof Error && "response" in error
+            ? (error as any).response
+            : undefined,
+      });
+      throw new Error(
+        `Failed to get current user: ${error instanceof Error ? error.message : "Unknown error"}`
+      );
     }
   }
 

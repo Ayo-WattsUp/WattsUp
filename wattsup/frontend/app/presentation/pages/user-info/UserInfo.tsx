@@ -10,9 +10,12 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import UserInfoTemplate from "../../components/templates/UserInfoTemplate";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 import { appliancesApi } from "../../../features/appliances/infrastructure/api/appliancesApi";
+import { httpClient } from "../../../shared/infrastructure/api/httpClient";
+import { useUserStore } from "../../stores/userStore";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();
+  const { setUser, loadUser } = useUserStore();
   // const updateProfileMutation = useUpdateProfile();
 
   // 즐겨찾기 데이터 사용
@@ -109,12 +112,76 @@ export default function UserInfo() {
     }
   };
 
-  const handleAccountConnect = () => {
-    if (codeInput.length === 6) {
-      alert(`코드 ${codeInput}로 계정 연결을 시도합니다.`);
-      setCodeInput("");
-    } else {
+  const handleAccountConnect = async () => {
+    if (codeInput.length !== 6) {
       alert("6자리 코드를 입력해주세요.");
+      return;
+    }
+
+    try {
+      console.log("🔄 가족코드로 연결 로그인 시도:", codeInput);
+
+      // 요청 전 쿠키 상태 확인
+      console.log("📋 요청 전 쿠키 상태:", document.cookie);
+
+      // 가족코드로 로그인 API 호출
+      const response = await httpClient.post(
+        "/api/v1/auth/connection-login",
+        {
+          connectionCode: codeInput,
+        },
+        {
+          withCredentials: true,
+        }
+      );
+
+      console.log("✅ API 응답:", response.data);
+      console.log("🍪 응답 후 쿠키 상태:", document.cookie);
+
+      if (response.data.success && response.data.data.cookieSet) {
+        console.log("🎉 가족계정 연결 성공!");
+
+        // 쿠키 설정 완료 후 사용자 정보 로드 시도
+        console.log("👤 사용자 정보 로드 시도...");
+
+        try {
+          // 사용자 정보 로드 시도
+          await loadUser();
+          console.log("✅ 사용자 정보 로드 성공!");
+        } catch (userError) {
+          console.warn(
+            "⚠️ 사용자 정보 로드 실패, 하지만 로그인은 성공:",
+            userError
+          );
+          // 사용자 정보 로드에 실패해도 로그인은 성공했으므로 계속 진행
+        }
+
+        console.log("🏠 홈으로 이동...");
+        navigate("/");
+      } else {
+        console.error("❌ 로그인 실패:", response.data);
+        alert("올바른 코드를 입력해주세요.");
+      }
+    } catch (error: unknown) {
+      console.error("❌ 코드 검증 실패:", error);
+      alert("코드 검증에 실패했습니다. 다시 시도해주세요.");
+    } finally {
+      setCodeInput("");
+    }
+  };
+
+  const handleLogout = () => {
+    if (window.confirm("로그아웃하시겠습니까?")) {
+      // 쿠키 삭제 및 로그아웃 처리
+      document.cookie =
+        "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie =
+        "refreshToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie =
+        "WATTSUP_AUTH=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+
+      // 로그인 페이지로 이동
+      navigate("/login");
     }
   };
 
@@ -338,6 +405,7 @@ export default function UserInfo() {
       codeInput={codeInput}
       onCodeChange={setCodeInput}
       onCodeConnect={handleAccountConnect}
+      onLogout={handleLogout}
     />
   );
 }

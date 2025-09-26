@@ -1,10 +1,12 @@
 import React from "react";
+import { LogOut } from "lucide-react";
 import ProfileCard from "../molecules/ProfileCard";
 import FavoritesSection from "../organisms/FavoritesSection";
 import ProfileEditSection from "../organisms/ProfileEditSection";
 import DeviceEditSection from "../organisms/DeviceEditSection";
 import CodeInputSection from "../organisms/CodeInputSection";
 import Divider from "../atoms/Divider";
+import SettingItem from "../molecules/SettingItem";
 
 interface UserInfoTemplateProps {
   // Profile Card Props
@@ -77,6 +79,9 @@ interface UserInfoTemplateProps {
   codeInput: string;
   onCodeChange: (code: string) => void;
   onCodeConnect: () => void;
+
+  // Logout Props
+  onLogout?: () => void;
 }
 
 export default function UserInfoTemplate({
@@ -122,6 +127,9 @@ export default function UserInfoTemplate({
   codeInput,
   onCodeChange,
   onCodeConnect,
+
+  // Logout Props
+  onLogout,
 }: UserInfoTemplateProps) {
   return (
     <div>
@@ -184,6 +192,73 @@ export default function UserInfoTemplate({
         onCodeChange={onCodeChange}
         onConnect={onCodeConnect}
       />
+      {/* 구분선 3 */}
+      <Divider />
+
+      {/* 로그아웃 버튼 */}
+      {onLogout && (
+        <div
+          style={{
+            marginTop: "10px",
+            marginBottom: "10px",
+            padding: "10px",
+            boxSizing: "border-box",
+          }}
+        >
+          <div
+            onClick={onLogout}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: "100%",
+              height: "45px",
+              cursor: "pointer",
+            }}
+          >
+            {/* 좌측 아이콘 영역 */}
+            <div
+              style={{
+                width: "45px",
+                height: "45px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <LogOut size={24} color="#999" />
+            </div>
+
+            {/* 중앙 텍스트 */}
+            <div
+              style={{
+                flex: 1,
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "Paperlogy-6SemiBold, sans-serif",
+                  fontSize: "20px",
+                  color: "#999",
+                }}
+              >
+                로그아웃
+              </span>
+            </div>
+
+            {/* 우측 빈 공간 (화살표 없음) */}
+            <div
+              style={{
+                width: "45px",
+                height: "45px",
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

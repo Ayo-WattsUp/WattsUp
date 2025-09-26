@@ -21,7 +21,7 @@ export default function ProfileImage({
         width: `${size}px`,
         height: `${size}px`,
         borderRadius: "50%",
-        backgroundColor: "rgba(255, 255, 255, 0.2)",
+        backgroundColor: "rgba(255, 255, 255, 0.9)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
