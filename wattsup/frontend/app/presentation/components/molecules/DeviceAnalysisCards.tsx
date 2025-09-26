@@ -64,6 +64,8 @@ export default function DeviceAnalysisCards({
           deviceName={device.deviceName}
           hasAlert={device.hasAlert || false}
           deviceId={device.deviceId}
+          category={device.category}
+          isSingleDevice={devices.length === 1}
           onClick={() => onDeviceClick?.(device.deviceId, device.deviceName)}
         />
       ))}

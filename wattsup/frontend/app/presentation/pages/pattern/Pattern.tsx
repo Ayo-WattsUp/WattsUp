@@ -748,12 +748,16 @@ export default function ConsumptionPattern() {
 
               {/* 6. 개별 기기 분석 카드 리스트 영역 */}
               <DeviceAnalysisCards
-                devices={appliances.map((device) => ({
-                  deviceId: device.deviceId,
-                  deviceName: device.deviceName,
-                  category: device.category,
-                  hasAlert: Math.random() > 0.5, // 임시로 랜덤 알림 상태
-                }))}
+                devices={appliances
+                  .filter(
+                    (device) => device.category === selectedDevice?.category
+                  )
+                  .map((device) => ({
+                    deviceId: device.deviceId,
+                    deviceName: device.deviceName,
+                    category: device.category,
+                    hasAlert: Math.random() > 0.5, // 임시로 랜덤 알림 상태
+                  }))}
                 onDeviceClick={(deviceId, deviceName) => {
                   console.log(`${deviceName} 클릭 (ID: ${deviceId})`);
                 }}
