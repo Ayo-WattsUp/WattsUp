@@ -66,7 +66,7 @@ export default function AppLayout() {
       <div
         style={{
           width: isHome ? "400px" : "360px",
-          height: "760px",
+          height: "780px",
           position: "absolute",
           top: "20px",
           left: isHome ? "0px" : "20px",

@@ -6,9 +6,9 @@ import type {
   ApplianceDto,
 } from "../dto/appliancesDto";
 
-// ST 서버용 HTTP 클라이언트
+// ST 서버용 HTTP 클라이언트 (Home.tsx와 동일한 방식)
 const stHttpClient = axios.create({
-  baseURL: "https://j13a201a.p.ssafy.io",
+  baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
