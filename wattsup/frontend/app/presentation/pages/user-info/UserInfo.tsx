@@ -122,6 +122,10 @@ export default function UserInfo() {
     try {
       console.log("🔄 가족코드로 연결 로그인 시도:", codeInput);
 
+      // 계정 연결 시 LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 요청 전 쿠키 상태 확인
       console.log("📋 요청 전 쿠키 상태:", document.cookie);
 
@@ -173,6 +177,10 @@ export default function UserInfo() {
 
   const handleLogout = () => {
     if (window.confirm("로그아웃하시겠습니까?")) {
+      // LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 쿠키 삭제 및 로그아웃 처리
       document.cookie =
         "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";

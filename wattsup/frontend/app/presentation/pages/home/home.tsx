@@ -392,6 +392,10 @@ export default function Home() {
     console.log("🔄 connectionCode 발급을 위한 GET 요청 시작");
 
     try {
+      // 계정 연결 시 LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 1단계: locationId로 connectionCode 발급
       const codeResponse = await fetch(
         `/smart/auth/code?locationId=${locationId}`,
