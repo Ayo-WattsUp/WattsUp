@@ -21,8 +21,8 @@ logger = logging.getLogger(__name__)
 _mongo_client: Optional[AsyncIOMotorClient] = None
 _db = None
 
-MONGODB_FORECAST_DB = settings.mongo_db_name or "wattsup"
-MONGODB_FORECAST_COLL = settings.mongodb_forecast_coll or "device_forecasts"
+MONGODB_FORECAST_DB = "S13P23A201"
+MONGODB_FORECAST_COLL = "device_forecasts"
 
 # ---------------------
 # 연결 수명주기
