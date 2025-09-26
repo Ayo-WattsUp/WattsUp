@@ -11,7 +11,7 @@ const CountingNumber: React.FC<CountingNumberProps> = ({
   value,
   duration = 1000,
   style,
-  formatNumber = (num) => Math.round(num).toLocaleString()
+  formatNumber = (num) => num.toFixed(2)
 }) => {
   const [displayValue, setDisplayValue] = useState(0);
   const animationRef = useRef<number | null>(null);
