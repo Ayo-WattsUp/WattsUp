@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
@@ -299,8 +299,8 @@ export default function Home() {
     }
   };
 
-  // 요금 계산 로직
-  const calculateEstimatedCost = () => {
+  // 요금 계산 로직 - useMemo로 의존성 관리
+  const calculateEstimatedCost = useMemo(() => {
     const UNIT_PRICE = 120; // 원/kWh (한국 가정용 평균 단가)
 
     let totalEnergyWh = 0;
@@ -315,16 +315,16 @@ export default function Home() {
 
     // Wh를 kWh로 변환하고 요금 계산
     const totalEnergyKwh = totalEnergyWh / 1000;
-    const estimatedCost = Math.round(totalEnergyKwh * UNIT_PRICE);
+    const estimatedCost = totalEnergyKwh * UNIT_PRICE; // 소수점까지 정확히 계산
 
     const deviceCount = Object.keys(devicePowerData).length + (tvPowerData.energy > 0 ? 1 : 0);
 
     return {
       totalEnergyKwh: Math.round(totalEnergyKwh * 100) / 100, // 소수점 둘째 자리까지
-      estimatedCost,
+      estimatedCost: Math.round(estimatedCost * 100) / 100, // 소수점 둘째 자리까지
       deviceCount
     };
-  };
+  }, [devicePowerData, tvPowerData.energy]); // 의존성 배열에 tvPowerData.energy 추가
 
   // 기기 카테고리별 컴포넌트 매핑
   const getCategoryMapping = (category: string): string => {
@@ -1177,7 +1177,7 @@ export default function Home() {
             <DeviceLoader />
           </div>
         ) : (
-          <LayoutGrid deviceData={getDynamicDeviceData()} costData={calculateEstimatedCost()} />
+          <LayoutGrid deviceData={getDynamicDeviceData()} costData={calculateEstimatedCost} />
         )}
       </div>
     </div>
