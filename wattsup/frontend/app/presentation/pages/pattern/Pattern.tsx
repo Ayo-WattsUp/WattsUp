@@ -6,6 +6,7 @@ import HourlyChart from "../../components/molecules/HourlyChart";
 import AppliancesButtons from "../../components/molecules/AppliancesButtons";
 import ChartTotal from "../../components/molecules/ChartTotal";
 import CardList from "../../components/organisms/CardList";
+import DeviceAnalysisCards from "../../components/molecules/DeviceAnalysisCards";
 import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
 import HamsterWheel from "../../components/molecules/HamsterWheel";
 import { mockMonthlyReportData } from "../../../shared/data/mockData";
@@ -535,7 +536,7 @@ export default function ConsumptionPattern() {
                     textAlign: "center",
                   }}
                 >
-                  기기를 등록해주세요
+                  기기를 등록해주세요.
                 </div>
               </div>
 
@@ -587,7 +588,7 @@ export default function ConsumptionPattern() {
                     textAlign: "center",
                   }}
                 >
-                  기기를 등록해주세요
+                  기기를 등록해주세요.
                 </div>
               </div>
             </>
@@ -746,27 +747,17 @@ export default function ConsumptionPattern() {
               </div>
 
               {/* 6. 개별 기기 분석 카드 리스트 영역 */}
-              <div
-                style={{
-                  width: "360px",
-                  padding: "10px",
-                  boxSizing: "border-box",
-                  backgroundColor: "transparent",
+              <DeviceAnalysisCards
+                devices={appliances.map((device) => ({
+                  deviceId: device.deviceId,
+                  deviceName: device.deviceName,
+                  category: device.category,
+                  hasAlert: Math.random() > 0.5, // 임시로 랜덤 알림 상태
+                }))}
+                onDeviceClick={(deviceId, deviceName) => {
+                  console.log(`${deviceName} 클릭 (ID: ${deviceId})`);
                 }}
-              >
-                <CardList
-                  deviceName="거실 세탁기"
-                  hasAlert={false}
-                  deviceId={2} // deviceId 추가
-                  onClick={() => console.log("거실 세탁기 클릭")}
-                />
-                <CardList
-                  deviceName="노후 에어컨"
-                  hasAlert={true}
-                  deviceId={1} // deviceId 추가
-                  onClick={() => console.log("노후 에어컨 클릭")}
-                />
-              </div>
+              />
             </>
           )}
         </>
