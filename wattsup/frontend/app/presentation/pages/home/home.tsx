@@ -33,11 +33,7 @@ export default function Home() {
     const savedDevices = localStorage.getItem('userDevices');
     return savedDevices ? JSON.parse(savedDevices) : [];
   });
-  const [isLoadingDevices, setIsLoadingDevices] = useState(() => {
-    // 저장된 기기가 있으면 로딩하지 않음
-    const savedDevices = localStorage.getItem('userDevices');
-    return !savedDevices;
-  });
+  const [isLoadingDevices, setIsLoadingDevices] = useState(true);
 
   // SSE 관련 상태 - stDeviceId 기반으로 변경, localStorage에서 복원
   const [deviceStates, setDeviceStates] = useState<Record<string, boolean>>(() => {
@@ -180,11 +176,15 @@ export default function Home() {
       try {
         // 이미 저장된 기기가 있으면 API 호출 건너뛰기
         const savedDevices = localStorage.getItem('userDevices');
+        console.log('📱 저장된 기기 확인:', savedDevices);
+
         if (savedDevices && JSON.parse(savedDevices).length > 0) {
+          console.log('📱 저장된 기기 목록 사용, API 호출 건너뛰기');
           setIsLoadingDevices(false);
           return;
         }
 
+        console.log('🔄 API에서 기기 목록 불러오는 중...');
         setIsLoadingDevices(true);
         // userApi와 같은 방식으로 axios 사용
         const { default: axios } = await import('axios');
@@ -200,6 +200,7 @@ export default function Home() {
         const response = await userHttpClient.get('/api/v1/devices');
         const devices = response.data.data || [];
 
+        console.log('✅ API에서 기기 목록 불러오기 완료:', devices.length, '개');
         setUserDevices(devices);
         // localStorage에 기기 목록 저장
         localStorage.setItem('userDevices', JSON.stringify(devices));
@@ -229,6 +230,7 @@ export default function Home() {
       } catch (error) {
         console.error("❌ 사용자 기기 목록 조회 오류:", error);
       } finally {
+        console.log('🏁 기기 목록 로딩 완료');
         setIsLoadingDevices(false);
       }
     };
@@ -953,6 +955,7 @@ export default function Home() {
                     <CountingNumber
                       value={realTimePrice > 0 ? realTimePrice : billingData.monthlyExpectedBill}
                       duration={800}
+                      formatNumber={(num) => num.toFixed(2)}
                       style={{
                         fontFamily: "Paperlogy-7Bold, sans-serif",
                         fontSize: "48px",
