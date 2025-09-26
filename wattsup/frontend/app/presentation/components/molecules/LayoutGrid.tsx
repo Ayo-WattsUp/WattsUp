@@ -4,6 +4,7 @@ import { Television } from './Television';
 import { Dryer } from './Dryer';
 import { WashingMachine } from './WashingMachine';
 import { Refrigerator } from './Refrigerator';
+import CountingNumber from '../atoms/CountingNumber';
 
 interface DeviceInfo {
   isOn: boolean;
@@ -78,7 +79,11 @@ export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
               실시간 예상 요금
             </div>
             <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1A7CFF', marginBottom: '2px' }}>
-              {costData.estimatedCost.toLocaleString()}원
+              <CountingNumber
+                value={costData.estimatedCost}
+                duration={600}
+                formatNumber={(num) => `${Math.round(num).toLocaleString()}원`}
+              />
             </div>
             <div style={{ fontSize: '9px', color: '#888' }}>
               {costData.totalEnergyKwh} kWh
