@@ -496,7 +496,7 @@ export default function ConsumptionPattern() {
             >
               기기별 종합 분석
             </div>
-            {devicePatternAnalysis.dateRange && (
+            {devicePatternAnalysis.dateRange && appliances.length > 0 && (
               <div
                 style={{
                   fontSize: "12px",
@@ -510,180 +510,265 @@ export default function ConsumptionPattern() {
             )}
           </div>
 
-          {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
-          <div
-            style={{
-              width: "360px",
-              height: "95px",
-              paddingLeft: "10px",
-              paddingRight: "10px",
-              backgroundColor: "transparent",
-              display: "flex",
-            }}
-          >
-            <UsageButtons
-              weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
-              mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
-              mostUsedDevice={selectedDevice?.deviceName || "기기"}
-              efficiency={devicePatternAnalysis.efficiency}
-              peakTime={devicePatternAnalysis.peakTime}
-              isDeviceView={true}
-            />
-          </div>
-
-          {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div
-            style={{
-              width: "360px",
-              height: "280px",
-              paddingLeft: "10px",
-              paddingRight: "10px",
-              backgroundColor: "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {/* 배경 이미지 */}
-              <img
-                src="/images/afternoon.png"
-                alt="오후 시간대"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                }}
-              />
-
-              {/* 좌측 상단 텍스트 */}
+          {/* 기기가 없을 때와 있을 때 조건부 렌더링 */}
+          {appliances.length === 0 ? (
+            <>
+              {/* 기기별 종합 분석 - 빈 상태 */}
               <div
                 style={{
-                  position: "absolute",
-                  top: "10px",
-                  left: "10px",
-                  fontSize: "20px",
-                  fontFamily: "Paperlogy-4Regular",
-                  fontWeight: "400",
-                  color: "#ffffff",
+                  width: "360px",
+                  height: "200px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
               >
-                주 이용 시간
+                <div
+                  style={{
+                    fontSize: "18px",
+                    fontFamily: "Paperlogy-4Regular",
+                    fontWeight: "400",
+                    color: "#6b7280",
+                    textAlign: "center",
+                  }}
+                >
+                  기기를 등록해주세요
+                </div>
               </div>
 
-              {/* 하단 중앙 텍스트 */}
+              {/* 개별 기기 분석 텍스트 영역 */}
               <div
                 style={{
-                  position: "absolute",
-                  bottom: "40px",
-                  left: "50%",
-                  transform: "translateX(-50%)",
-                  fontSize: "36px",
-                  fontFamily: "Paperlogy-6SemiBold",
-                  fontWeight: "600",
-                  color: "#333",
-                  textAlign: "center",
+                  width: "360px",
+                  height: "65px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
                 }}
               >
-                오후 (3시)
+                <div
+                  style={{
+                    fontSize: "24px",
+                    fontFamily: "Paperlogy-6SemiBold",
+                    fontWeight: "600",
+                    color: "#333",
+                    textAlign: "left",
+                  }}
+                >
+                  개별 기기 분석
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
-          <div
-            style={{
-              width: "360px",
-              height: "280px",
-              paddingLeft: "10px",
-              paddingRight: "10px",
-              backgroundColor: "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <div style={{ width: "100%", height: "100%" }}>
-              <HamsterWheel
-                averageHours={devicePatternAnalysis.weeklyAverageHours}
-              />
-            </div>
-          </div>
+              {/* 개별 기기 분석 - 빈 상태 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "200px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "18px",
+                    fontFamily: "Paperlogy-4Regular",
+                    fontWeight: "400",
+                    color: "#6b7280",
+                    textAlign: "center",
+                  }}
+                >
+                  기기를 등록해주세요
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "95px",
+                  paddingLeft: "10px",
+                  paddingRight: "10px",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                }}
+              >
+                <UsageButtons
+                  weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
+                  mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
+                  mostUsedDevice={selectedDevice?.deviceName || "기기"}
+                  efficiency={devicePatternAnalysis.efficiency}
+                  peakTime={devicePatternAnalysis.peakTime}
+                  isDeviceView={true}
+                />
+              </div>
 
-          {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
-          <div
-            style={{
-              width: "360px",
-              height: "300px",
-              padding: "10px",
-              boxSizing: "border-box",
-              backgroundColor: "transparent",
-              display: "flex",
-            }}
-          >
-            <ChartTotal
-              chartData={devicePatternAnalysis.chartData}
-              deviceName={selectedDevice?.deviceName || "기기"}
-            />
-          </div>
+              {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "280px",
+                  paddingLeft: "10px",
+                  paddingRight: "10px",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {/* 배경 이미지 */}
+                  <img
+                    src="/images/afternoon.png"
+                    alt="오후 시간대"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                    }}
+                  />
 
-          {/* 3. 개별 기기 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
-          <div
-            style={{
-              width: "360px",
-              height: "65px",
-              padding: "10px",
-              boxSizing: "border-box",
-              backgroundColor: "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "flex-start",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "24px",
-                fontFamily: "Paperlogy-6SemiBold",
-                fontWeight: "600",
-                color: "#333",
-                textAlign: "left",
-              }}
-            >
-              개별 기기 분석
-            </div>
-          </div>
+                  {/* 좌측 상단 텍스트 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "10px",
+                      left: "10px",
+                      fontSize: "20px",
+                      fontFamily: "Paperlogy-4Regular",
+                      fontWeight: "400",
+                      color: "#ffffff",
+                    }}
+                  >
+                    주 이용 시간
+                  </div>
 
-          {/* 6. 개별 기기 분석 카드 리스트 영역 */}
-          <div
-            style={{
-              width: "360px",
-              padding: "10px",
-              boxSizing: "border-box",
-              backgroundColor: "transparent",
-            }}
-          >
-            <CardList
-              deviceName="거실 세탁기"
-              hasAlert={false}
-              deviceId={2} // deviceId 추가
-              onClick={() => console.log("거실 세탁기 클릭")}
-            />
-            <CardList
-              deviceName="노후 에어컨"
-              hasAlert={true}
-              deviceId={1} // deviceId 추가
-              onClick={() => console.log("노후 에어컨 클릭")}
-            />
-          </div>
+                  {/* 하단 중앙 텍스트 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "40px",
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                      fontSize: "36px",
+                      fontFamily: "Paperlogy-6SemiBold",
+                      fontWeight: "600",
+                      color: "#333",
+                      textAlign: "center",
+                    }}
+                  >
+                    오후 (3시)
+                  </div>
+                </div>
+              </div>
+
+              {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "280px",
+                  paddingLeft: "10px",
+                  paddingRight: "10px",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <div style={{ width: "100%", height: "100%" }}>
+                  <HamsterWheel
+                    averageHours={devicePatternAnalysis.weeklyAverageHours}
+                  />
+                </div>
+              </div>
+
+              {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "300px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                }}
+              >
+                <ChartTotal
+                  chartData={devicePatternAnalysis.chartData}
+                  deviceName={selectedDevice?.deviceName || "기기"}
+                />
+              </div>
+
+              {/* 3. 개별 기기 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
+              <div
+                style={{
+                  width: "360px",
+                  height: "65px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "24px",
+                    fontFamily: "Paperlogy-6SemiBold",
+                    fontWeight: "600",
+                    color: "#333",
+                    textAlign: "left",
+                  }}
+                >
+                  개별 기기 분석
+                </div>
+              </div>
+
+              {/* 6. 개별 기기 분석 카드 리스트 영역 */}
+              <div
+                style={{
+                  width: "360px",
+                  padding: "10px",
+                  boxSizing: "border-box",
+                  backgroundColor: "transparent",
+                }}
+              >
+                <CardList
+                  deviceName="거실 세탁기"
+                  hasAlert={false}
+                  deviceId={2} // deviceId 추가
+                  onClick={() => console.log("거실 세탁기 클릭")}
+                />
+                <CardList
+                  deviceName="노후 에어컨"
+                  hasAlert={true}
+                  deviceId={1} // deviceId 추가
+                  onClick={() => console.log("노후 에어컨 클릭")}
+                />
+              </div>
+            </>
+          )}
         </>
       )}
     </div>

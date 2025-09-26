@@ -88,6 +88,27 @@ export default function AppliancesButtons({
     category: device.category,
   }));
 
+  // 기기 개수가 0일 때 빈 상태 표시
+  if (appliances.length === 0) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: "100%",
+          height: "85px",
+          padding: "10px",
+          color: "#6b7280",
+          fontSize: "14px",
+          fontFamily: "Paperlogy-4Regular",
+        }}
+      >
+        등록된 기기가 없습니다
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
