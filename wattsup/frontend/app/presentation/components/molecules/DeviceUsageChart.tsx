@@ -1,5 +1,7 @@
+import { useState, useEffect, useCallback } from "react";
 import DonutChart from "../atoms/DonutChart";
 import DeviceLegend from "../atoms/DeviceLegend";
+import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 
 interface DeviceUsageData {
   device: string;
@@ -25,6 +27,10 @@ export default function DeviceUsageChart({
   applianceUsage,
   userDevices,
 }: DeviceUsageChartProps) {
+  // API에서 사용자 기기 목록 가져오기
+  const { appliances, loading: appliancesLoading } = useAppliances();
+  const [deviceUsageData, setDeviceUsageData] = useState<DeviceUsageData[]>([]);
+
   // 기기별 색상 매핑 함수 (순서대로)
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
@@ -48,7 +54,7 @@ export default function DeviceUsageChart({
   }
 
   // 사용자 기기 목록을 기반으로 도넛 차트 데이터 생성
-  const generateDeviceUsageData = (): DeviceUsageData[] => {
+  const generateDeviceUsageData = useCallback((): DeviceUsageData[] => {
     // 기본 기기 목록 (순서: 에어컨, TV, 세탁기, 건조기)
     const defaultDevices = [
       { device: "에어컨", usage: 0, color: "#CCCCCC" },
@@ -57,7 +63,25 @@ export default function DeviceUsageChart({
       { device: "건조기", usage: 0, color: "#CCCCCC" },
     ];
 
-    // 사용자가 보유한 기기가 있으면 해당 기기만 색상 표시
+    // API에서 가져온 사용자 기기 목록이 있으면 해당 기기만 색상 표시
+    if (appliances && appliances.length > 0) {
+      const userDeviceNames = appliances.map((device) =>
+        getDeviceNameFromCategory(device.category)
+      );
+
+      return defaultDevices.map((defaultDevice) => {
+        const isUserDevice = userDeviceNames.includes(defaultDevice.device);
+        return {
+          ...defaultDevice,
+          color: isUserDevice
+            ? getDeviceColor(defaultDevice.device)
+            : "#CCCCCC",
+          usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
+        };
+      });
+    }
+
+    // 기존 userDevices prop이 있으면 사용 (하위 호환성)
     if (userDevices && userDevices.length > 0) {
       const userDeviceNames = userDevices.map((device) =>
         getDeviceNameFromCategory(device.category)
@@ -84,16 +108,15 @@ export default function DeviceUsageChart({
       }));
     }
 
-    // Mock 데이터 (기본값) - 순서대로
-    return [
-      { device: "에어컨", usage: 45, color: "#1A7CFF" },
-      { device: "TV", usage: 15, color: "#6AC3F5" },
-      { device: "세탁기", usage: 20, color: "#50EAB7" },
-      { device: "건조기", usage: 20, color: "#FBFBFB" },
-    ];
-  };
+    // 사용자가 4개 기기를 모두 보유하지 않은 경우 모든 기기를 회색으로 표시
+    return defaultDevices;
+  }, [appliances, userDevices, applianceUsage]);
 
-  const deviceUsageData = generateDeviceUsageData();
+  // 기기 데이터가 변경될 때마다 차트 데이터 업데이트
+  useEffect(() => {
+    const newData = generateDeviceUsageData();
+    setDeviceUsageData(newData);
+  }, [generateDeviceUsageData]);
 
   return (
     <div
