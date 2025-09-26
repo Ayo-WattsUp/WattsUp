@@ -32,10 +32,9 @@ public class ForecastController {
     @Operation(summary = "특정 사용자의 예측 데이터 조회", description = "locationId(houseId)를 사용하여 MongoDB의 device_forecasts 컬렉션에서 예측 데이터를 조회합니다.")
     @GetMapping
     public ResponseEntity<ApiResponse<List<ForecastDoc>>> getForecastsByLocationId(
-            @Parameter(description = "조회할 사용자의 locationId (houseId)", required = true) @RequestParam @NotBlank String locationId,
-            @Parameter(description = "최대 반환 건수", example = "10") @RequestParam(defaultValue = "10") @Min(1) int limit) {
+            @Parameter(description = "조회할 사용자의 locationId (houseId)", required = true) @RequestParam @NotBlank String locationId) {
 
-        List<ForecastDoc> forecasts = forecastService.getForecastsByLocationId(locationId, limit);
+        List<ForecastDoc> forecasts = forecastService.getForecastsByLocationId(locationId);
         return ApiResponse.okEntity(forecasts);
     }
 }

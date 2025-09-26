@@ -28,7 +28,7 @@ public class ForecastServiceImpl implements ForecastService {
     private final PredictionMongoRepository predictionMongoRepository;
 
     @Override
-    public List<ForecastDoc> getForecastsByLocationId(String locationId, int limit) {
+    public List<ForecastDoc> getForecastsByLocationId(String locationId) {
         // 1) locationId로 userId 조회
         Optional<UserEntity> userOpt = userRepository.findByLocationId(locationId);
         if (userOpt.isEmpty()) {
@@ -37,7 +37,7 @@ public class ForecastServiceImpl implements ForecastService {
         UserEntity user = userOpt.get();
 
         // 2) userId로 device_forecasts 조회
-        List<PredictionDoc> docs = predictionMongoRepository.findForecastsByUserId(user.getUserId().toString(), limit);
+        List<PredictionDoc> docs = predictionMongoRepository.findForecastsByUserId(user.getUserId().toString());
 
         // 3) ForecastDoc으로 매핑하여 반환
         return docs.stream()
