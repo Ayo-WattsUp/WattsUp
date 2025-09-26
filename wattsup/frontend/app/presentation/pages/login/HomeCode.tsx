@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Clipboard } from "lucide-react";
 import { httpClient } from "../../../shared/infrastructure/api/httpClient";
+import { useUserStore } from "../../stores/userStore";
 
 export default function HomeCode() {
   const [code, setCode] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const navigate = useNavigate();
+  const { setUser, loadUser } = useUserStore();
 
   const handleInputChange = (index: number, value: string) => {
     // 에러 상태 초기화
@@ -107,7 +109,7 @@ export default function HomeCode() {
       // 요청 전 쿠키 상태 확인
       console.log("📋 요청 전 쿠키 상태:", document.cookie);
 
-      // 가족코드로 로그인 API 호출 (withCredentials 직접 설정)
+      // 가족코드로 로그인 API 호출
       const response = await httpClient.post(
         "/api/v1/auth/connection-login",
         {
@@ -120,45 +122,27 @@ export default function HomeCode() {
 
       console.log("✅ API 응답:", response.data);
       console.log("🍪 응답 후 쿠키 상태:", document.cookie);
-      console.log("📋 전체 응답 헤더:", response.headers);
-      console.log("📋 Set-Cookie 헤더:", response.headers['set-cookie']);
-      console.log("📋 withCredentials 설정:", response.config.withCredentials);
 
       if (response.data.success && response.data.data.cookieSet) {
         console.log("🎉 가족계정 연결 성공!");
 
-        // Set-Cookie 헤더는 JavaScript에서 읽을 수 없음 (CORS 보안 정책)
-        // 하지만 브라우저가 자동으로 쿠키를 설정함
-        console.log("🍪 쿠키 설정 완료 (Set-Cookie 헤더는 JavaScript에서 읽을 수 없지만 정상 동작)");
+        // 쿠키 설정 완료 후 사용자 정보 로드 시도
+        console.log("👤 사용자 정보 로드 시도...");
 
-        // 임시: 응답에 토큰이 있다면 localStorage에 저장
-        if (response.data.data.token) {
-          console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
-          localStorage.setItem('jwt_token', response.data.data.token);
-        } else {
-          // Set-Cookie 헤더에서 토큰 파싱 시도 (CORS로 막힐 수 있음)
-          const setCookieHeader = response.headers['set-cookie'];
-          if (setCookieHeader) {
-            // setCookieHeader가 배열일 수 있으므로 처리
-            const cookieString = Array.isArray(setCookieHeader)
-              ? setCookieHeader.join('; ')
-              : setCookieHeader;
-            const match = cookieString.match(/WATTSUP_AUTH=([^;]+)/);
-            if (match) {
-              console.log("💾 Set-Cookie에서 토큰을 파싱하여 localStorage에 저장합니다.");
-              localStorage.setItem('jwt_token', match[1]);
-            }
-          }
+        try {
+          // 사용자 정보 로드 시도
+          await loadUser();
+          console.log("✅ 사용자 정보 로드 성공!");
+        } catch (userError) {
+          console.warn(
+            "⚠️ 사용자 정보 로드 실패, 하지만 로그인은 성공:",
+            userError
+          );
+          // 사용자 정보 로드에 실패해도 로그인은 성공했으므로 계속 진행
         }
 
-        console.log("🏠 3초 후 홈으로 이동...");
-
-        // 쿠키 설정이 완료되길 기다린 후 이동
-        setTimeout(() => {
-          console.log("🏠 홈으로 이동 중...");
-          console.log("🍪 이동 전 쿠키 상태:", document.cookie);
-          navigate("/");
-        }, 3000);
+        console.log("🏠 홈으로 이동...");
+        navigate("/");
       } else {
         console.error("❌ 로그인 실패:", response.data);
         setIsError(true);

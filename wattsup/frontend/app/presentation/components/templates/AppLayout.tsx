@@ -1,10 +1,20 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useUserStore } from "../../stores/userStore";
 import Header from "../organisms/Header";
 import Footer from "../organisms/Footer";
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, loadUser } = useUserStore();
+
+  // 컴포넌트 마운트 시 사용자 정보 로드
+  useEffect(() => {
+    if (!isAuthenticated) {
+      loadUser();
+    }
+  }, [isAuthenticated, loadUser]);
 
   const handleNotificationClick = () => {
     navigate("/notifications");

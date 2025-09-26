@@ -84,11 +84,20 @@ export const userApi = {
    * GET /auth/me
    */
   getCurrentUser: async (): Promise<ApiResponse<UserResponseDto>> => {
-    const response =
-      await userHttpClient.get<ApiResponse<UserResponseDto>>(
-        "/api/v1/users/me"
-      );
-    return response.data;
+    try {
+      console.log("�� getCurrentUser API 호출 시작...");
+      console.log("🍪 현재 쿠키 상태:", document.cookie);
+
+      // httpClient 사용 (쿠키 포함)
+      const response =
+        await httpClient.get<ApiResponse<UserResponseDto>>("/api/v1/users/me");
+
+      console.log("✅ getCurrentUser API 응답:", response.data);
+      return response.data;
+    } catch (error) {
+      console.error("❌ getCurrentUser API 실패:", error);
+      throw error;
+    }
   },
 
   /**

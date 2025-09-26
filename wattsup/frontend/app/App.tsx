@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import AppLayout from "./presentation/components/templates/AppLayout";
+import { ProtectedRoute } from "./presentation/components/templates/ProtectedRoute";
 import Home from "./presentation/pages/home/home";
 import Appliances from "./presentation/pages/appliances/Appliances";
 import ConsumptionPattern from "./presentation/pages/pattern/Pattern";
@@ -31,13 +32,44 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          {/* 공개 라우트 - 로그인 없이 접근 가능 */}
           <Route path="/login" element={<Login />} />
           <Route path="/home-code" element={<HomeCode />} />
           <Route path="/oauth/callback" element={<OAuthCallback />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/recommend" element={<Recommend />} />
-          <Route path="/saved-recommendation" element={<SavedRecommendation />} />
-          <Route path="/" element={<AppLayout />}>
+
+          {/* 보호된 라우트 - 로그인 필요 */}
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <Notifications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recommend"
+            element={
+              <ProtectedRoute>
+                <Recommend />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/saved-recommendation"
+            element={
+              <ProtectedRoute>
+                <SavedRecommendation />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
             <Route index element={<Home />} />
             <Route path="appliances" element={<Appliances />} />
             <Route

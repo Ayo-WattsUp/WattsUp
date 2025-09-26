@@ -90,7 +90,10 @@ export class UserService {
    */
   async getCurrentUser(): Promise<User> {
     try {
+      console.log("🔍 사용자 정보 조회 시작...");
       const response = await userApi.getCurrentUser();
+      console.log("✅ 사용자 정보 조회 성공:", response);
+
       return {
         ...response.result,
         role: response.result.role
@@ -101,8 +104,19 @@ export class UserService {
           ? parseDateTime(response.result.updatedAt)
           : null,
       };
-    } catch {
-      throw new Error("Failed to get current user");
+    } catch (error) {
+      console.error("❌ 사용자 정보 조회 실패:", error);
+      console.error("❌ 에러 상세:", {
+        message: error instanceof Error ? error.message : "Unknown error",
+        stack: error instanceof Error ? error.stack : undefined,
+        response:
+          error instanceof Error && "response" in error
+            ? (error as any).response
+            : undefined,
+      });
+      throw new Error(
+        `Failed to get current user: ${error instanceof Error ? error.message : "Unknown error"}`
+      );
     }
   }
 
