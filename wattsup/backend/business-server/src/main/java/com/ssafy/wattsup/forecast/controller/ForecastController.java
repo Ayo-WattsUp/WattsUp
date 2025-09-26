@@ -2,6 +2,7 @@ package com.ssafy.wattsup.forecast.controller;
 
 import java.util.List;
 
+import com.ssafy.wattsup.global.security.oauth.SecurityUtils;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,10 +32,9 @@ public class ForecastController {
 
     @Operation(summary = "특정 사용자의 예측 데이터 조회", description = "locationId(houseId)를 사용하여 MongoDB의 device_forecasts 컬렉션에서 예측 데이터를 조회합니다.")
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ForecastDoc>>> getForecastsByLocationId(
-            @Parameter(description = "조회할 사용자의 locationId (houseId)", required = true) @RequestParam @NotBlank String locationId) {
-
-        List<ForecastDoc> forecasts = forecastService.getForecastsByLocationId(locationId);
+    public ResponseEntity<ApiResponse<List<ForecastDoc>>> getForecastsByLocationId() {
+        Long userId = SecurityUtils.getCurrentUserIdOrThrow();
+        List<ForecastDoc> forecasts = forecastService.getForecastsByLocationId(userId);
         return ApiResponse.okEntity(forecasts);
     }
 }

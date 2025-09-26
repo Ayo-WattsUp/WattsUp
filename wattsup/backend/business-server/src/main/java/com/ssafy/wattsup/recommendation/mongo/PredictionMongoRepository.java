@@ -53,9 +53,9 @@ public class PredictionMongoRepository {
         return Optional.ofNullable(map(doc));
     }
 
-    public List<PredictionDoc> findForecastsByUserId(String userId) {
+    public List<PredictionDoc> findForecastsByUserId(String houseId) {
         Query q = new Query()
-                .addCriteria(Criteria.where("userId").is(userId));
+                .addCriteria(Criteria.where("houseId").is(houseId));
         q.with(Sort.by(Sort.Direction.DESC, "generated_at"));
         List<Document> docs = mongo.find(q, Document.class, COLL_DEVICE);
         return docs.stream().map(this::map).filter(Objects::nonNull).toList();
