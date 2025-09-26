@@ -27,6 +27,8 @@ import {
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
+import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
+import { useOperations } from "../../../features/home/application/hooks/useOperations";
 // import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
 
 export default function ConsumptionPattern() {
@@ -36,12 +38,29 @@ export default function ConsumptionPattern() {
   // 기기 선택 상태 관리 (deviceId로 변경)
   const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
 
+
   // 기기 데이터 가져오기
   const {
     appliances,
     loading: appliancesLoading,
     fetchAppliances,
   } = useAppliances();
+
+  // Power Deltas 데이터 가져오기 (8일 데이터로 요청)
+  const {
+    weeklyAnalysis,
+    isLoading: powerDeltasLoading,
+    error: powerDeltasError,
+  } = usePowerDeltas({ days: 8 });
+
+  // Operations 데이터 가져오기 (주간 평균 시간용)
+  const {
+    houseWeeklyUsage,
+    deviceWeeklyUsage,
+    isLoading: operationsLoading,
+    analyzeDevice,
+  } = useOperations({ days: 8 });
+
 
   // 당월 1일부터 어제까지의 일수 계산 (현재 사용되지 않음)
   // const getMonthlyDays = () => {
@@ -103,6 +122,32 @@ export default function ConsumptionPattern() {
 
   const [baseDate] = useState(getYesterday());
 
+  // 시간을 오전/오후 형식으로 변환하는 함수 (버튼용 - 간단)
+  const formatHourToAmPmSimple = (hour: number): string => {
+    if (hour === 0) return "오전";
+    if (hour < 12) return "오전";
+    return "오후";
+  };
+
+  // 시간을 오전/오후 형식으로 변환하는 함수 (카드용 - 상세)
+  const formatHourToAmPmDetailed = (hour: number): string => {
+    if (hour === 0) return "오전 12시";
+    if (hour < 12) return `오전 ${hour}시`;
+    if (hour === 12) return "오후 12시";
+    return `오후 ${hour - 12}시`;
+  };
+
+  // 날짜를 요일로 변환하는 함수
+  const formatDateToDayOfWeek = (dateString: string): string => {
+    try {
+      const date = new Date(dateString);
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      return days[date.getDay()];
+    } catch {
+      return "월"; // 기본값
+    }
+  };
+
   // 선택된 기기 정보 가져오기
   const selectedDevice = appliances.find(
     (device) => device.deviceId === selectedDeviceId
@@ -122,9 +167,12 @@ export default function ConsumptionPattern() {
   // 개별 기기 패턴 계산
   const calculateDevicePattern = useCallback(
     (deviceId: number | null) => {
-      if (!deviceId || !selectedDevice) return;
+      if (!deviceId) return;
 
-      const category = selectedDevice.category;
+      const device = appliances.find(d => d.deviceId === deviceId);
+      if (!device) return;
+
+      const category = device.category;
 
       // 캐시 확인
       if (PatternCacheManager.hasDevicePatternCache(category)) {
@@ -139,7 +187,7 @@ export default function ConsumptionPattern() {
 
       console.log(`🔄 ${category} 패턴: 새로 계산`);
 
-      const deviceName = selectedDevice.deviceName;
+      const deviceName = device.deviceName;
       const data = mockMonthlyReportData as MonthlyReportResponse;
 
       const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
@@ -178,7 +226,7 @@ export default function ConsumptionPattern() {
       // 계산 결과 캐시에 저장
       PatternCacheManager.saveDevicePattern(category, calculatedDevicePattern);
     },
-    [selectedDevice, baseDate]
+    [appliances, baseDate]
   );
 
   useEffect(() => {
@@ -240,8 +288,16 @@ export default function ConsumptionPattern() {
 
   // 기기 선택 변경 시 개별 기기 패턴 계산
   useEffect(() => {
-    calculateDevicePattern(selectedDeviceId);
-  }, [selectedDeviceId, calculateDevicePattern]);
+    if (!selectedDeviceId) return;
+
+    // 즉시 실행 함수로 감싸서 호출
+    const handleDeviceChange = () => {
+      calculateDevicePattern(selectedDeviceId);
+      analyzeDevice(selectedDeviceId.toString());
+    };
+
+    handleDeviceChange();
+  }, [selectedDeviceId]);
 
   // 첫 번째 기기를 기본 선택으로 설정
   useEffect(() => {
@@ -320,9 +376,10 @@ export default function ConsumptionPattern() {
             }}
           >
             <UsageButtons
-              weeklyAverageHours={patternAnalysis.weeklyAverageHours}
-              mostUsedDay={patternAnalysis.mostUsedDay.day}
-              mostUsedDevice={patternAnalysis.mostUsedDevice.deviceName}
+              weeklyAverageHours={operationsLoading || powerDeltasLoading ? 0 : (houseWeeklyUsage?.weeklyAverageHours || patternAnalysis.weeklyAverageHours)}
+              mostUsedDay={powerDeltasLoading ? "로딩중" : (weeklyAnalysis?.peakDay.date ? formatDateToDayOfWeek(weeklyAnalysis.peakDay.date) : patternAnalysis.mostUsedDay.day)}
+              mostUsedDevice={powerDeltasLoading ? "로딩중" : (weeklyAnalysis?.mostUsedDevice.name || patternAnalysis.mostUsedDevice.deviceName)}
+              peakTime={powerDeltasLoading ? "로딩중" : (weeklyAnalysis ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour) : "오후")}
             />
           </div>
 
@@ -389,7 +446,7 @@ export default function ConsumptionPattern() {
                   textAlign: "center",
                 }}
               >
-                오후 (3시)
+                {weeklyAnalysis ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour) : "오후 3시"}
               </div>
             </div>
           </div>
@@ -408,7 +465,7 @@ export default function ConsumptionPattern() {
             }}
           >
             <div style={{ width: "100%", height: "100%" }}>
-              <HamsterWheel averageHours={patternAnalysis.weeklyAverageHours} />
+              <HamsterWheel averageHours={houseWeeklyUsage?.weeklyAverageHours || patternAnalysis.weeklyAverageHours} />
             </div>
           </div>
 
@@ -424,7 +481,7 @@ export default function ConsumptionPattern() {
             }}
           >
             <div style={{ width: "100%", height: "100%" }}>
-              <WeeklyCalendar peakDay={patternAnalysis.mostUsedDay.day} />
+              <WeeklyCalendar peakDay={weeklyAnalysis?.peakDay.date ? formatDateToDayOfWeek(weeklyAnalysis.peakDay.date) : patternAnalysis.mostUsedDay.day} />
             </div>
           </div>
 
@@ -605,11 +662,11 @@ export default function ConsumptionPattern() {
                 }}
               >
                 <UsageButtons
-                  weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
-                  mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
-                  mostUsedDevice={selectedDevice?.deviceName || "기기"}
+                  weeklyAverageHours={operationsLoading || powerDeltasLoading ? 0 : (deviceWeeklyUsage?.weeklyAverageHours || devicePatternAnalysis.weeklyAverageHours)}
+                  mostUsedDay={powerDeltasLoading ? "로딩중" : (weeklyAnalysis?.peakDay.date ? formatDateToDayOfWeek(weeklyAnalysis.peakDay.date) : devicePatternAnalysis.mostUsedDay.day)}
+                  mostUsedDevice={powerDeltasLoading ? "로딩중" : (weeklyAnalysis?.mostUsedDevice.name || selectedDevice?.deviceName || "기기")}
                   efficiency={devicePatternAnalysis.efficiency}
-                  peakTime={devicePatternAnalysis.peakTime}
+                  peakTime={powerDeltasLoading ? "로딩중" : (weeklyAnalysis ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour) : devicePatternAnalysis.peakTime)}
                   isDeviceView={true}
                 />
               </div>
@@ -677,7 +734,7 @@ export default function ConsumptionPattern() {
                       textAlign: "center",
                     }}
                   >
-                    오후 (3시)
+                    {weeklyAnalysis ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour) : "오후 3시"}
                   </div>
                 </div>
               </div>
@@ -697,7 +754,7 @@ export default function ConsumptionPattern() {
               >
                 <div style={{ width: "100%", height: "100%" }}>
                   <HamsterWheel
-                    averageHours={devicePatternAnalysis.weeklyAverageHours}
+                    averageHours={operationsLoading || powerDeltasLoading ? 0 : (deviceWeeklyUsage?.weeklyAverageHours || devicePatternAnalysis.weeklyAverageHours)}
                   />
                 </div>
               </div>
