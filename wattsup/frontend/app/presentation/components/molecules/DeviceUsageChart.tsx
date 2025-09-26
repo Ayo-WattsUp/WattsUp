@@ -14,37 +14,86 @@ interface DeviceUsageChartProps {
       usage: number;
     }>;
   };
+  userDevices?: Array<{
+    stDeviceId: string;
+    deviceName: string;
+    category: string;
+  }>;
 }
 
 export default function DeviceUsageChart({
   applianceUsage,
+  userDevices,
 }: DeviceUsageChartProps) {
-  // 기기별 색상 매핑 함수
+  // 기기별 색상 매핑 함수 (순서대로)
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
-      건조기: "#1A7CFF",
-      에어컨: "#6AC3F5",
-      세탁기: "#50EAB7",
-      TV: "#FBFBFB",
-      조명: "#8884D8",
-      전자레인지: "#82CA9D",
+      에어컨: "#1A7CFF", // 첫 번째
+      TV: "#6AC3F5", // 두 번째
+      세탁기: "#50EAB7", // 세 번째
+      건조기: "#FBFBFB", // 네 번째
     };
     return colorMap[deviceName] || "#CCCCCC";
   }
 
-  // 기기별 사용량 데이터 (API 데이터 또는 Mock 데이터)
-  const deviceUsageData: DeviceUsageData[] = applianceUsage?.appliances?.map(
-    (appliance) => ({
-      device: appliance.name,
-      usage: appliance.usage,
-      color: getDeviceColor(appliance.name),
-    })
-  ) || [
-    { device: "건조기", usage: 30, color: "#1A7CFF" },
-    { device: "에어컨", usage: 45, color: "#6AC3F5" },
-    { device: "세탁기", usage: 20, color: "#50EAB7" },
-    { device: "TV", usage: 15, color: "#FBFBFB" },
-  ];
+  // 카테고리별 기기명 매핑 함수
+  function getDeviceNameFromCategory(category: string): string {
+    const categoryMap: { [key: string]: string } = {
+      AirConditioner: "에어컨",
+      Television: "TV",
+      Washer: "세탁기",
+      Dryer: "건조기",
+    };
+    return categoryMap[category] || category;
+  }
+
+  // 사용자 기기 목록을 기반으로 도넛 차트 데이터 생성
+  const generateDeviceUsageData = (): DeviceUsageData[] => {
+    // 기본 기기 목록 (순서: 에어컨, TV, 세탁기, 건조기)
+    const defaultDevices = [
+      { device: "에어컨", usage: 0, color: "#CCCCCC" },
+      { device: "TV", usage: 0, color: "#CCCCCC" },
+      { device: "세탁기", usage: 0, color: "#CCCCCC" },
+      { device: "건조기", usage: 0, color: "#CCCCCC" },
+    ];
+
+    // 사용자가 보유한 기기가 있으면 해당 기기만 색상 표시
+    if (userDevices && userDevices.length > 0) {
+      const userDeviceNames = userDevices.map((device) =>
+        getDeviceNameFromCategory(device.category)
+      );
+
+      return defaultDevices.map((defaultDevice) => {
+        const isUserDevice = userDeviceNames.includes(defaultDevice.device);
+        return {
+          ...defaultDevice,
+          color: isUserDevice
+            ? getDeviceColor(defaultDevice.device)
+            : "#CCCCCC",
+          usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
+        };
+      });
+    }
+
+    // API 데이터가 있으면 사용, 없으면 기본 데이터 사용
+    if (applianceUsage?.appliances) {
+      return applianceUsage.appliances.map((appliance) => ({
+        device: appliance.name,
+        usage: appliance.usage,
+        color: getDeviceColor(appliance.name),
+      }));
+    }
+
+    // Mock 데이터 (기본값) - 순서대로
+    return [
+      { device: "에어컨", usage: 45, color: "#1A7CFF" },
+      { device: "TV", usage: 15, color: "#6AC3F5" },
+      { device: "세탁기", usage: 20, color: "#50EAB7" },
+      { device: "건조기", usage: 20, color: "#FBFBFB" },
+    ];
+  };
+
+  const deviceUsageData = generateDeviceUsageData();
 
   return (
     <div

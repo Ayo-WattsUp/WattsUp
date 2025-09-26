@@ -1059,7 +1059,11 @@ export default function Home() {
                 </div>
               ) : (
                 // 세 번째 카드: 기기별 사용량 도넛 차트
-                <DeviceUsageChart applianceUsage={applianceUsage} />
+
+                <DeviceUsageChart
+                  applianceUsage={applianceUsage}
+                  userDevices={userDevices}
+                />
               )}
             </div>
           )}
