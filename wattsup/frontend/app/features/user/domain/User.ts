@@ -1,6 +1,6 @@
 export interface User {
   id: number | null;
-  oauthUserId: number;
+  oauthUserId: number | null;
   organizationId: number | null;
   role: UserRole | null;
   name: string;

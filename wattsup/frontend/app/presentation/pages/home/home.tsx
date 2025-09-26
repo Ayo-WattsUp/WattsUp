@@ -30,18 +30,20 @@ export default function Home() {
   // 사용자 기기 목록 상태
   const [userDevices, setUserDevices] = useState<any[]>(() => {
     // localStorage에서 기기 목록 복원
-    const savedDevices = localStorage.getItem('userDevices');
+    const savedDevices = localStorage.getItem("userDevices");
     return savedDevices ? JSON.parse(savedDevices) : [];
   });
   const [isLoadingDevices, setIsLoadingDevices] = useState(true);
 
   // SSE 관련 상태 - stDeviceId 기반으로 변경, localStorage에서 복원
-  const [deviceStates, setDeviceStates] = useState<Record<string, boolean>>(() => {
-    const savedStates = localStorage.getItem('deviceStates');
-    return savedStates ? JSON.parse(savedStates) : {};
-  });
+  const [deviceStates, setDeviceStates] = useState<Record<string, boolean>>(
+    () => {
+      const savedStates = localStorage.getItem("deviceStates");
+      return savedStates ? JSON.parse(savedStates) : {};
+    }
+  );
   const [realTimePrice, setRealTimePrice] = useState(() => {
-    const saved = localStorage.getItem('realTimePrice');
+    const saved = localStorage.getItem("realTimePrice");
     const today = new Date().toDateString();
 
     if (saved) {
@@ -49,25 +51,30 @@ export default function Home() {
       // 날짜가 다르면 0으로 초기화
       if (data.date !== today) {
         const resetData = { price: 0, date: today };
-        localStorage.setItem('realTimePrice', JSON.stringify(resetData));
+        localStorage.setItem("realTimePrice", JSON.stringify(resetData));
         return 0;
       }
       return data.price || 0;
     }
 
     const initialData = { price: 0, date: today };
-    localStorage.setItem('realTimePrice', JSON.stringify(initialData));
+    localStorage.setItem("realTimePrice", JSON.stringify(initialData));
     return 0;
   });
 
   // 전력량 데이터 관리 상태
-  const [devicePowerData, setDevicePowerData] = useState<Record<string, {
-    energy: number; // Wh 단위
-    power: number; // W 단위
-    deviceName: string;
-    lastUpdated: string;
-  }>>(() => {
-    const saved = localStorage.getItem('devicePowerData');
+  const [devicePowerData, setDevicePowerData] = useState<
+    Record<
+      string,
+      {
+        energy: number; // Wh 단위
+        power: number; // W 단위
+        deviceName: string;
+        lastUpdated: string;
+      }
+    >
+  >(() => {
+    const saved = localStorage.getItem("devicePowerData");
     const today = new Date().toDateString();
 
     if (saved) {
@@ -75,14 +82,14 @@ export default function Home() {
       // 저장된 데이터가 오늘 날짜가 아니면 초기화
       if (data.date !== today) {
         const resetData = { data: {}, date: today };
-        localStorage.setItem('devicePowerData', JSON.stringify(resetData));
+        localStorage.setItem("devicePowerData", JSON.stringify(resetData));
         return {};
       }
       return data.data || {};
     }
 
     const initialData = { data: {}, date: today };
-    localStorage.setItem('devicePowerData', JSON.stringify(initialData));
+    localStorage.setItem("devicePowerData", JSON.stringify(initialData));
     return {};
   });
 
@@ -95,39 +102,49 @@ export default function Home() {
   }
 
   const [tvPowerData, setTvPowerData] = useState<TvPowerData>(() => {
-    const saved = localStorage.getItem('tvPowerData');
+    const saved = localStorage.getItem("tvPowerData");
     const today = new Date().toDateString();
 
     if (saved) {
       const data = JSON.parse(saved);
       // 날짜가 다르면 초기화
       if (data.date !== today) {
-        const resetData = { energy: 0, date: today, isRunning: false, startTime: null };
-        localStorage.setItem('tvPowerData', JSON.stringify(resetData));
+        const resetData = {
+          energy: 0,
+          date: today,
+          isRunning: false,
+          startTime: null,
+        };
+        localStorage.setItem("tvPowerData", JSON.stringify(resetData));
         return resetData;
       }
       return data;
     }
 
-    const initialData = { energy: 0, date: today, isRunning: false, startTime: null };
-    localStorage.setItem('tvPowerData', JSON.stringify(initialData));
+    const initialData = {
+      energy: 0,
+      date: today,
+      isRunning: false,
+      startTime: null,
+    };
+    localStorage.setItem("tvPowerData", JSON.stringify(initialData));
     return initialData;
   });
 
   // TV 기기 찾기 함수
   const getTvDevice = () => {
-    return userDevices.find(device => device.category === 'Television');
+    return userDevices.find((device) => device.category === "Television");
   };
 
   // TV 전력 타이머 시작/정지 함수
   const controlTvPowerTimer = (isOn: boolean) => {
-    setTvPowerData(prev => {
+    setTvPowerData((prev) => {
       const updatedData = {
         ...prev,
         isRunning: isOn,
-        startTime: isOn ? Date.now() : null
+        startTime: isOn ? Date.now() : null,
       };
-      localStorage.setItem('tvPowerData', JSON.stringify(updatedData));
+      localStorage.setItem("tvPowerData", JSON.stringify(updatedData));
       return updatedData;
     });
   };
@@ -138,7 +155,7 @@ export default function Home() {
     const TV_POWER_WATTS = 150; // TV 소비 전력 150W
     const POWER_PER_10_SECONDS = TV_POWER_WATTS / 360; // 10초당 소비 전력 (Wh)
 
-    setTvPowerData(prev => {
+    setTvPowerData((prev) => {
       if (!prev.isRunning) return prev;
 
       const newEnergy = prev.energy + POWER_PER_10_SECONDS;
@@ -147,7 +164,7 @@ export default function Home() {
       // 6번째마다 (1분마다) localStorage에 저장
       saveCounter++;
       if (saveCounter >= 6) {
-        localStorage.setItem('tvPowerData', JSON.stringify(updatedData));
+        localStorage.setItem("tvPowerData", JSON.stringify(updatedData));
         saveCounter = 0;
       }
 
@@ -175,16 +192,16 @@ export default function Home() {
     const fetchUserDevices = async () => {
       try {
         // 이미 저장된 기기가 있으면 API 호출 건너뛰기
-        const savedDevices = localStorage.getItem('userDevices');
-        console.log('📱 저장된 기기 확인:', savedDevices);
+        const savedDevices = localStorage.getItem("userDevices");
+        console.log("📱 저장된 기기 확인:", savedDevices);
 
         if (savedDevices && JSON.parse(savedDevices).length > 0) {
-          console.log('📱 저장된 기기 목록 사용, API 호출 건너뛰기');
+          console.log("📱 저장된 기기 목록 사용, API 호출 건너뛰기");
           setIsLoadingDevices(false);
           return;
         }
 
-        console.log('🔄 API에서 기기 목록 불러오는 중...');
+        console.log("🔄 API에서 기기 목록 불러오는 중...");
         setIsLoadingDevices(true);
         // userApi와 같은 방식으로 axios 사용
         const { default: axios } = await import("axios");
@@ -197,20 +214,20 @@ export default function Home() {
           withCredentials: true,
         });
 
-<<<<<<< HEAD
         const response = await userHttpClient.get("/api/v1/devices");
-=======
-        const response = await userHttpClient.get('/api/v1/devices');
         const devices = response.data.data || [];
->>>>>>> 41b9c29c6e6a1035ac84b8bf1423f80a941dc00b
 
-        console.log('✅ API에서 기기 목록 불러오기 완료:', devices.length, '개');
+        console.log(
+          "✅ API에서 기기 목록 불러오기 완료:",
+          devices.length,
+          "개"
+        );
         setUserDevices(devices);
         // localStorage에 기기 목록 저장
-        localStorage.setItem('userDevices', JSON.stringify(devices));
+        localStorage.setItem("userDevices", JSON.stringify(devices));
 
         // 기존 상태 확인 후 새로운 기기만 false로 초기화
-        const savedStates = localStorage.getItem('deviceStates');
+        const savedStates = localStorage.getItem("deviceStates");
         const existingStates = savedStates ? JSON.parse(savedStates) : {};
 
         const updatedStates: Record<string, boolean> = { ...existingStates };
@@ -220,25 +237,21 @@ export default function Home() {
             updatedStates[device.stDeviceId] = false;
           }
         });
-<<<<<<< HEAD
-        setDeviceStates(initialStates);
-=======
-
         setDeviceStates(updatedStates);
-        localStorage.setItem('deviceStates', JSON.stringify(updatedStates));
+        localStorage.setItem("deviceStates", JSON.stringify(updatedStates));
 
         // TV가 켜져있는 상태로 초기화되었다면 타이머 시작
-        const tvDevice = devices.find((device: any) => device.category === 'Television');
+        const tvDevice = devices.find(
+          (device: any) => device.category === "Television"
+        );
         if (tvDevice && updatedStates[tvDevice.stDeviceId]) {
           controlTvPowerTimer(true);
-          console.log('📺 초기화 시 TV가 켜져있어서 전력 타이머 시작');
+          console.log("📺 초기화 시 TV가 켜져있어서 전력 타이머 시작");
         }
-
->>>>>>> 41b9c29c6e6a1035ac84b8bf1423f80a941dc00b
       } catch (error) {
         console.error("❌ 사용자 기기 목록 조회 오류:", error);
       } finally {
-        console.log('🏁 기기 목록 로딩 완료');
+        console.log("🏁 기기 목록 로딩 완료");
         setIsLoadingDevices(false);
       }
     };
@@ -289,19 +302,13 @@ export default function Home() {
     const newState = !currentState;
 
     // 임시로 상태만 토글 (control API 없음)
-<<<<<<< HEAD
-    setDeviceStates((prev) => ({
-      ...prev,
-      [stDeviceId]: newState,
-    }));
-=======
-    setDeviceStates(prev => {
+    setDeviceStates((prev) => {
       const newStates = {
         ...prev,
-        [stDeviceId]: newState
+        [stDeviceId]: newState,
       };
       // localStorage에 상태 저장
-      localStorage.setItem('deviceStates', JSON.stringify(newStates));
+      localStorage.setItem("deviceStates", JSON.stringify(newStates));
       return newStates;
     });
 
@@ -309,9 +316,8 @@ export default function Home() {
     const tvDevice = getTvDevice();
     if (tvDevice && stDeviceId === tvDevice.stDeviceId) {
       controlTvPowerTimer(newState);
-      console.log(`📺 수동 TV 전력 타이머 ${newState ? '시작' : '정지'}`);
+      console.log(`📺 수동 TV 전력 타이머 ${newState ? "시작" : "정지"}`);
     }
->>>>>>> 41b9c29c6e6a1035ac84b8bf1423f80a941dc00b
   };
 
   // 요금 계산 로직 - useMemo로 의존성 관리
@@ -321,7 +327,7 @@ export default function Home() {
     let totalEnergyWh = 0;
 
     // 모든 기기의 전력량 합계 계산
-    Object.values(devicePowerData).forEach(data => {
+    Object.values(devicePowerData).forEach((data) => {
       totalEnergyWh += data.energy;
     });
 
@@ -332,12 +338,13 @@ export default function Home() {
     const totalEnergyKwh = totalEnergyWh / 1000;
     const estimatedCost = totalEnergyKwh * UNIT_PRICE; // 소수점까지 정확히 계산
 
-    const deviceCount = Object.keys(devicePowerData).length + (tvPowerData.energy > 0 ? 1 : 0);
+    const deviceCount =
+      Object.keys(devicePowerData).length + (tvPowerData.energy > 0 ? 1 : 0);
 
     return {
       totalEnergyKwh: Math.round(totalEnergyKwh * 100) / 100, // 소수점 둘째 자리까지
       estimatedCost: Math.round(estimatedCost * 100) / 100, // 소수점 둘째 자리까지
-      deviceCount
+      deviceCount,
     };
   }, [devicePowerData, tvPowerData.energy]); // 의존성 배열에 tvPowerData.energy 추가
 
@@ -652,19 +659,21 @@ export default function Home() {
           const eventData = JSON.parse(event.data);
 
           // 기기 상태 업데이트 처리 - switch 타입 메시지 처리
-          if (eventData.type === 'switch' && eventData.eventData?.stDeviceId) {
+          if (eventData.type === "switch" && eventData.eventData?.stDeviceId) {
             const deviceId = eventData.eventData.stDeviceId;
-            const isOn = eventData.value === 'on';
+            const isOn = eventData.value === "on";
 
-            console.log(`🔄 기기 상태 변경: ${eventData.deviceName} (${deviceId}) → ${isOn ? 'ON' : 'OFF'}`);
+            console.log(
+              `🔄 기기 상태 변경: ${eventData.deviceName} (${deviceId}) → ${isOn ? "ON" : "OFF"}`
+            );
 
-            setDeviceStates(prev => {
+            setDeviceStates((prev) => {
               const newStates = {
                 ...prev,
-                [deviceId]: isOn
+                [deviceId]: isOn,
               };
               // localStorage에 상태 저장
-              localStorage.setItem('deviceStates', JSON.stringify(newStates));
+              localStorage.setItem("deviceStates", JSON.stringify(newStates));
               return newStates;
             });
 
@@ -672,35 +681,45 @@ export default function Home() {
             const tvDevice = getTvDevice();
             if (tvDevice && deviceId === tvDevice.stDeviceId) {
               controlTvPowerTimer(isOn);
-              console.log(`📺 TV 전력 타이머 ${isOn ? '시작' : '정지'}`);
+              console.log(`📺 TV 전력 타이머 ${isOn ? "시작" : "정지"}`);
             }
           }
 
           // 전력 소비 보고서 처리 - powerConsumptionReport 타입 메시지 처리
-          if (eventData.type === 'powerConsumptionReport' && eventData.eventData?.stDeviceId) {
+          if (
+            eventData.type === "powerConsumptionReport" &&
+            eventData.eventData?.stDeviceId
+          ) {
             const deviceId = eventData.eventData.stDeviceId;
             const powerData = eventData.powerData;
 
-            console.log(`⚡ 전력 데이터 업데이트: ${eventData.deviceName} (${deviceId})`);
-            console.log(`   에너지: ${powerData.energy} Wh, 전력: ${powerData.power} W`);
+            console.log(
+              `⚡ 전력 데이터 업데이트: ${eventData.deviceName} (${deviceId})`
+            );
+            console.log(
+              `   에너지: ${powerData.energy} Wh, 전력: ${powerData.power} W`
+            );
 
-            setDevicePowerData(prev => {
+            setDevicePowerData((prev) => {
               const newData = {
                 ...prev,
                 [deviceId]: {
                   energy: powerData.energy,
                   power: powerData.power,
                   deviceName: eventData.deviceName,
-                  lastUpdated: eventData.timestamp
-                }
+                  lastUpdated: eventData.timestamp,
+                },
               };
 
               // localStorage에 날짜와 함께 저장
               const today = new Date().toDateString();
-              localStorage.setItem('devicePowerData', JSON.stringify({
-                data: newData,
-                date: today
-              }));
+              localStorage.setItem(
+                "devicePowerData",
+                JSON.stringify({
+                  data: newData,
+                  date: today,
+                })
+              );
 
               return newData;
             });
@@ -713,10 +732,13 @@ export default function Home() {
 
             // localStorage에 날짜와 함께 저장
             const today = new Date().toDateString();
-            localStorage.setItem('realTimePrice', JSON.stringify({
-              price: eventData.currentPrice,
-              date: today
-            }));
+            localStorage.setItem(
+              "realTimePrice",
+              JSON.stringify({
+                price: eventData.currentPrice,
+                date: today,
+              })
+            );
           }
         } catch (error) {
           console.error("❌ SSE 이벤트 파싱 오류:", error);
@@ -965,7 +987,11 @@ export default function Home() {
                     }}
                   >
                     <CountingNumber
-                      value={realTimePrice > 0 ? realTimePrice : billingData.monthlyExpectedBill}
+                      value={
+                        realTimePrice > 0
+                          ? realTimePrice
+                          : billingData.monthlyExpectedBill
+                      }
                       duration={800}
                       formatNumber={(num) => num.toFixed(2)}
                       style={{
@@ -974,16 +1000,7 @@ export default function Home() {
                         color: "white",
                         lineHeight: "1",
                       }}
-<<<<<<< HEAD
-                    >
-                      {(realTimePrice > 0
-                        ? realTimePrice
-                        : billingData.monthlyExpectedBill
-                      ).toLocaleString()}
-                    </span>
-=======
                     />
->>>>>>> 41b9c29c6e6a1035ac84b8bf1423f80a941dc00b
                     <span
                       style={{
                         fontFamily: "Paperlogy-5Medium, sans-serif",
@@ -1182,23 +1199,28 @@ export default function Home() {
         }}
       >
         {isLoadingDevices ? (
-          <div style={{
-            width: '100%',
-            height: '100%',
-            position: 'relative',
-            backgroundImage: 'url(/images/room_bg.png)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            padding: '5px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              position: "relative",
+              backgroundImage: "url(/images/room_bg.png)",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              padding: "5px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <DeviceLoader />
           </div>
         ) : (
-          <LayoutGrid deviceData={getDynamicDeviceData()} costData={calculateEstimatedCost} />
+          <LayoutGrid
+            deviceData={getDynamicDeviceData()}
+            costData={calculateEstimatedCost}
+          />
         )}
       </div>
     </div>

@@ -41,7 +41,7 @@ interface AppliancesButtonsProps {
   devices: Array<{
     deviceId: number;
     userId: number;
-    productId: string | null;
+    productId: number | null;
     stDeviceId: string;
     deviceName: string;
     modelName: string | null;
