@@ -44,6 +44,7 @@ export default function UserInfo() {
   useEffect(() => {
     if (profileData?.data) {
       setHouseholdMembers(profileData.data.householdMembers || 1);
+      setProfileName(profileData.data.houseName || ""); // 기존 프로필명 불러오기
     }
   }, [profileData]);
 
@@ -294,6 +295,14 @@ export default function UserInfo() {
   const handleSaveProfile = async () => {
     try {
       setUploading(true);
+
+      // 프로필명 유효성 검사
+      const finalProfileName = profileName || profileData?.data.houseName || "";
+      if (finalProfileName.length < 1 || finalProfileName.length > 30) {
+        alert("프로필명은 1글자 이상 30글자 이하로 입력해주세요.");
+        setUploading(false);
+        return;
+      }
 
       let profileImageUrl = profileData?.data.profileImageUrl || "";
 
