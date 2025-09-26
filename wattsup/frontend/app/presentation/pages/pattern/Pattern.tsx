@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ToggleSwitch } from "../../components/atoms";
 import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
@@ -26,14 +26,22 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
+import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 // import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
 
 export default function ConsumptionPattern() {
   // 토글 스위치 상태 관리
   const [viewMode, setViewMode] = useState<"left" | "right">("left");
 
-  // 기기 선택 상태 관리
-  const [selectedAppliance, setSelectedAppliance] = useState("냉장고");
+  // 기기 선택 상태 관리 (deviceId로 변경)
+  const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
+
+  // 기기 데이터 가져오기
+  const {
+    appliances,
+    loading: appliancesLoading,
+    fetchAppliances,
+  } = useAppliances();
 
   // 당월 1일부터 어제까지의 일수 계산 (현재 사용되지 않음)
   // const getMonthlyDays = () => {
@@ -95,7 +103,12 @@ export default function ConsumptionPattern() {
 
   const [baseDate] = useState(getYesterday());
 
-  // 카테고리를 실제 기기명으로 매핑
+  // 선택된 기기 정보 가져오기
+  const selectedDevice = appliances.find(
+    (device) => device.deviceId === selectedDeviceId
+  );
+
+  // 카테고리를 실제 기기명으로 매핑 (기존 로직 유지)
   const getDeviceNameByCategory = (category: string): string => {
     const deviceMap: { [key: string]: string } = {
       냉장고: "LG 디오스 냉장고",
@@ -107,59 +120,66 @@ export default function ConsumptionPattern() {
   };
 
   // 개별 기기 패턴 계산
-  const calculateDevicePattern = (category: string) => {
-    // 캐시 확인
-    if (PatternCacheManager.hasDevicePatternCache(category)) {
-      const cachedDevicePattern =
-        PatternCacheManager.getCachedDevicePattern(category);
-      if (cachedDevicePattern) {
-        console.log(`📱 ${category} 패턴: 캐시에서 로드`);
-        setDevicePatternAnalysis(cachedDevicePattern);
-        return;
+  const calculateDevicePattern = useCallback(
+    (deviceId: number | null) => {
+      if (!deviceId || !selectedDevice) return;
+
+      const category = selectedDevice.category;
+
+      // 캐시 확인
+      if (PatternCacheManager.hasDevicePatternCache(category)) {
+        const cachedDevicePattern =
+          PatternCacheManager.getCachedDevicePattern(category);
+        if (cachedDevicePattern) {
+          console.log(`📱 ${category} 패턴: 캐시에서 로드`);
+          setDevicePatternAnalysis(cachedDevicePattern);
+          return;
+        }
       }
-    }
 
-    console.log(`🔄 ${category} 패턴: 새로 계산`);
+      console.log(`🔄 ${category} 패턴: 새로 계산`);
 
-    const deviceName = getDeviceNameByCategory(category);
-    const data = mockMonthlyReportData as MonthlyReportResponse;
+      const deviceName = selectedDevice.deviceName;
+      const data = mockMonthlyReportData as MonthlyReportResponse;
 
-    const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
-      data,
-      deviceName,
-      baseDate
-    );
-    const mostUsedDay = calculateSingleDeviceMostUsedDay(
-      data,
-      deviceName,
-      baseDate
-    );
-    const efficiency = calculateDeviceEfficiency(data, deviceName, baseDate);
+      const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
+        data,
+        deviceName,
+        baseDate
+      );
+      const mostUsedDay = calculateSingleDeviceMostUsedDay(
+        data,
+        deviceName,
+        baseDate
+      );
+      const efficiency = calculateDeviceEfficiency(data, deviceName, baseDate);
 
-    // 차트 데이터 생성 (전주 월~일)
-    const { chartData, dateRange } = convertDeviceDataForChart(
-      data,
-      deviceName,
-      baseDate
-    );
+      // 차트 데이터 생성 (전주 월~일)
+      const { chartData, dateRange } = convertDeviceDataForChart(
+        data,
+        deviceName,
+        baseDate
+      );
 
-    // 주 이용 시간은 임시로 고정값 사용 (API 연결 후 계산 로직 추가 예정)
-    const peakTime = "오후";
+      // 주 이용 시간은 임시로 고정값 사용 (API 연결 후 계산 로직 추가 예정)
+      const peakTime = "오후";
 
-    const calculatedDevicePattern = {
-      weeklyAverageHours,
-      mostUsedDay,
-      efficiency,
-      peakTime,
-      chartData,
-      dateRange,
-    };
+      const calculatedDevicePattern = {
+        weeklyAverageHours,
+        mostUsedDay,
+        efficiency,
+        peakTime,
+        chartData,
+        dateRange,
+      };
 
-    setDevicePatternAnalysis(calculatedDevicePattern);
+      setDevicePatternAnalysis(calculatedDevicePattern);
 
-    // 계산 결과 캐시에 저장
-    PatternCacheManager.saveDevicePattern(category, calculatedDevicePattern);
-  };
+      // 계산 결과 캐시에 저장
+      PatternCacheManager.saveDevicePattern(category, calculatedDevicePattern);
+    },
+    [selectedDevice, baseDate]
+  );
 
   useEffect(() => {
     const fetchPatternData = async () => {
@@ -220,8 +240,15 @@ export default function ConsumptionPattern() {
 
   // 기기 선택 변경 시 개별 기기 패턴 계산
   useEffect(() => {
-    calculateDevicePattern(selectedAppliance);
-  }, [selectedAppliance, baseDate]);
+    calculateDevicePattern(selectedDeviceId);
+  }, [selectedDeviceId, calculateDevicePattern]);
+
+  // 첫 번째 기기를 기본 선택으로 설정
+  useEffect(() => {
+    if (appliances.length > 0 && !selectedDeviceId) {
+      setSelectedDeviceId(appliances[0].deviceId);
+    }
+  }, [appliances, selectedDeviceId]);
 
   // 실제 누적 데이터 생성
   const monthlyData = convertToMonthlyData(
@@ -438,8 +465,10 @@ export default function ConsumptionPattern() {
             }}
           >
             <AppliancesButtons
-              selectedAppliance={selectedAppliance}
-              onApplianceSelect={setSelectedAppliance}
+              devices={appliances}
+              selectedDeviceId={selectedDeviceId || undefined}
+              onDeviceSelect={setSelectedDeviceId}
+              loading={appliancesLoading}
             />
           </div>
 
@@ -495,7 +524,7 @@ export default function ConsumptionPattern() {
             <UsageButtons
               weeklyAverageHours={devicePatternAnalysis.weeklyAverageHours}
               mostUsedDay={devicePatternAnalysis.mostUsedDay.day}
-              mostUsedDevice={selectedAppliance}
+              mostUsedDevice={selectedDevice?.deviceName || "기기"}
               efficiency={devicePatternAnalysis.efficiency}
               peakTime={devicePatternAnalysis.peakTime}
               isDeviceView={true}
@@ -603,7 +632,7 @@ export default function ConsumptionPattern() {
           >
             <ChartTotal
               chartData={devicePatternAnalysis.chartData}
-              deviceName={getDeviceNameByCategory(selectedAppliance)}
+              deviceName={selectedDevice?.deviceName || "기기"}
             />
           </div>
 
