@@ -291,7 +291,6 @@ class MCPHttpAgent:
             raise MCPConnectionError(f"Anthropic/MCP 연결 실패: {e}") from e
 
         except httpx.HTTPStatusError as e:
-            # 4xx/5xx → 프로토콜/상태 오류
             status = e.response.status_code
             text = e.response.text
             req_id = None
@@ -302,18 +301,14 @@ class MCPHttpAgent:
                 pass
             logger.error("[Remote MCP] HTTP %s POST %s request_id=%s\nResponse: %s",
                          status, e.request.url, req_id, _preview(text, 800))
-            raise MCPProtocolError(f"Anthropic/MCP HTTP 상태 오류: {status}") from e
+            # ★ 상태코드 포함해서 올리기
+            raise MCPProtocolError(f"Anthropic/MCP HTTP 상태 오류: {status}", status_code=status) from e
 
         except httpx.InvalidURL as e:
-            raise MCPProtocolError(f"Anthropic/MCP URL 오류: {e}") from e
+            raise MCPProtocolError(f"Anthropic/MCP URL 오류: {e}", status_code=None) from e
 
         except httpx.HTTPError as e:
-            # 그 외 httpx 에러 → 프로토콜 범주
-            raise MCPProtocolError(f"Anthropic/MCP HTTP 호출 오류: {e}") from e
-
-        except json.JSONDecodeError as e:
-            # 응답 JSON 파싱 실패
-            raise MCPResponseError(f"Anthropic/MCP 응답 JSON 파싱 실패: {e}") from e
+            raise MCPProtocolError(f"Anthropic/MCP HTTP 호출 오류: {e}", status_code=None) from e
 
         # 4) 최종 결과 (Redis)
         from app.databases.database import db_manager

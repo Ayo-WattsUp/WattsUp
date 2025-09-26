@@ -291,27 +291,41 @@ async def health_check():
 # 추천 실행 엔드포인트
 # (내부: /recommendations/run, 외부: /ai/recommendations/run)
 # ────────────────────────────────────────────────────────────────────────────────
+FALLBACK_STATUS_CODES = {400, 401, 403, 404, 409, 422, 429}
+
 @app.post("/recommendations/run", response_model=MCPRecommendationResponse)
 async def run_recommendations(request: MCPRecommendationRequest):
+    from app.services.reco_fallback import _fallback_recommendation_pipeline
     try:
         logger.info("추천 실행: user %s, device %s", request.userId, request.deviceId)
         result = await _execute_mcp_recommendation_pipeline(request)
         return result
 
-    except MCPConnectionError as mcp_err:
-        logger.warning("MCP 연결 실패, 폴백 실행: %s", mcp_err)
-        # 여기서 _fallback_recommendation_pipeline 호출 붙일 예정
-        # return await _fallback_recommendation_pipeline(request)
-        raise  # (지금 단계에선 폴백 미구현이므로 일단 재전파)
+    except MCPConnectionError as mcp_conn_err:
+        logger.warning("MCP 연결 실패, 폴백 실행: %s", mcp_conn_err)
+        
+        return await _fallback_recommendation_pipeline(request)
+        
+
+    except MCPProtocolError as proto_err:
+        sc = getattr(proto_err, "status_code", None)
+        # ★ 상태코드로 폴백 여부 판단
+        if sc in FALLBACK_STATUS_CODES or (isinstance(sc, int) and 500 <= sc <= 599):
+            logger.warning("MCP 프로토콜 오류(%s), 폴백 실행: %s", sc, proto_err)
+            # TODO: 폴백 파이프라인 연결
+            return await _fallback_recommendation_pipeline(request)
+            # raise
+        else:
+            logger.error("MCP 프로토콜 오류(%s): %s", sc, proto_err)
+            raise HTTPException(status_code=500, detail=f"MCP 오류: {str(proto_err)}")
 
     except MCPError as mcp_other:
-        logger.error("MCP 계층 오류: %s", mcp_other)
+        logger.error("MCP 계층 일반 오류: %s", mcp_other)
         raise HTTPException(status_code=500, detail=f"MCP 오류: {str(mcp_other)}")
 
     except Exception as e:
         logger.error("추천 실행 오류: %s", e)
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
-
 # ────────────────────────────────────────────────────────────────────────────────
 # 추천 파이프라인 내부 실행
 # ────────────────────────────────────────────────────────────────────────────────
