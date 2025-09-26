@@ -121,7 +121,7 @@ export default function UsageButtons({
     },
     {
       label: "주 이용 시간",
-      value: "오후",
+      value: peakTime,
       backgroundColor: "#10b981", // 에메랄드
     },
     {
