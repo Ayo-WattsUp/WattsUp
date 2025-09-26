@@ -6,31 +6,35 @@ interface ApplianceButtonProps {
   icon: React.ReactNode;
   isSelected: boolean;
   onClick: () => void;
+  disabled?: boolean;
 }
 
 const ApplianceButton = ({
   icon,
   isSelected,
   onClick,
+  disabled = false,
 }: ApplianceButtonProps) => (
   <button
-    onClick={onClick}
+    onClick={disabled ? undefined : onClick}
+    disabled={disabled}
     style={{
       width: "65px",
       height: "65px",
       borderRadius: "50%",
-      backgroundColor: isSelected ? "#2196F3" : "white", // 선택시 파란색, 기본 흰색
-      border: "none", // 테두리 없음
+      backgroundColor: disabled ? "#f3f4f6" : isSelected ? "#2196F3" : "white",
+      border: "none",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
       gap: "0px",
-      cursor: "pointer",
+      cursor: disabled ? "not-allowed" : "pointer",
       transition: "all 0.2s ease",
-      boxShadow: "0 2px 4px rgba(0, 0, 0, 0.1)", // 살짝 그림자 추가
-      transform: "none", // transform 제거로 잘림 방지
+      boxShadow: disabled ? "none" : "0 2px 4px rgba(0, 0, 0, 0.1)",
+      transform: "none",
       flexShrink: 0,
+      opacity: disabled ? 0.5 : 1,
     }}
   >
     {icon}
@@ -61,8 +65,12 @@ export default function AppliancesButtons({
   onDeviceSelect,
   loading = false,
 }: AppliancesButtonsProps) {
-  const getApplianceIcon = (category: string, isSelected: boolean) => {
-    const iconColor = isSelected ? "white" : "#2196F3";
+  const getApplianceIcon = (
+    category: string,
+    isSelected: boolean,
+    disabled: boolean = false
+  ) => {
+    const iconColor = disabled ? "#9ca3af" : isSelected ? "white" : "#2196F3";
     const iconSize = 32;
 
     switch (category) {
@@ -81,60 +89,67 @@ export default function AppliancesButtons({
     }
   };
 
-  // API에서 받은 실제 기기 데이터 사용
-  const appliances = devices.map((device) => ({
-    deviceId: device.deviceId,
-    deviceName: device.deviceName,
-    category: device.category,
+  // 카테고리별로 기기 분류
+  const categoryGroups = devices.reduce(
+    (acc, device) => {
+      const category = device.category;
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push({
+        deviceId: device.deviceId,
+        deviceName: device.deviceName,
+        category: device.category,
+      });
+      return acc;
+    },
+    {} as Record<
+      string,
+      Array<{ deviceId: number; deviceName: string; category: string }>
+    >
+  );
+
+  // 모든 카테고리 정의 (기기가 없어도 표시)
+  const allCategories = [
+    "AirConditioner",
+    "Television",
+    "Washer",
+    "Dryer",
+    "Refrigerator",
+  ];
+
+  // 카테고리별로 하나씩만 표시 (기기가 있으면 첫 번째 기기, 없으면 null)
+  const appliances = allCategories.map((category) => ({
+    category,
+    device: categoryGroups[category]?.[0] || null, // 첫 번째 기기만 또는 null
   }));
 
-  // 기기 개수가 0일 때 빈 상태 표시
-  if (appliances.length === 0) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: "100%",
-          height: "85px",
-          padding: "10px",
-          color: "#6b7280",
-          fontSize: "14px",
-          fontFamily: "Paperlogy-4Regular",
-        }}
-      >
-        등록된 기기가 없습니다
-      </div>
-    );
-  }
+  // 모든 카테고리에 기기가 없어도 버튼들을 표시 (회색으로)
 
   return (
     <div
       style={{
         display: "flex",
-        justifyContent: appliances.length <= 4 ? "space-between" : "flex-start",
+        justifyContent: "space-between",
         alignItems: "center",
         width: "100%",
-        minHeight: "85px", // 고정 높이로 변경하여 잘림 방지
-        padding: "10px", // 상하 패딩 추가
-        gap: "10px", // 기기 간 간격 추가
-        overflowX: appliances.length > 4 ? "auto" : "visible", // 5개 이상일 때 가로 스크롤
-        overflowY: "hidden",
-        scrollbarWidth: "thin", // Firefox
-        scrollbarColor: "#BBDEFB #E3F2FD", // Firefox 스크롤바 색상
+        minHeight: "85px",
+        padding: "10px",
+        gap: "10px",
       }}
     >
-      {appliances.map((appliance) => (
+      {appliances.map(({ category, device }) => (
         <ApplianceButton
-          key={appliance.deviceId}
-          label={appliance.deviceName}
+          key={category}
+          label={device?.deviceName || category}
           icon={getApplianceIcon(
-            appliance.category,
-            selectedDeviceId === appliance.deviceId
+            category,
+            device ? selectedDeviceId === device.deviceId : false,
+            !device
           )}
-          isSelected={selectedDeviceId === appliance.deviceId}
-          onClick={() => onDeviceSelect?.(appliance.deviceId)}
+          isSelected={device ? selectedDeviceId === device.deviceId : false}
+          onClick={() => device && onDeviceSelect?.(device.deviceId)}
+          disabled={!device}
         />
       ))}
 

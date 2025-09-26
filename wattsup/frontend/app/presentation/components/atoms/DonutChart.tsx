@@ -11,7 +11,12 @@ interface DonutChartProps {
   centerUnit?: string;
 }
 
-export default function DonutChart({ data, size = 185, centerText, centerUnit }: DonutChartProps) {
+export default function DonutChart({
+  data,
+  size = 185,
+  centerText,
+  centerUnit,
+}: DonutChartProps) {
   const total = data.reduce((sum, item) => sum + item.usage, 0);
   const centerX = size / 2;
   const centerY = size / 2;

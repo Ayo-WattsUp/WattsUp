@@ -33,23 +33,23 @@ export const useUserStore = create<UserStore>()(
           set({ isLoading: true });
           const userService = UserService.getInstance();
           const user = await userService.getCurrentUser();
-          
+
           console.log("✅ 사용자 정보 로드 성공:", user);
-          
+
           // 추가정보 입력이 안 됐으면 아직 사용자 계정 생성이 완료되지 않은 것이므로
           // 사용자 정보를 받지 않은 것으로 간주
           if (user.needsAdditionalInfo) {
             console.log("⚠️ 사용자 추가 정보 입력 필요");
             return;
           }
-          
+
           set({ user, isAuthenticated: true });
           console.log("🎉 사용자 인증 상태 설정 완료");
         } catch (error) {
           console.error("❌ 사용자 정보 로드 실패:", error);
           console.error("❌ 에러 상세:", {
-            message: error instanceof Error ? error.message : 'Unknown error',
-            stack: error instanceof Error ? error.stack : undefined
+            message: error instanceof Error ? error.message : "Unknown error",
+            stack: error instanceof Error ? error.stack : undefined,
           });
           get().removeUser();
         } finally {
@@ -69,6 +69,10 @@ export const useUserStore = create<UserStore>()(
         set({ isLoading: true });
 
         try {
+          // LocalStorage 초기화
+          localStorage.clear();
+          console.log("🧹 LocalStorage 초기화 완료");
+
           // UserService를 통한 로그아웃 호출
           const userService = UserService.getInstance();
           await userService.logout();

@@ -21,6 +21,10 @@ export class UserService {
   // 로그아웃
   async logout(): Promise<void> {
     try {
+      // LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       await userApi.logout();
     } catch (error) {
       console.error("로그아웃 중 오류:", error);
