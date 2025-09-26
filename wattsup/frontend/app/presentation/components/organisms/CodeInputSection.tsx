@@ -25,7 +25,7 @@ export default function CodeInputSection({
         marginTop: "10px",
         padding: "10px",
         boxSizing: "border-box",
-        marginBottom: "30px",
+        marginBottom: "10px",
         transition: "height 0.3s ease",
         overflow: "hidden",
       }}

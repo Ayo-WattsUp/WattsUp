@@ -37,7 +37,7 @@ export default function Home() {
     const fetchUserDevices = async () => {
       try {
         // userApi와 같은 방식으로 axios 사용
-        const { default: axios } = await import('axios');
+        const { default: axios } = await import("axios");
         const userHttpClient = axios.create({
           baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
           timeout: 10000,
@@ -47,7 +47,7 @@ export default function Home() {
           withCredentials: true,
         });
 
-        const response = await userHttpClient.get('/api/v1/devices');
+        const response = await userHttpClient.get("/api/v1/devices");
 
         setUserDevices(response.data.data || []);
 
@@ -57,7 +57,6 @@ export default function Home() {
           initialStates[device.stDeviceId] = false;
         });
         setDeviceStates(initialStates);
-
       } catch (error) {
         console.error("❌ 사용자 기기 목록 조회 오류:", error);
       }
@@ -77,12 +76,12 @@ export default function Home() {
       {} as Record<string, string>
     );
 
-    let locationId = cookies['locationId'];
+    let locationId = cookies["locationId"];
 
     // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
     if (!locationId) {
       try {
-        const { default: axios } = await import('axios');
+        const { default: axios } = await import("axios");
         const userHttpClient = axios.create({
           baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
           timeout: 10000,
@@ -92,7 +91,7 @@ export default function Home() {
           withCredentials: true,
         });
 
-        const userResponse = await userHttpClient.get('/api/v1/users/me');
+        const userResponse = await userHttpClient.get("/api/v1/users/me");
         locationId = userResponse.data.data?.locationId;
 
         if (!locationId) {
@@ -109,23 +108,23 @@ export default function Home() {
     const newState = !currentState;
 
     // 임시로 상태만 토글 (control API 없음)
-    setDeviceStates(prev => ({
+    setDeviceStates((prev) => ({
       ...prev,
-      [stDeviceId]: newState
+      [stDeviceId]: newState,
     }));
   };
 
   // 기기 카테고리별 컴포넌트 매핑
   const getCategoryMapping = (category: string): string => {
     const categoryMap: Record<string, string> = {
-      'AirConditioner': 'airConditioner',
-      'Television': 'television',
-      'Dryer': 'dryer',
-      'Washer': 'washingMachine',
+      AirConditioner: "airConditioner",
+      Television: "television",
+      Dryer: "dryer",
+      Washer: "washingMachine",
       // 추가 카테고리들
-      'Refrigerator': 'refrigerator',
+      Refrigerator: "refrigerator",
     };
-    return categoryMap[category] || 'unknown';
+    return categoryMap[category] || "unknown";
   };
 
   // 사용자 기기를 기반으로 LayoutGrid에 전달할 동적 데이터 생성
@@ -134,7 +133,7 @@ export default function Home() {
 
     userDevices.forEach((device) => {
       const componentType = getCategoryMapping(device.category);
-      if (componentType !== 'unknown') {
+      if (componentType !== "unknown") {
         deviceData[componentType] = {
           isOn: deviceStates[device.stDeviceId] || false,
           onToggle: () => toggleDevice(device.stDeviceId),
@@ -151,16 +150,22 @@ export default function Home() {
   const [touchEnd, setTouchEnd] = useState(0);
 
   // locationId를 이용한 자동 연결 처리 함수
-  const handleLocationIdConnection = async (locationId: string, source: string) => {
+  const handleLocationIdConnection = async (
+    locationId: string,
+    source: string
+  ) => {
     console.log(`🔄 ${source}에서 locationId 발견:`, locationId);
     console.log("🔄 connectionCode 발급을 위한 GET 요청 시작");
 
     try {
       // 1단계: locationId로 connectionCode 발급
-      const codeResponse = await fetch(`/smart/auth/code?locationId=${locationId}`, {
-        method: "GET",
-        credentials: "include",
-      });
+      const codeResponse = await fetch(
+        `/smart/auth/code?locationId=${locationId}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
 
       console.log("📡 connectionCode 발급 API 응답 상태:", codeResponse.status);
       const codeData = await codeResponse.json();
@@ -197,7 +202,7 @@ export default function Home() {
         // 임시: 응답에 토큰이 있다면 localStorage에 저장
         if (loginData.data.token) {
           console.log("💾 응답에서 토큰을 찾아 localStorage에 저장합니다.");
-          localStorage.setItem('jwt_token', loginData.data.token);
+          localStorage.setItem("jwt_token", loginData.data.token);
         }
 
         // 쿠키에서 WATTSUP_AUTH 확인
@@ -210,8 +215,11 @@ export default function Home() {
           {} as Record<string, string>
         );
 
-        if (cookies['WATTSUP_AUTH']) {
-          console.log("🎉 WATTSUP_AUTH 쿠키가 성공적으로 설정됨:", cookies['WATTSUP_AUTH']);
+        if (cookies["WATTSUP_AUTH"]) {
+          console.log(
+            "🎉 WATTSUP_AUTH 쿠키가 성공적으로 설정됨:",
+            cookies["WATTSUP_AUTH"]
+          );
         }
 
         console.log(`✅ ${source} 연동 프로세스 완료`);
@@ -340,7 +348,7 @@ export default function Home() {
       {} as Record<string, string>
     );
 
-    const cookieLocationId = cookies['locationId'];
+    const cookieLocationId = cookies["locationId"];
     if (cookieLocationId && !auth && !locationId) {
       handleLocationIdConnection(cookieLocationId, "OAuth 쿠키");
     }
@@ -369,12 +377,12 @@ export default function Home() {
         {} as Record<string, string>
       );
 
-      let locationId = cookies['locationId'];
+      let locationId = cookies["locationId"];
 
       // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
       if (!locationId) {
         try {
-          const { default: axios } = await import('axios');
+          const { default: axios } = await import("axios");
           const userHttpClient = axios.create({
             baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
             timeout: 10000,
@@ -384,7 +392,7 @@ export default function Home() {
             withCredentials: true,
           });
 
-          const userResponse = await userHttpClient.get('/api/v1/users/me');
+          const userResponse = await userHttpClient.get("/api/v1/users/me");
           locationId = userResponse.data.data?.locationId;
 
           if (!locationId) {
@@ -417,20 +425,21 @@ export default function Home() {
           const eventData = JSON.parse(event.data);
 
           // 기기 상태 업데이트 처리 - stDeviceId 기반
-          if (eventData.type === 'device_state_change') {
-            console.log(`🔄 기기 상태 변경: ${eventData.stDeviceId} → ${eventData.isOn ? 'ON' : 'OFF'}`);
-            setDeviceStates(prev => ({
+          if (eventData.type === "device_state_change") {
+            console.log(
+              `🔄 기기 상태 변경: ${eventData.stDeviceId} → ${eventData.isOn ? "ON" : "OFF"}`
+            );
+            setDeviceStates((prev) => ({
               ...prev,
-              [eventData.stDeviceId]: eventData.isOn
+              [eventData.stDeviceId]: eventData.isOn,
             }));
           }
 
           // 실시간 전력량/금액 업데이트 처리 (5분 단위)
-          if (eventData.type === 'power_usage_update') {
+          if (eventData.type === "power_usage_update") {
             console.log(`💰 실시간 요금 업데이트: ${eventData.currentPrice}원`);
             setRealTimePrice(eventData.currentPrice);
           }
-
         } catch (error) {
           console.error("❌ SSE 이벤트 파싱 오류:", error);
         }
@@ -442,11 +451,15 @@ export default function Home() {
         console.log("🔗 SSE 연결 상태:", eventSource.readyState);
 
         if (import.meta.env.DEV) {
-          console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
+          console.log(
+            "💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다."
+          );
           console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
         } else if (sseRetryCount < maxRetries) {
-          console.log(`🔄 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`);
-          setSseRetryCount(prev => prev + 1);
+          console.log(
+            `🔄 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`
+          );
+          setSseRetryCount((prev) => prev + 1);
 
           // 3초 후 재연결 시도
           setTimeout(() => {
@@ -474,10 +487,7 @@ export default function Home() {
   const { data: applianceUsage } = useApplianceUsage("monthly");
 
   // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
-  const {
-    data: billingForecast,
-    error: billingError,
-  } = useBillingForecast(1);
+  const { data: billingForecast, error: billingError } = useBillingForecast(1);
 
   // 에러 상태 처리
   if (userError) {
@@ -558,24 +568,8 @@ export default function Home() {
     return `기준: ${monthString}.01 ~ ${monthString}.${yesterdayDate}`;
   };
 
-  // 사용자 정보 표시
-  const userInfo = currentUser ? (
-    <div
-      style={{
-        padding: "10px",
-        marginBottom: "10px",
-        backgroundColor: "#f0f0f0",
-        borderRadius: "5px",
-      }}
-    >
-      <div>안녕하세요, {currentUser.name}님!</div>
-      {userTitle && (
-        <div style={{ fontSize: "14px", color: "#666" }}>
-          현재 칭호: {userTitle.title}
-        </div>
-      )}
-    </div>
-  ) : null;
+  // 사용자 정보 표시 (제거됨)
+  const userInfo = null;
 
   const cardData = [
     {
@@ -654,7 +648,11 @@ export default function Home() {
                 <div style={{ position: "relative" }}>
                   <CardTitle
                     icon={cardData[currentSlide].icon}
-                    title={realTimePrice > 0 ? "실시간 누적 요금" : cardData[currentSlide].title}
+                    title={
+                      realTimePrice > 0
+                        ? "실시간 누적 요금"
+                        : cardData[currentSlide].title
+                    }
                   />
                   {realTimePrice > 0 && (
                     <div
@@ -696,7 +694,10 @@ export default function Home() {
                         lineHeight: "1",
                       }}
                     >
-                      {(realTimePrice > 0 ? realTimePrice : billingData.monthlyExpectedBill).toLocaleString()}
+                      {(realTimePrice > 0
+                        ? realTimePrice
+                        : billingData.monthlyExpectedBill
+                      ).toLocaleString()}
                     </span>
                     <span
                       style={{

@@ -118,6 +118,21 @@ export default function UserInfo() {
     }
   };
 
+  const handleLogout = () => {
+    if (window.confirm("로그아웃하시겠습니까?")) {
+      // 쿠키 삭제 및 로그아웃 처리
+      document.cookie =
+        "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie =
+        "refreshToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      document.cookie =
+        "WATTSUP_AUTH=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+
+      // 로그인 페이지로 이동
+      navigate("/login");
+    }
+  };
+
   const handleDeviceYearUpdate = async (
     updatedDevices: { deviceId: number; releaseYear: string }[]
   ) => {
@@ -338,6 +353,7 @@ export default function UserInfo() {
       codeInput={codeInput}
       onCodeChange={setCodeInput}
       onCodeConnect={handleAccountConnect}
+      onLogout={handleLogout}
     />
   );
 }
