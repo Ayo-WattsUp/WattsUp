@@ -21,6 +21,8 @@ from app.adapters.mcp_tools import router as mcp_tools_router
 from app.adapters.user_metadata_router import router as user_metadata_router
 from app.schemas.recommendation import MCPRecommendationRequest, MCPRecommendationResponse
 from app.adapters.external_api_client import BusinessAPIClient
+from app.services.mcp_exceptions import MCPError, MCPConnectionError, MCPProtocolError, MCPResponseError
+
 
 # ────────────────────────────────────────────────────────────────────────────────
 # 로깅 설정
@@ -295,6 +297,17 @@ async def run_recommendations(request: MCPRecommendationRequest):
         logger.info("추천 실행: user %s, device %s", request.userId, request.deviceId)
         result = await _execute_mcp_recommendation_pipeline(request)
         return result
+
+    except MCPConnectionError as mcp_err:
+        logger.warning("MCP 연결 실패, 폴백 실행: %s", mcp_err)
+        # 여기서 _fallback_recommendation_pipeline 호출 붙일 예정
+        # return await _fallback_recommendation_pipeline(request)
+        raise  # (지금 단계에선 폴백 미구현이므로 일단 재전파)
+
+    except MCPError as mcp_other:
+        logger.error("MCP 계층 오류: %s", mcp_other)
+        raise HTTPException(status_code=500, detail=f"MCP 오류: {str(mcp_other)}")
+
     except Exception as e:
         logger.error("추천 실행 오류: %s", e)
         raise HTTPException(status_code=500, detail=f"추천 생성 중 오류 발생: {str(e)}")
@@ -306,41 +319,33 @@ async def _execute_mcp_recommendation_pipeline(
         request: MCPRecommendationRequest
     ) -> MCPRecommendationResponse:
     """MCP 추천 파이프라인 실행 (sync/async 안전 호출 + 타입 보정 + 자세한 로깅)"""
+    print("######### MCP 파이프라인 실행 #########")
+
+    user_id = getattr(request, "userId", getattr(request, "user_id", None))
+    device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
+    device_type = getattr(request, "deviceType", getattr(request, "category", None))
+
+    if user_id is None or device_id is None:
+        # 이건 MCP 문제가 아니라 요청 유효성 문제 → 일반 예외로 둔다.
+        raise ValueError("userId/deviceId가 누락되었습니다.")
+
+    # 엔트리
+    func = getattr(mcp_agent, "execute_recommendation", None)
+    if func is None:
+        # MCP 에이전트 배선 문제 → 프로토콜 성격으로 격상할 수도 있으나 일반 예외로 둬도 됨
+        raise RuntimeError("mcp_agent에 execute_recommendation이 없습니다.")
+
+    logger.info("execute_recommendation callable=%r is_coro=%s",
+                func, inspect.iscoroutinefunction(func))
+
     try:
-        print("######### MCP 파이프라인 실행 #########")
-
-        user_id = getattr(request, "userId", getattr(request, "user_id", None))
-        device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
-        device_type = getattr(request, "deviceType", getattr(request, "category", None))
-
-        if user_id is None or device_id is None:
-            raise ValueError("userId/deviceId가 누락되었습니다.")
-
-        # 엔트리 선택
-        func = getattr(mcp_agent, "execute_recommendation", None) \
-               or getattr(mcp_agent, "execute_recommendation_chain", None)
-        if func is None:
-            raise RuntimeError("mcp_agent에 execute_recommendation[_chain]이 없습니다.")
-
-        logger.info("execute_recommendation callable=%r is_coro=%s",
-                    func, inspect.iscoroutinefunction(func))
-
-        # 항상 먼저 호출 → 결과가 awaitable이면 await
-        try:
-            result = func(user_id=user_id, device_id=device_id, device_type=device_type)
-        except Exception as call_err:
-            logger.exception("execute_recommendation 호출 중 예외: %s", call_err)
-            raise
-
+        # 호출(동기/비동기 모두 지원)
+        result = func(user_id=user_id, device_id=device_id, device_type=device_type)
         logger.info("execute_recommendation 반환타입=%s awaitable=%s",
                     type(result), inspect.isawaitable(result))
 
         if inspect.isawaitable(result):
-            try:
-                result = await result
-            except Exception as await_err:
-                logger.exception("execute_recommendation await 중 예외: %s", await_err)
-                raise
+            result = await result
 
         if not isinstance(result, dict):
             raise TypeError(f"MCP agent 결과가 dict가 아닙니다: {type(result)} -> {result!r}")
@@ -355,9 +360,15 @@ async def _execute_mcp_recommendation_pipeline(
 
         return MCPRecommendationResponse(productId=product_id, score=score, rationale=rationale)
 
+    # ── MCP 전용 예외는 그대로 재전파: 엔드포인트에서 폴백 분기 ──
+    except (MCPConnectionError, MCPProtocolError, MCPResponseError, MCPError):
+        raise
+
+    # ── 그 외 일반 예외는 로깅 후 상위로 그대로 올려 500 처리 ──
     except Exception as e:
         logger.error("MCP 추천 파이프라인 오류: %s\n%s", e, traceback.format_exc())
-        return MCPRecommendationResponse(productId="error_001", score=0.0, rationale=f"오류: {e}")
+        raise
+
 
 # ────────────────────────────────────────────────────────────────────────────────
 # 사용자 메타데이터 관련 엔드포인트들
@@ -405,326 +416,6 @@ async def get_user_metadata_cache_stats():
         logger.error("캐시 통계 조회 오류: %s", str(e))
         raise HTTPException(status_code=500, detail=str(e))
         
-# @app.get("/pipeline/status")
-# async def get_pipeline_status():
-#     from app.workers.daily_pipeline import DailyPipelineWorker
-#     return DailyPipelineWorker.get_status()
-# @app.get("/debug/window/status")
-# async def get_window_status():
-#     """슬라이딩 윈도우 상태 조회"""
-#     from app.services.state import window_store
-    
-#     devices = window_store.devices()
-#     status = {}
-    
-#     for device_id in devices:
-#         status[device_id] = {
-#             "window_size": window_store.window_size(device_id),
-#             "is_ready": window_store.is_ready(device_id),
-#             "days": [sample.day for sample in window_store.get_window(device_id)],
-#             "latest_day": window_store.get_window(device_id)[-1].day if window_store.get_window(device_id) else None
-#         }
-    
-#     return {
-#         "total_devices": len(devices),
-#         "devices": status,
-#         "timestamp": datetime.now().isoformat()
-#     }
-
-# @app.get("/debug/window/device/{device_id}")
-# async def get_device_window(device_id: str):
-#     """특정 디바이스의 윈도우 데이터 상세 조회"""
-#     from app.services.state import window_store
-    
-#     window_data = window_store.get_window(device_id)
-#     arrays = window_store.get_arrays(device_id)
-    
-#     return {
-#         "device_id": device_id,
-#         "window_size": window_store.window_size(device_id),
-#         "is_ready": window_store.is_ready(device_id),
-#         "samples": [
-#             {
-#                 "day": sample.day,
-#                 "total_wh": sample.total_wh,
-#                 "hourly_wh": sample.hourly_wh
-#             } for sample in window_data
-#         ],
-#         "arrays": {
-#             "hourly_shape": arrays[0].shape if len(arrays) > 0 else None,
-#             "totals_shape": arrays[1].shape if len(arrays) > 1 else None
-#         }
-#     }
-
-# @app.post("/debug/force-real-data")
-# async def force_real_data_collection(
-#     day: Optional[str] = Query(None, description="YYYY-MM-DD, 미지정 시 오늘"),
-#     house: Optional[str] = Query(None, description="특정 houseId만 처리"),
-#     force_refresh: bool = Query(True, description="캐시 무시하고 강제 새로고침"),
-#     run_inference: bool = Query(True, description="데이터 수집 후 추론 실행"),
-#     days: int = Query(14, description="수집할 일수 (N일치 데이터)", ge=1, le=30)
-# ):
-#     """
-#     실제 데이터를 강제로 수집하여 추론 실행
-#     - external=true로 설정하여 외부 API에서 최신 데이터 수집
-#     - dummy=false로 설정하여 더미 데이터 사용 안 함
-#     - days 파라미터로 N일치 데이터 수집 가능
-#     """
-#     client = BusinessAPIClient()
-#     try:
-#         # N일치 데이터 수집을 위한 커스텀 로직
-#         target_day = day or datetime.now().date().isoformat()
-#         logger.info(f"[ForceRealData] N일치 데이터 수집 시작: {days}일, 기준일: {target_day}")
-        
-#         # 1) N일치 operations 데이터 수집
-#         operations_data = []
-#         for i in range(days):
-#             current_day = (datetime.strptime(target_day, "%Y-%m-%d") - timedelta(days=i)).strftime("%Y-%m-%d")
-#             try:
-#                 day_operations = await client.fetch_all_users_metadata_today(current_day)
-#                 operations_data.extend(day_operations)
-#                 logger.info(f"[ForceRealData] {current_day} operations 수집: {len(day_operations)}개")
-#             except Exception as e:
-#                 logger.warning(f"[ForceRealData] {current_day} operations 수집 실패: {e}")
-        
-#         # 2) N일치 power-deltas 데이터 수집 및 슬라이딩 윈도우에 푸시
-#         from app.services.state import window_store
-#         pushed_total = 0
-#         ready_devices = 0
-        
-#         for i in range(days):
-#             current_day = (datetime.strptime(target_day, "%Y-%m-%d") - timedelta(days=i)).strftime("%Y-%m-%d")
-#             try:
-#                 # power-deltas 캐시 강제 새로고침
-#                 if force_refresh:
-#                     client._power_cache.pop(current_day, None)
-#                     await client._ensure_power_cache(current_day, force=True)
-                
-#                 # 각 집별로 데이터 수집 및 윈도우에 푸시
-#                 for house_meta in operations_data:
-#                     house_id = house_meta.get("houseId")
-#                     if house and house_id != house:
-#                         continue
-                    
-#                     power_data = await client.fetch_house_daily_power(house_id, current_day)
-#                     for device_data in power_data:
-#                         device_id = str(device_data.get("device_id", ""))
-#                         hourly_wh = device_data.get("hourly_wh", [])
-                        
-#                         if device_id and len(hourly_wh) == 24:
-#                             info = window_store.push_day(device_id, current_day, hourly_wh)
-#                             pushed_total += 1
-#                             if info["ready"]:
-#                                 ready_devices += 1
-                
-#                 logger.info(f"[ForceRealData] {current_day} power-deltas 처리 완료")
-#             except Exception as e:
-#                 logger.warning(f"[ForceRealData] {current_day} power-deltas 처리 실패: {e}")
-        
-#         # 3) 추론 실행 (선택사항)
-#         inference_result = None
-#         if run_inference:
-#             from app.services.state import inference_service
-#             # 모든 집에 대해 추론 실행
-#             for house_meta in operations_data:
-#                 house_id = house_meta.get("houseId")
-#                 if house and house_id != house:
-#                     continue
-#                 try:
-#                     house_inference = await inference_service.run_for_house_async(meta_today=house_meta)
-#                     if house_inference:
-#                         if inference_result is None:
-#                             inference_result = []
-#                         inference_result.extend(house_inference)
-#                 except Exception as e:
-#                     logger.warning(f"[ForceRealData] {house_id} 추론 실행 실패: {e}")
-        
-#         # 4) 윈도우 상태 조회
-#         devices = window_store.devices()
-#         window_status = {}
-#         for device_id in devices:
-#             window_status[device_id] = {
-#                 "window_size": window_store.window_size(device_id),
-#                 "is_ready": window_store.is_ready(device_id),
-#                 "latest_days": [sample.day for sample in window_store.get_window(device_id)]
-#             }
-            
-#         return {
-#             "status": "success",
-#             "message": f"실제 데이터 수집 및 추론 완료 ({days}일치)",
-#             "result": {
-#                 "days_collected": days,
-#                 "target_day": target_day,
-#                 "operations_houses": len(operations_data),
-#                 "pushed_device_days": pushed_total,
-#                 "ready_devices": ready_devices,
-#                 "window_status": window_status,
-#                 "inference_result": inference_result
-#             },
-#             "timestamp": datetime.now().isoformat()
-#         }
-#     finally:
-#         await client.close()
-
-# @app.get("/debug/mcp-config")
-# async def get_mcp_config():
-#     """
-#     MCP 설정값 확인 (디버깅용)
-#     """
-#     from app.services.mcp_http_agent import mcp_agent
-#     return {
-#         "mcp_http_url": mcp_agent.mcp_http_url,
-#         "api_base": mcp_agent.api_base,
-#         "model": mcp_agent.model,
-#         "api_key_set": bool(mcp_agent.api_key),
-#         "timestamp": datetime.now().isoformat()
-#     }
-
-# @app.get("/debug/mcp-ping")
-# async def debug_mcp_ping():
-#     """
-#     MCP 서버 연결 테스트 (디버깅용)
-#     """
-#     from app.services.mcp_http_agent import mcp_agent
-#     import httpx
-    
-#     try:
-#         # 프리플라이트 체크 시도
-#         candidates = mcp_agent._guess_openapi_candidates(mcp_agent.mcp_http_url)
-        
-#         results = []
-#         for url in candidates:
-#             try:
-#                 async with httpx.AsyncClient(timeout=10.0) as client:
-#                     response = await client.get(url, headers={"Accept": "application/json"})
-#                     results.append({
-#                         "url": url,
-#                         "status": response.status_code,
-#                         "success": response.status_code == 200,
-#                         "content_type": response.headers.get("content-type", ""),
-#                         "content_length": len(response.content) if response.content else 0
-#                     })
-#             except Exception as e:
-#                 results.append({
-#                     "url": url,
-#                     "status": "error",
-#                     "success": False,
-#                     "error": str(e)
-#                 })
-        
-#         return {
-#             "mcp_http_url": mcp_agent.mcp_http_url,
-#             "candidates": candidates,
-#             "test_results": results,
-#             "timestamp": datetime.now().isoformat()
-#         }
-#     except Exception as e:
-#         return {
-#             "error": str(e),
-#             "timestamp": datetime.now().isoformat()
-#         }
-
-# @app.post("/debug/mcp-test")
-# async def debug_mcp_test():
-#     """
-#     MCP 추천 파이프라인 테스트 (디버깅용)
-#     """
-#     from app.services.mcp_http_agent import mcp_agent
-    
-#     try:
-#         # 실제 추천 파이프라인 실행
-#         result = await mcp_agent.execute_recommendation(
-#             user_id=3,
-#             device_id=3,
-#             device_type="washer"
-#         )
-        
-#         return {
-#             "status": "success",
-#             "result": result,
-#             "timestamp": datetime.now().isoformat()
-#         }
-#     except Exception as e:
-#         import traceback
-#         return {
-#             "status": "error",
-#             "error": str(e),
-#             "traceback": traceback.format_exc(),
-#             "timestamp": datetime.now().isoformat()
-#         }
-
-# @app.get("/debug/anthropic-test")
-# async def debug_anthropic_test():
-#     """
-#     Anthropic API 직접 테스트 (디버깅용)
-#     """
-#     from app.services.mcp_http_agent import mcp_agent
-#     import httpx
-#     import json
-    
-#     try:
-#         # 간단한 Anthropic API 요청 테스트
-#         headers = {
-#             "x-api-key": mcp_agent.api_key,
-#             "anthropic-version": "2023-06-01",
-#             "content-type": "application/json",
-#             "accept": "application/json",
-#         }
-        
-#         request_body = {
-#             "model": mcp_agent.model,
-#             "max_tokens": 100,
-#             "messages": [{"role": "user", "content": "Hello, this is a test message."}]
-#         }
-        
-#         async with httpx.AsyncClient(timeout=30.0) as client:
-#             response = await client.post(
-#                 f"{mcp_agent.api_base}/api.anthropic.com/v1/messages",
-#                 headers=headers,
-#                 json=request_body
-#             )
-            
-#             return {
-#                 "status": "success",
-#                 "anthropic_status": response.status_code,
-#                 "anthropic_response": response.text[:500] if response.text else "No response body",
-#                 "headers": dict(response.headers),
-#                 "request_body": request_body,
-#                 "timestamp": datetime.now().isoformat()
-#             }
-            
-#     except Exception as e:
-#         import traceback
-#         return {
-#             "status": "error",
-#             "error": str(e),
-#             "traceback": traceback.format_exc(),
-#             "timestamp": datetime.now().isoformat()
-#         }
-
-# @app.get("/debug/mcp-prompt")
-# async def debug_mcp_prompt():
-#     """
-#     MCP 프롬프트 내용 확인 (디버깅용)
-#     """
-#     from app.services.mcp_http_agent import mcp_agent
-    
-#     try:
-#         prompt = mcp_agent._create_recommendation_prompt(3, 3, "washer")
-#         return {
-#             "status": "success",
-#             "prompt": prompt,
-#             "prompt_length": len(prompt),
-#             "timestamp": datetime.now().isoformat()
-#         }
-#     except Exception as e:
-#         import traceback
-#         return {
-#             "status": "error",
-#             "error": str(e),
-#             "traceback": traceback.format_exc(),
-#             "timestamp": datetime.now().isoformat()
-#         }
 
 @app.get("/debug/mcp-tools")
 async def debug_mcp_tools():
@@ -767,35 +458,6 @@ async def debug_mcp_tools():
             "timestamp": datetime.now().isoformat()
         }
 
-# @app.get("/debug/data-collection/status")
-# async def get_data_collection_status():
-#     """
-#     현재 데이터 수집 상태 및 슬라이딩 윈도우 상태 조회
-#     """
-#     from app.services.state import window_store
-#     from app.adapters.user_metadata_cache import user_metadata_cache
-    
-#     # 슬라이딩 윈도우 상태
-#     devices = window_store.devices()
-#     window_status = {}
-#     for device_id in devices:
-#         window_status[device_id] = {
-#             "window_size": window_store.window_size(device_id),
-#             "is_ready": window_store.is_ready(device_id),
-#             "latest_days": [sample.day for sample in window_store.get_window(device_id)]
-#         }
-    
-#     # 사용자 메타데이터 캐시 상태
-#     cache_stats = user_metadata_cache.get_cache_stats()
-    
-#     return {
-#         "window_store": {
-#             "total_devices": len(devices),
-#             "devices": window_status
-#         },
-#         "user_metadata_cache": cache_stats,
-#         "timestamp": datetime.now().isoformat()
-#     }
 
 
 @app.post("/debug/pipeline/run-once")

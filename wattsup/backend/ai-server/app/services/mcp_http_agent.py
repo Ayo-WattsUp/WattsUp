@@ -10,6 +10,8 @@ from urllib.parse import urlparse
 
 from pydantic.types import SecretStr
 from app.core.config import settings
+from app.services.mcp_exceptions import MCPConnectionError, MCPProtocolError, MCPResponseError
+
 
 logger = logging.getLogger(__name__)
 
@@ -284,7 +286,12 @@ class MCPHttpAgent:
                 resp.raise_for_status()
                 _ = resp.json()  # 필요 시 디버그
 
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.NetworkError) as e:
+            # 네트워크/타임아웃 → 연결 오류
+            raise MCPConnectionError(f"Anthropic/MCP 연결 실패: {e}") from e
+
         except httpx.HTTPStatusError as e:
+            # 4xx/5xx → 프로토콜/상태 오류
             status = e.response.status_code
             text = e.response.text
             req_id = None
@@ -295,7 +302,18 @@ class MCPHttpAgent:
                 pass
             logger.error("[Remote MCP] HTTP %s POST %s request_id=%s\nResponse: %s",
                          status, e.request.url, req_id, _preview(text, 800))
-            raise
+            raise MCPProtocolError(f"Anthropic/MCP HTTP 상태 오류: {status}") from e
+
+        except httpx.InvalidURL as e:
+            raise MCPProtocolError(f"Anthropic/MCP URL 오류: {e}") from e
+
+        except httpx.HTTPError as e:
+            # 그 외 httpx 에러 → 프로토콜 범주
+            raise MCPProtocolError(f"Anthropic/MCP HTTP 호출 오류: {e}") from e
+
+        except json.JSONDecodeError as e:
+            # 응답 JSON 파싱 실패
+            raise MCPResponseError(f"Anthropic/MCP 응답 JSON 파싱 실패: {e}") from e
 
         # 4) 최종 결과 (Redis)
         from app.databases.database import db_manager
