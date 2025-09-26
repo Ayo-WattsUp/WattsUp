@@ -169,7 +169,7 @@ export default function UserInfo() {
       }
     } catch (error: unknown) {
       console.error("❌ 코드 검증 실패:", error);
-      alert("코드 검증에 실패했습니다. 다시 시도해주세요.");
+      alert("네트워크 연결을 다시 시도해주세요.");
     } finally {
       setCodeInput("");
     }
