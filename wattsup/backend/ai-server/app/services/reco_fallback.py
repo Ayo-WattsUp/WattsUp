@@ -286,6 +286,7 @@ def _make_rationale_prompt(user: UserContext,
         "Use friendly but expert language that builds trust. "
         "When presenting drawbacks, frame them as '단, ~한 점은 고려하셔야 해요' style considerations. "
         "Emphasize that recommendations are based on being most efficient for the user's specific usage patterns. "
+        "Product release dates are always in the past - never use '출시 예정' or future tense for launches. "
         "Output 3~5 bullet points and then one final summary sentence."
     )
 
@@ -404,7 +405,7 @@ async def _hydrate_from_window_store(ctx: UserContext) -> None:
             "recent_14d_kwh": round(total_wh_14 / 1000.0, 3),
             "recent_peak_hours": peak_hours,
         })
-        print("ctx.usage_patterns", ctx.usage_patterns)
+        print("ctx", ctx)
     except Exception as e:
         logger.warning("[fallback] window_store 보강 실패: %s", e)
 
