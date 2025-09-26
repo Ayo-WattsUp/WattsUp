@@ -67,20 +67,7 @@ httpClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // 라우트 보호
-    // 로그인 안 된 사용자들도 접근할 수 있는 라우트에 있으면,
-    // 토큰 갱신에 실패해도 강제로 로그인 페이지로 이동하지 않음
-    const nonLoginRoutes = ["/login", "/home-code", "/oauth/callback"];
-
-    const shouldUserRedirect = () => {
-      return !nonLoginRoutes.some((route) =>
-        window.location.pathname.startsWith(route)
-      );
-    };
-
-    const redirectToLogin = () => {
-      window.location.href = "/login";
-    };
+    // 라우트 보호 해제됨 - 모든 라우트에 자유롭게 접근 가능
 
     // 401 에러이고, 재시도하지 않은 요청인 경우
     if (
@@ -107,28 +94,17 @@ httpClient.interceptors.response.use(
             // 토큰 갱신 성공 시 원래 요청 재시도
             return httpClient(originalRequest);
           } else {
-            // Refresh Token도 만료된 경우 사용자 정보 삭제하고,
-            // 현재 페이지가 로그인 페이지가 아닐 경우 로그인 페이지로 이동
+            // Refresh Token도 만료된 경우 사용자 정보만 삭제
             userStore.removeUser();
-            // 라우트 보호
-            if (shouldUserRedirect()) {
-              redirectToLogin();
-            }
             return Promise.reject(new Error("Refresh token expired"));
           }
         } else {
-          // 사용자 정보가 없고 현재 페이지가 로그인 페이지가 아닐 경우 로그인 페이지로 이동
-          if (shouldUserRedirect()) {
-            redirectToLogin();
-          }
+          // 사용자 정보가 없는 경우
           return Promise.reject(new Error("User not authenticated"));
         }
       } catch (refreshError) {
-        // 토큰 갱신 중 오류 발생 시 사용자 정보 삭제하고 로그인 페이지로 이동
+        // 토큰 갱신 중 오류 발생 시 사용자 정보만 삭제
         userStore.removeUser();
-        if (shouldUserRedirect()) {
-          redirectToLogin();
-        }
         return Promise.reject(refreshError);
       }
     }
