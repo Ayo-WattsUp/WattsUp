@@ -129,7 +129,8 @@ export default function ProfileCard({
       style={{
         height: "210px",
         padding: "15px",
-        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+        background:
+          "linear-gradient(245deg,rgb(80, 241, 252) 10%,rgb(41, 159, 255) 70%,rgb(86, 127, 252) 100%)",
         borderRadius: "15px",
         margin: "10px",
         color: "white",
