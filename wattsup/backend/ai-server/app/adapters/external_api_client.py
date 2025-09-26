@@ -41,12 +41,14 @@ class BusinessAPIClient:
         self.timeout = aiohttp.ClientTimeout(total=60)
 
         self.ops_url_tpl = (
-            getattr(settings, "smart_ops_endpoint", None)
-            or f"{self.base_url}/daily/operations/{{date}}"
+            # getattr(settings, "smart_ops_endpoint", None)
+            # or 
+            f"https://j13a201a.p.ssafy.io/smart/daily/operations/{{date}}"
         )
         self.deltas_url_tpl = (
-            getattr(settings, "smart_power_deltas_endpoint", None)
-            or f"{self.base_url}/daily/power-deltas/{{date}}"
+            # getattr(settings, "smart_power_deltas_endpoint", None)
+            # or 
+            f"https://j13a201a.p.ssafy.io/smart/daily/power-deltas/{{date}}"
         )
 
         self._power_cache: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
