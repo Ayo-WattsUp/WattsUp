@@ -38,11 +38,11 @@ export default function ToggleSwitch({
           border: "none",
           cursor: "pointer",
           transition: "all 0.2s ease",
-          backgroundColor: activeOption === "left" ? "#6366f1" : "transparent",
+          backgroundColor: activeOption === "left" ? "#3b82f6" : "transparent",
           color: activeOption === "left" ? "white" : "#64748b",
           boxShadow:
             activeOption === "left"
-              ? "0 2px 4px rgba(99, 102, 241, 0.3)"
+              ? "0 2px 4px rgba(59, 130, 246, 0.3)"
               : "none",
           transform: activeOption === "left" ? "translateY(-1px)" : "none",
         }}
@@ -85,11 +85,11 @@ export default function ToggleSwitch({
           border: "none",
           cursor: "pointer",
           transition: "all 0.2s ease",
-          backgroundColor: activeOption === "right" ? "#6366f1" : "transparent",
+          backgroundColor: activeOption === "right" ? "#3b82f6" : "transparent",
           color: activeOption === "right" ? "white" : "#64748b",
           boxShadow:
             activeOption === "right"
-              ? "0 2px 4px rgba(99, 102, 241, 0.3)"
+              ? "0 2px 4px rgba(59, 130, 246, 0.3)"
               : "none",
           transform: activeOption === "right" ? "translateY(-1px)" : "none",
         }}

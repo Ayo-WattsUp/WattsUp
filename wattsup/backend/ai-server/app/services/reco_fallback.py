@@ -219,12 +219,10 @@ def _filter_by_device_type(cands: List[ProductInfo], device_type: Optional[str])
 
 def choose_best_candidate(cands: List[ProductInfo], ctx: UserContext) -> ScoredProduct:
     """
-    단순 가중치 스코어링:
+    단순 가중치 스코어링(효율 정보 없이 동작):
       - 전력소비 낮을수록 가산 (w_power)
-      - 에너지효율 등급 가산 (w_eff)
-      - 가격 낮을수록 소폭 가산 (w_price)  *budget_level은 사용 안 함
-      - 출시 최신일수록 소폭 가산 (w_recent)
-      - 카테고리=디바이스타입 일치 시 보너스 (category_bonus)
+      - 가격 낮을수록 가산 (w_price)
+      - 출시 최신일수록 가산 (w_recent)
     """
     if not cands:
         raise ValueError("후보 제품이 비어 있습니다.")
@@ -233,32 +231,22 @@ def choose_best_candidate(cands: List[ProductInfo], ctx: UserContext) -> ScoredP
     powers  = [c.power_watts for c in cands]
     prices  = [c.price for c in cands]
     recency = [c.release_date for c in cands]
-    effs    = [_efficiency_value(c.specifications) for c in cands]
 
     # 정규화 점수(0~1)
     power_score  = _normalize(powers, higher_is_better=False)   # 낮을수록 좋음
     price_score  = _normalize(prices, higher_is_better=False)   # 낮을수록 좋음
     recent_score = _recency_score(recency)                      # 최근일수록 좋음
-    eff_score    = effs                                         # 이미 0~1
 
-    # 가중치 (필요 시 조정 가능)
-    w_power  = 0.45
-    w_eff    = 0.30
-    w_price  = 0.15
-    w_recent = 0.10
-    category_bonus_val = 0.05
+    # 가중치 (효율 제거 후 재분배)
+    w_power  = 0.60
+    w_price  = 0.25
+    w_recent = 0.15
 
     best_idx, best_score = 0, -1.0
-    for i, c in enumerate(cands):
+    for i, _ in enumerate(cands):
         s = (w_power  * power_score[i] +
-             w_eff    * eff_score[i]   +
              w_price  * price_score[i] +
              w_recent * recent_score[i])
-
-        # 카테고리=디바이스타입 일치 시 보너스
-        if ctx.device_type and isinstance(c.category, str):
-            if c.category.lower() == str(ctx.device_type).lower():
-                s += category_bonus_val
 
         # 안전 클램프
         s = max(0.0, min(1.0, float(s)))
@@ -268,25 +256,17 @@ def choose_best_candidate(cands: List[ProductInfo], ctx: UserContext) -> ScoredP
 
     return ScoredProduct(product=cands[best_idx], score=round(best_score, 3))
 
-
 def _summarize_product_for_prompt(p: ProductInfo) -> Dict[str, Any]:
-    eff = None
-    specs = p.specifications or {}
-    # 대표 효율 키만 캐치
-    for k in ("energy_efficiency", "efficiency", "grade"):
-        if k in specs:
-            eff = specs.get(k)
-            break
     return {
         "product_id": p.product_id,
         "name": p.product_name,
         "brand": p.brand,
         "category": p.category,
         "power_watts": p.power_watts,
-        "energy_efficiency": eff,
         "price": p.price,
         "release_date": p.release_date.isoformat() if isinstance(p.release_date, datetime) else str(p.release_date),
-    }    
+    }
+
 
 def _make_rationale_prompt(user: UserContext,
                            chosen: ProductInfo,
@@ -304,7 +284,8 @@ def _make_rationale_prompt(user: UserContext,
         "Focus on energy usage, user fit, and value from the consumer's perspective. "
         "Avoid marketing buzzwords and sales language. "
         "Use friendly but expert language that builds trust. "
-        "Present honest pros and cons when relevant. "
+        "When presenting drawbacks, frame them as '단, ~한 점은 고려하셔야 해요' style considerations. "
+        "Emphasize that recommendations are based on being most efficient for the user's specific usage patterns. "
         "Output 3~5 bullet points and then one final summary sentence."
     )
 
@@ -364,17 +345,18 @@ async def build_llm_rationale(user: UserContext,
         logger.error("[fallback] LLM 근거 생성 실패: %s", e)
         # === 로컬 최소 근거 폴백 ===
         p = scored.product
-        eff = (p.specifications or {}).get("energy_efficiency")
         lines = [
-            f"- 에너지 효율 등급: {eff if eff else '정보 없음'}",
             f"- 정격 소비전력: {p.power_watts}W",
-            f"- 가격대: {p.price}원",
-            f"- 사용 기기 유형 적합성: {user.device_type or '알 수 없음'}",
+            f"- 가격대(카탈로그 기준): {p.price}원" if p.price is not None else "- 가격 정보 없음",
         ]
+        if isinstance(p.release_date, datetime):
+            lines.append(f"- 출시 시점: {p.release_date.date().isoformat()}")
         if user.monthly_power_kwh:
-            lines.append(f"- 최근 월 전력 사용량 근사: {user.monthly_power_kwh}kWh")
-        lines.append("⇒ 예상 절감효과/가치: 에너지 효율 개선에 따른 전력 비용 절감 기대")
+            lines.append(f"- 사용자 최근 월 전력 사용량 근사: {user.monthly_power_kwh}kWh")
+
+        lines.append("⇒ 요약: 전력소비가 낮고(또는 동급 대비 유리) 가격·출시 시점을 고려했을 때 합리적인 선택입니다.")
         return "\n".join(lines)
+
 
 from app.services.state import window_store
 

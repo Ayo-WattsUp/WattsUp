@@ -44,6 +44,7 @@ export default function UserInfo() {
   useEffect(() => {
     if (profileData?.data) {
       setHouseholdMembers(profileData.data.householdMembers || 1);
+      setProfileName(profileData.data.houseName || ""); // 기존 프로필명 불러오기
     }
   }, [profileData]);
 
@@ -121,6 +122,10 @@ export default function UserInfo() {
     try {
       console.log("🔄 가족코드로 연결 로그인 시도:", codeInput);
 
+      // 계정 연결 시 LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 요청 전 쿠키 상태 확인
       console.log("📋 요청 전 쿠키 상태:", document.cookie);
 
@@ -164,7 +169,7 @@ export default function UserInfo() {
       }
     } catch (error: unknown) {
       console.error("❌ 코드 검증 실패:", error);
-      alert("코드 검증에 실패했습니다. 다시 시도해주세요.");
+      alert("네트워크 연결을 다시 시도해주세요.");
     } finally {
       setCodeInput("");
     }
@@ -172,6 +177,10 @@ export default function UserInfo() {
 
   const handleLogout = () => {
     if (window.confirm("로그아웃하시겠습니까?")) {
+      // LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 쿠키 삭제 및 로그아웃 처리
       document.cookie =
         "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
@@ -294,6 +303,14 @@ export default function UserInfo() {
   const handleSaveProfile = async () => {
     try {
       setUploading(true);
+
+      // 프로필명 유효성 검사
+      const finalProfileName = profileName || profileData?.data.houseName || "";
+      if (finalProfileName.length < 1 || finalProfileName.length > 30) {
+        alert("프로필명은 1글자 이상 30글자 이하로 입력해주세요.");
+        setUploading(false);
+        return;
+      }
 
       let profileImageUrl = profileData?.data.profileImageUrl || "";
 

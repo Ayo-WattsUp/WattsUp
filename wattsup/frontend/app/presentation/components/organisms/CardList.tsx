@@ -8,6 +8,8 @@ interface CardListProps {
   deviceName: string;
   hasAlert?: boolean;
   deviceId?: number; // deviceId 추가
+  category?: string; // category 추가
+  isSingleDevice?: boolean; // 단일 기기 여부 추가
   onClick?: () => void;
   className?: string;
 }
@@ -16,10 +18,12 @@ export default function CardList({
   deviceName,
   hasAlert = false,
   deviceId = 1, // 기본값 설정
+  category = "AirConditioner", // 기본값 설정
+  isSingleDevice = false, // 기본값 설정
   // onClick,
   className = "",
 }: CardListProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(isSingleDevice);
 
   const handleToggle = () => {
     setIsExpanded(!isExpanded);
@@ -55,7 +59,7 @@ export default function CardList({
         }}
         onClick={handleToggle}
       >
-        <IconBox hasAlert={hasAlert} />
+        <IconBox hasAlert={hasAlert} category={category} />
         <div style={{ flex: 1 }}>
           <span
             style={{
