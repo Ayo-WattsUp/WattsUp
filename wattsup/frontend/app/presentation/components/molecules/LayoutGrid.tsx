@@ -4,6 +4,7 @@ import { Television } from './Television';
 import { Dryer } from './Dryer';
 import { WashingMachine } from './WashingMachine';
 import { Refrigerator } from './Refrigerator';
+import CountingNumber from '../atoms/CountingNumber';
 
 interface DeviceInfo {
   isOn: boolean;
@@ -19,9 +20,14 @@ interface DeviceInfo {
 
 interface LayoutGridProps {
   deviceData?: Record<string, DeviceInfo>;
+  costData?: {
+    totalEnergyKwh: number;
+    estimatedCost: number;
+    deviceCount: number;
+  };
 }
 
-export default function LayoutGrid({ deviceData }: LayoutGridProps) {
+export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
   // 컴포넌트 매핑 함수
   const getDeviceComponent = (deviceType: string, deviceInfo: DeviceInfo) => {
     const componentMap: Record<string, React.JSX.Element> = {
@@ -58,8 +64,44 @@ export default function LayoutGrid({ deviceData }: LayoutGridProps) {
         </div>
       )}
 
-      {/* 우측 상단 - 빈 공간 */}
-      <div style={{width: 150, height: 80, left: 190, top: 0, position: 'absolute'}} />
+      {/* 우측 상단 - 실시간 예상 요금 */}
+      <div style={{width: 150, height: 80, left: 190, top: 0, position: 'absolute', padding: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
+        {costData && costData.deviceCount > 0 ? (
+          <div style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            borderRadius: '8px',
+            padding: '8px',
+            textAlign: 'center',
+            width: '100%',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+          }}>
+            <div style={{ fontSize: '10px', color: '#666', marginBottom: '2px' }}>
+              실시간 예상 요금
+            </div>
+            <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1A7CFF', marginBottom: '2px' }}>
+              <CountingNumber
+                value={costData.estimatedCost}
+                duration={600}
+                formatNumber={(num) => `${num.toFixed(2)}원`}
+              />
+            </div>
+            <div style={{ fontSize: '9px', color: '#888' }}>
+              {costData.totalEnergyKwh} kWh
+            </div>
+          </div>
+        ) : (
+          <div style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            borderRadius: '8px',
+            padding: '8px',
+            textAlign: 'center',
+            fontSize: '10px',
+            color: '#999'
+          }}>
+            전력 데이터 수집 중...
+          </div>
+        )}
+      </div>
 
       {/* 하단 영역 - 동적 기기 배치 */}
       <div style={{width: 340, height: 180, left: 0, top: 80, position: 'absolute', overflow: 'hidden', paddingBottom: '10px'}}>

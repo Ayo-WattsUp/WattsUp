@@ -71,6 +71,54 @@ def _make_dummy_meta(house_id: str, washer_id: str, dryer_id: str) -> Dict[str, 
 # ────────────────────────────────────────────────────────────────────────────────
 # 유틸
 # ────────────────────────────────────────────────────────────────────────────────
+# 파일 상단/클래스 바깥 아무데나 추가
+def _normalize_house_daily_payloads(raw: List[dict], fallback_day: str) -> List[dict]:
+    """
+    다양한 응답 형태를 '기기 단위' 레코드로 평탄화:
+    반환 형태: [{"device_id": str, "date": str, "hourly": list[24]} ...]
+    - hourly는 power_delta/hourly_wh/hourlyDelta/hourly 중 하나를 채택
+    - date가 없으면 fallback_day 사용
+    """
+    out: List[dict] = []
+    if not isinstance(raw, list):
+        return out
+
+    for item in raw:
+        # 1) 이미 기기 단위 형태라면 그대로 매핑
+        device_id = item.get("device_id") or item.get("deviceId")
+        hourly = (item.get("hourly_wh")
+                  or item.get("power_delta")
+                  or item.get("hourlyDelta")
+                  or item.get("hourly")
+                  or None)
+        if device_id and isinstance(hourly, list) and len(hourly) == 24:
+            out.append({
+                "device_id": str(device_id),
+                "date": str(item.get("date") or item.get("day") or fallback_day),
+                "hourly": [float(x) for x in hourly],
+            })
+            continue
+
+        # 2) 하우스 단위 형태면 appliances 내부를 풀어준다
+        appliances = item.get("appliances")
+        if isinstance(appliances, list):
+            day_str = str(item.get("date") or item.get("day") or fallback_day)
+            for ap in appliances:
+                dev = ap.get("device_id") or ap.get("deviceId")
+                hr = (ap.get("hourly_wh")
+                      or ap.get("power_delta")
+                      or ap.get("hourlyDelta")
+                      or ap.get("hourly")
+                      or None)
+                if dev and isinstance(hr, list) and len(hr) == 24:
+                    out.append({
+                        "device_id": str(dev),
+                        "date": day_str,
+                        "hourly": [float(x) for x in hr],
+                    })
+    return out
+
+
 def _iso_date(d: datetime) -> str:
     return d.date().isoformat()
 
@@ -206,57 +254,70 @@ class DailyPipelineWorker:
                 except Exception as e:
                     logger.warning(f"[DailyPipeline] refresh_power_cache failed for {d}: {e}")
 
-        saved_total = 0
-        pushed_total = 0
-        ready_devices = 0
-        houses_processed = 0
+                saved_total = 0
+            pushed_total = 0
+            ready_devices = 0
+            houses_processed = 0
 
-        # 4) ✅ 각 집에 대해 14일치를 강제로 슬라이딩 윈도우에 적재
-        for meta in users_meta:
-            hid = str(meta.get("houseId") or "")
-            if not hid:
-                continue
+            # 🔹 모든 가구의 예측 문서 누적 버퍼
+            docs_all: List[Dict[str, Any]] = []
 
-            # 기기별 윈도우 채우기
-            devices_pushed = set()
-            for d in days_14:
-                daily_payloads = await client.fetch_house_daily_power(hid, d)
-                for p in (daily_payloads or []):
-                    device_id = str(p.get("device_id") or "")
-                    day_str   = str(p.get("date", d))
-                    hourly    = p.get("hourly_wh", [])
+            # 4) ✅ 각 집에 대해 14일치를 강제로 슬라이딩 윈도우에 적재
+            for meta in users_meta:
+                hid = str(meta.get("houseId") or "")
+                if not hid:
+                    continue
 
-                    if not device_id or len(hourly) != 24:
+                # 기기별 윈도우 채우기
+                devices_pushed = set()
+                for d in days_14:
+                    raw = await client.fetch_house_daily_power(hid, d)
+                    dev_records = _normalize_house_daily_payloads(raw or [], fallback_day=d)
+                    if not dev_records:
+                        logger.info(f"[DailyPipeline] no device records after normalize for house={hid}, day={d}")
                         continue
 
-                    info = window_store.push_day(
-                        device_id=device_id,
-                        day=day_str,
-                        hourly_wh=hourly
-                    )
-                    pushed_total += 1
-                    devices_pushed.add(device_id)
+                    for rec in dev_records:
+                        device_id = rec["device_id"]
+                        day_str   = rec["date"]
+                        hourly    = rec["hourly"]
 
-            # 채워진 디바이스 중 준비 완료 카운트
-            for dev in devices_pushed:
-                if window_store.is_ready(dev):
-                    ready_devices += 1
+                        info = window_store.push_day(
+                            device_id=device_id,
+                            day=day_str,
+                            hourly_wh=hourly
+                        )
+                        pushed_total += 1
+                        devices_pushed.add(device_id)
 
-            # 5) ✅ 슬라이딩 윈도우가 준비된 상태에서 추론 및 저장
-            docs = await inference_service.run_for_house_async(meta_today=meta)
-            _ = await save_many_forecasts(docs)
-            saved_total += len(docs)
-            houses_processed += 1
+                # 채워진 디바이스 중 준비 완료 카운트
+                for dev in devices_pushed:
+                    if window_store.is_ready(dev):
+                        ready_devices += 1
 
-        return {
-            "day": target_day,
-            "houses": houses_processed,
-            "pushed_device_days": pushed_total,
-            "ready_devices": ready_devices,
-            "saved_docs": saved_total,
-            "forced_external_fetch": force_external_fetch,
-            "house_filter": house_filter,
-        }
+                # 5) ✅ 가구 단위 추론 → 문서 누적(저장은 나중에 한 번에)
+                house_docs = await inference_service.run_for_house_async(meta_today=meta)
+                if house_docs:
+                    docs_all.extend(house_docs)   # ← [house_doc] 형태가 들어옴
+                    houses_processed += 1
+
+            # 🔸 여기서 한 번에 저장 (배치 upsert)
+            if docs_all:
+                # save_many_forecasts 가 가구 단일문서 스키마를 지원하도록 되었거나,
+                # 별도의 save_house_forecasts(db, docs_all) 로 분리되어 있어도 동일하게 호출
+                n_saved = await save_many_forecasts(docs_all)
+                saved_total += n_saved
+
+            return {
+                "day": target_day,
+                "houses": houses_processed,
+                "pushed_device_days": pushed_total,
+                "ready_devices": ready_devices,
+                "saved_docs": saved_total,
+                "forced_external_fetch": force_external_fetch,
+                "house_filter": house_filter,
+            }
+
 
     async def start(self):
         if self._task and not self._task.done():

@@ -1,10 +1,8 @@
 package com.ssafy.wattsup.recommendation.mongo;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
@@ -51,6 +49,62 @@ public class PredictionMongoRepository {
 
         Document doc = mongo.findOne(q, Document.class, COLL_PRODUCT);
         return Optional.ofNullable(map(doc));
+    }
+
+    public List<PredictionDoc> findForecastsByUserId(String userId) {
+        Query q = new Query()
+                .addCriteria(Criteria.where("userId").is(userId));
+        q.with(Sort.by(Sort.Direction.DESC, "generated_at")).limit(1);
+
+        Document doc = mongo.findOne(q, Document.class, COLL_DEVICE);
+
+        if (doc == null) {
+            return Collections.emptyList();
+        }
+
+        // 루트 문서에서 공통 정보 추출
+        PredictionDoc.PredModel model;
+        Object m = doc.get("model");
+        if (m instanceof Document md) {
+            model = new PredictionDoc.PredModel(
+                    md.getString("name"),
+                    md.getString("version"),
+                    toInt(md.get("prediction_length")),
+                    toInt(md.get("internal_chunk")));
+        } else {
+            model = null;
+        }
+        Integer horizonDays = toInt(doc.get("horizon_days"));
+        Instant generatedAt = toInstant(doc.get("generated_at"));
+        String rootUserId = doc.getString("userId");
+
+        // 중첩된 devices 리스트 추출
+        @SuppressWarnings("unchecked")
+        List<Document> deviceDocs = (List<Document>) doc.get("devices");
+
+        if (deviceDocs == null) {
+            return Collections.emptyList();
+        }
+
+        // 각 device를 PredictionDoc으로 매핑
+        return deviceDocs.stream()
+                .map(deviceDoc -> {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Double> days = (Map<String, Double>) deviceDoc.get("days");
+
+                    return new PredictionDoc(
+                            deviceDoc.getString("device_id"),
+                            null, // productId는 device 객체에 없음
+                            rootUserId,
+                            deviceDoc.getString("name"),
+                            generatedAt,
+                            model,
+                            horizonDays,
+                            deviceDoc.getString("start_date"),
+                            deviceDoc.getString("end_date"),
+                            days);
+                })
+                .collect(Collectors.toList());
     }
 
     // -------- mapping helpers --------
