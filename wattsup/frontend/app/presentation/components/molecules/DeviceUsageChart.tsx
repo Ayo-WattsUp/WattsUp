@@ -65,23 +65,14 @@ export default function DeviceUsageChart({
 
     // API에서 가져온 사용자 기기 목록이 있으면 해당 기기만 색상 표시
     if (appliances && appliances.length > 0) {
-      console.log("🔍 API 응답 appliances:", appliances);
-      console.log("🔍 appliances.length:", appliances.length);
-      const userDeviceNames = appliances.map((device) => {
-        const mappedName = getDeviceNameFromCategory(device.category);
-        console.log(
-          `🔍 category: ${device.category} → mappedName: ${mappedName}`
-        );
-        return mappedName;
-      });
-      console.log("🔍 userDeviceNames:", userDeviceNames);
+      const userDeviceNames = appliances.map((device) =>
+        getDeviceNameFromCategory(device.category)
+      );
 
       // 고유한 카테고리 개수 계산
       const uniqueCategories = [
         ...new Set(appliances.map((device) => device.category)),
       ];
-      console.log("🔍 uniqueCategories:", uniqueCategories);
-      console.log("🔍 uniqueCategories.length:", uniqueCategories.length);
 
       // 카테고리 개수에 따른 usage 계산
       const getUsageForDevice = (isUserDevice: boolean) => {
@@ -108,7 +99,6 @@ export default function DeviceUsageChart({
         );
         return deviceData;
       });
-      console.log("🔍 최종 결과:", result);
       return result;
     }
 

@@ -18,8 +18,6 @@ export default function DonutChart({
   centerUnit,
 }: DonutChartProps) {
   const total = data.reduce((sum, item) => sum + item.usage, 0);
-  console.log("🍩 DonutChart data:", data);
-  console.log("🍩 DonutChart total:", total);
   const centerX = size / 2;
   const centerY = size / 2;
   const radius = size * 0.35;
@@ -53,16 +51,10 @@ export default function DonutChart({
   return (
     <svg width={size} height={size}>
       {data.map((item, index) => {
-        if (item.usage === 0) {
-          console.log(`🍩 ${item.device} usage=0, 렌더링 안함`);
-          return null;
-        }
+        if (item.usage === 0) return null;
 
         const percentage = (item.usage / total) * 100;
         const angle = (percentage / 100) * 360;
-        console.log(
-          `🍩 ${item.device}: usage=${item.usage}, percentage=${percentage}%, angle=${angle}°`
-        );
         const startAngle = currentAngle;
         const endAngle = currentAngle + angle;
 
