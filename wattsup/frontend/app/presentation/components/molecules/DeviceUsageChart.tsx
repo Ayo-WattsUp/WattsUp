@@ -65,41 +65,62 @@ export default function DeviceUsageChart({
 
     // API에서 가져온 사용자 기기 목록이 있으면 해당 기기만 색상 표시
     if (appliances && appliances.length > 0) {
-      const userDeviceNames = appliances.map((device) =>
-        getDeviceNameFromCategory(device.category)
-      );
+      console.log("🔍 API 응답 appliances:", appliances);
+      console.log("🔍 appliances.length:", appliances.length);
+      const userDeviceNames = appliances.map((device) => {
+        const mappedName = getDeviceNameFromCategory(device.category);
+        console.log(
+          `🔍 category: ${device.category} → mappedName: ${mappedName}`
+        );
+        return mappedName;
+      });
+      console.log("🔍 userDeviceNames:", userDeviceNames);
 
-      // 기기 개수에 따른 usage 계산
+      // 고유한 카테고리 개수 계산
+      const uniqueCategories = [
+        ...new Set(appliances.map((device) => device.category)),
+      ];
+      console.log("🔍 uniqueCategories:", uniqueCategories);
+      console.log("🔍 uniqueCategories.length:", uniqueCategories.length);
+
+      // 카테고리 개수에 따른 usage 계산
       const getUsageForDevice = (isUserDevice: boolean) => {
-        if (appliances.length === 1) {
-          // 기기 1개만 있을 때: 해당 기기는 100%, 나머지는 0
+        if (uniqueCategories.length === 1) {
+          // 카테고리 1개만 있을 때: 해당 기기는 100%, 나머지는 0
           return isUserDevice ? 100 : 0;
         } else {
-          // 기기 2개 이상일 때: 각 기기 25%씩 (목업 데이터)
+          // 카테고리 2개 이상일 때: 각 기기 25%씩 (목업 데이터)
           return isUserDevice ? 25 : 0;
         }
       };
 
-      return defaultDevices.map((defaultDevice) => {
+      const result = defaultDevices.map((defaultDevice) => {
         const isUserDevice = userDeviceNames.includes(defaultDevice.device);
-        return {
+        const deviceData = {
           ...defaultDevice,
           color: isUserDevice
             ? getDeviceColor(defaultDevice.device)
             : "#CCCCCC",
           usage: getUsageForDevice(isUserDevice),
         };
+        console.log(
+          `🔍 ${defaultDevice.device}: isUserDevice=${isUserDevice}, usage=${deviceData.usage}, color=${deviceData.color}`
+        );
+        return deviceData;
       });
+      console.log("🔍 최종 결과:", result);
+      return result;
     }
 
     // API 응답이 있지만 4개 기기가 모두 없는 경우
     if (appliances && appliances.length === 0) {
-      // 모든 기기를 회색으로 25%씩 표시 (360도 전체)
-      return defaultDevices.map((defaultDevice) => ({
-        ...defaultDevice,
-        color: "#CCCCCC",
-        usage: 25, // 모든 기기 25%씩
-      }));
+      // 에어컨만 100% 회색으로 표시 (360도 전체)
+      return [
+        { device: "에어컨", usage: 100, color: "#CCCCCC" },
+        { device: "TV", usage: 0, color: "#CCCCCC" },
+        { device: "세탁기", usage: 0, color: "#CCCCCC" },
+        { device: "건조기", usage: 0, color: "#CCCCCC" },
+      ];
     }
 
     // 기존 userDevices prop이 있으면 사용 (하위 호환성)
