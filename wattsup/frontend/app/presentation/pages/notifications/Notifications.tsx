@@ -7,42 +7,41 @@ import {
   AlertTriangle,
   Trash2,
 } from "lucide-react";
-import {
-  mockNotifications,
-  type NotificationItem,
-} from "../../../shared/data/mockData";
+import { type NotificationItem } from "../../stores/notificationStore";
+import { useNotificationStore } from "../../stores/notificationStore";
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] =
-    useState<NotificationItem[]>(mockNotifications);
-  const [swipedItemId, setSwipedItemId] = useState<number | null>(null);
+  const { notifications, removeNotification, markAsRead, markAllAsRead } =
+    useNotificationStore();
+  const [swipedItemId, setSwipedItemId] = useState<string | null>(null);
   const [swipeTranslate, setSwipeTranslate] = useState<{
-    [key: number]: number;
+    [key: string]: number;
   }>({});
+
+  // 디버깅용 로그
+  console.log("📱 알림 페이지 현재 알림 목록:", notifications);
 
   const handleBack = () => {
     navigate(-1);
   };
 
-  const handleMarkAsRead = (id: number) => {
-    setNotifications((prev) =>
-      prev.filter((notification) => notification.id !== id)
-    );
+  const handleMarkAsRead = (id: string) => {
+    removeNotification(id);
   };
 
   const handleMarkAllAsRead = () => {
-    setNotifications([]);
+    markAllAsRead();
   };
 
-  const handleTouchStart = (e: React.TouchEvent, _notificationId: number) => {
+  const handleTouchStart = (e: React.TouchEvent, _notificationId: string) => {
     const touch = e.touches[0];
     (e.currentTarget as HTMLElement).dataset.startX = touch.clientX.toString();
     (e.currentTarget as HTMLElement).dataset.startY = touch.clientY.toString();
     setSwipedItemId(null); // 다른 열린 항목 닫기
   };
 
-  const handleTouchMove = (e: React.TouchEvent, notificationId: number) => {
+  const handleTouchMove = (e: React.TouchEvent, notificationId: string) => {
     const touch = e.touches[0];
     const startX = parseFloat(
       (e.currentTarget as HTMLElement).dataset.startX || "0"
@@ -324,7 +323,7 @@ export default function Notifications() {
                   </div>
 
                   {/* 내용 */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ flex: 1, minWidth: 0, position: "relative" }}>
                     <div
                       style={{
                         display: "flex",
@@ -354,20 +353,68 @@ export default function Notifications() {
                         wordWrap: "break-word",
                         wordBreak: "keep-all",
                         overflowWrap: "break-word",
-                        whiteSpace: "normal",
+                        whiteSpace: "pre-line",
                       }}
                     >
                       {notification.message}
                     </p>
-                    <span
+                    <div
                       style={{
-                        fontSize: "12px",
-                        fontFamily: "Paperlogy-4Regular, sans-serif",
-                        color: "#9ca3af",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        position: "relative",
                       }}
                     >
-                      {notification.time}
-                    </span>
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          fontFamily: "Paperlogy-4Regular, sans-serif",
+                          color: "#9ca3af",
+                        }}
+                      >
+                        {new Date(notification.timestamp).toLocaleString(
+                          "ko-KR",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
+                      </span>
+                      {notification.button && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            notification.button?.onClick();
+                          }}
+                          style={{
+                            backgroundColor: "#4A89FF",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "8px",
+                            padding: "8px 16px",
+                            fontSize: "12px",
+                            fontFamily: "Paperlogy-5Medium, sans-serif",
+                            cursor: "pointer",
+                            transition: "background-color 0.2s ease",
+                            position: "absolute",
+                            right: "-100px",
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = "#3B7AE8";
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = "#4A89FF";
+                          }}
+                        >
+                          {notification.button.text}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

@@ -532,6 +532,10 @@ export interface NotificationItem {
   message: string;
   time: string;
   isRead: boolean;
+  button?: {
+    text: string;
+    onClick: () => void;
+  };
 }
 
 export const mockNotifications: NotificationItem[] = [
