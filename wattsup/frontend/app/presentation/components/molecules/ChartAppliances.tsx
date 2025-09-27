@@ -8,9 +8,41 @@ import {
 } from "recharts";
 import { individualApplianceUsageData } from "../../../shared/data/mockData";
 
-export default function ChartAppliances() {
-  // 고정된 에어컨 데이터 사용
-  const chartData = individualApplianceUsageData.airConditioner;
+interface ChartAppliancesProps {
+  deviceId?: number;
+  deviceName?: string;
+  category?: string;
+}
+
+export default function ChartAppliances({ deviceId, deviceName, category }: ChartAppliancesProps) {
+  // 카테고리별 데이터 매핑
+  const getDataByCategory = (cat?: string) => {
+    if (!cat) return individualApplianceUsageData.airConditioner;
+
+    switch (cat.toLowerCase()) {
+      case 'airconditioner':
+      case 'air_conditioner':
+      case '에어컨':
+        return individualApplianceUsageData.airConditioner;
+      case 'refrigerator':
+      case '냉장고':
+        return individualApplianceUsageData.refrigerator;
+      case 'washing_machine':
+      case 'washingmachine':
+      case '세탁기':
+        return individualApplianceUsageData.washingMachine;
+      case 'tv':
+      case 'television':
+        return individualApplianceUsageData.tv;
+      case 'dryer':
+      case '건조기':
+        return individualApplianceUsageData.washingMachine; // 건조기는 세탁기 패턴과 유사
+      default:
+        return individualApplianceUsageData.airConditioner;
+    }
+  };
+
+  const chartData = getDataByCategory(category);
   const chartColor = "#8B5FE8";
 
   return (

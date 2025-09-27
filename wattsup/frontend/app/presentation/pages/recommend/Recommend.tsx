@@ -22,8 +22,8 @@ export default function Recommend() {
     isFavorite,
     isLoading: favoriteLoading,
     toggleFavorite,
-    error: favoriteError
-  } = useFavoriteToggle(recommendationData?.id || 0, recommendationData?.product.id || 0);
+    error: favoriteError,
+  } = useFavoriteToggle(recommendationData?.id || 0);
 
   const handleBackClick = () => {
     window.history.back();
@@ -52,7 +52,7 @@ export default function Recommend() {
     <div
       style={{
         width: "400px",
-        height: "800px",
+        height: "810px",
         margin: "0 auto",
         minHeight: "100vh",
         backgroundColor: "#f8f9fa",
@@ -101,12 +101,16 @@ export default function Recommend() {
           style={{
             background: "none",
             border: "none",
-            cursor: favoriteLoading || !recommendationData?.product.id ? "not-allowed" : "pointer",
+            cursor:
+              favoriteLoading || !recommendationData?.product.id
+                ? "not-allowed"
+                : "pointer",
             padding: "8px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            opacity: favoriteLoading || !recommendationData?.product.id ? 0.5 : 1,
+            opacity:
+              favoriteLoading || !recommendationData?.product.id ? 0.5 : 1,
           }}
         >
           <Star

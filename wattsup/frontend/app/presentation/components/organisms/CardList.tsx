@@ -2,12 +2,23 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import IconBox from "../atoms/IconBox";
 import ChartAppliances from "../molecules/ChartAppliances";
+import UsageButtons from "../molecules/UsageButtons";
 import RecommendAlert from "./RecommendAlert";
+
+interface DevicePatternData {
+  weeklyAverageHours: number;
+  mostUsedDay: { day: string; usage: number };
+  efficiency: string;
+  peakTime: string;
+}
 
 interface CardListProps {
   deviceName: string;
   hasAlert?: boolean;
   deviceId?: number; // deviceId 추가
+  category?: string; // category 추가
+  isSingleDevice?: boolean; // 단일 기기 여부 추가
+  devicePatternData?: DevicePatternData;
   onClick?: () => void;
   className?: string;
 }
@@ -16,10 +27,13 @@ export default function CardList({
   deviceName,
   hasAlert = false,
   deviceId = 1, // 기본값 설정
+  category = "AirConditioner", // 기본값 설정
+  isSingleDevice = false, // 기본값 설정
+  devicePatternData,
   // onClick,
   className = "",
 }: CardListProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(isSingleDevice);
 
   const handleToggle = () => {
     setIsExpanded(!isExpanded);
@@ -55,7 +69,7 @@ export default function CardList({
         }}
         onClick={handleToggle}
       >
-        <IconBox hasAlert={hasAlert} />
+        <IconBox hasAlert={hasAlert} category={category} />
         <div style={{ flex: 1 }}>
           <span
             style={{
@@ -89,8 +103,26 @@ export default function CardList({
             </div>
           )}
 
+          {/* UsageButtons 추가 */}
+          {devicePatternData && (
+            <div style={{ marginBottom: "16px" }}>
+              <UsageButtons
+                weeklyAverageHours={devicePatternData.weeklyAverageHours}
+                mostUsedDay={devicePatternData.mostUsedDay.day}
+                mostUsedDevice={deviceName}
+                efficiency={devicePatternData.efficiency}
+                peakTime={devicePatternData.peakTime}
+                isDeviceView={true}
+              />
+            </div>
+          )}
+
           {/* ChartAppliances 직접 포함 */}
-          <ChartAppliances />
+          <ChartAppliances
+            deviceId={deviceId}
+            deviceName={deviceName}
+            category={category}
+          />
         </>
       )}
     </div>

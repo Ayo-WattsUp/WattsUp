@@ -330,24 +330,20 @@ export const currentMonthInfo = {
   monthName: "9월",
 };
 
-// 가전제품별 사용량 데이터
+// 가전제품별 사용량 데이터 (4인 가구 평균 200kWh/월 기준)
 export const applianceUsageData = [
-  { name: "에어컨", 사용량: 45, 비용: 38000 },
-  { name: "냉장고", 사용량: 30, 비용: 25000 },
-  { name: "세탁기", 사용량: 20, 비용: 17000 },
-  { name: "TV", 사용량: 15, 비용: 12000 },
-  { name: "조명", 사용량: 10, 비용: 8000 },
-  { name: "기타", 사용량: 25, 비용: 20000 },
+  { name: "벽걸이형 에어컨", 사용량: 80, 비용: 16800 }, // 80kWh × 210원
+  { name: "Samsung 8 Series TV", 사용량: 60, 비용: 12600 }, // 60kWh × 210원
+  { name: "세탁기", 사용량: 35, 비용: 7350 }, // 35kWh × 210원
+  { name: "건조기", 사용량: 25, 비용: 5250 }, // 25kWh × 210원
 ];
 
-// 전력 사용 비율 데이터
+// 전력 사용 비율 데이터 (4인 가구 평균 200kWh/월 기준)
 export const powerUsageRatioData = [
-  { name: "에어컨", value: 35, color: "#0088FE" },
-  { name: "냉장고", value: 25, color: "#00C49F" },
-  { name: "세탁기", value: 15, color: "#FFBB28" },
-  { name: "TV", value: 12, color: "#FF8042" },
-  { name: "조명", value: 8, color: "#8884D8" },
-  { name: "기타", value: 5, color: "#82CA9D" },
+  { name: "벽걸이형 에어컨", value: 40, color: "#0088FE" }, // 80kWh/200kWh = 40%
+  { name: "Samsung 8 Series TV", value: 30, color: "#00C49F" }, // 60kWh/200kWh = 30%
+  { name: "세탁기", value: 17.5, color: "#FFBB28" }, // 35kWh/200kWh = 17.5%
+  { name: "건조기", value: 12.5, color: "#FF8042" }, // 25kWh/200kWh = 12.5%
 ];
 
 // 시간대별 전력 사용량 데이터
@@ -460,10 +456,10 @@ export const wishlistDeviceData = [
   { id: 4, name: "삼성 Neo QLED TV", category: "TV" },
 ];
 
-// 홈 카드 데이터
+// 홈 카드 데이터 (4인 가구 평균 사용량 200kWh/월 기준으로 재계산)
 export const homeCardData = {
-  monthlyExpectedBill: 76300, // 9월 예상 요금 (원)
-  previousMonthBill: 85500, // 8월 요금 (원)
+  monthlyExpectedBill: 42000, // 9월 예상 요금 (원) - 200kWh × 210원/kWh
+  previousMonthBill: 48000, // 8월 요금 (원) - 230kWh × 210원/kWh
   currency: "원",
   getSavingsInfo: function () {
     const difference = this.previousMonthBill - this.monthlyExpectedBill;
@@ -482,7 +478,7 @@ export const homeCardData = {
     const { amount } = this.getSavingsInfo();
 
     // 금액 대역별 이미지 매핑
-    if (amount >= 9000 && amount < 10000) {
+    if (amount >= 5000 && amount < 7000) {
       return "/images/bulgogi-burger-set.png"; // 불고기 버거 세트
     }
     // 추후 다른 대역 추가 가능
@@ -490,47 +486,35 @@ export const homeCardData = {
   },
 };
 
-// 일별 사용 패턴 데이터 (1일~18일)
+// 일별 사용 패턴 데이터 (9월 17일~28일, 4인 가구 평균 200kWh/월 기준)
 export const dailyUsageData = {
   currentMonth: [
-    3200,
-    2800,
-    3100,
-    2900,
-    3300,
-    3500,
-    2700, // 1-7일
-    3000,
-    3400,
-    2600,
-    3200,
-    3100,
-    2900,
-    3300, // 8-14일
-    3400,
-    2800,
-    3000,
-    3200, // 15-18일
+    6.5, // 9/17 - 1.06kWh × 6.1배 (200kWh/월 ÷ 12일 ÷ 1.06kWh)
+    5.8, // 9/18 - 0.48kWh × 12.1배
+    6.2, // 9/19 - 0.50kWh × 12.4배
+    5.9, // 9/20 - 0.47kWh × 12.6배
+    6.1, // 9/21 - 0.49kWh × 12.4배
+    5.7, // 9/22 - 0.46kWh × 12.4배
+    6.3, // 9/23 - 0.51kWh × 12.4배
+    5.8, // 9/24 - 0.47kWh × 12.3배
+    6.0, // 9/25 - 0.49kWh × 12.2배
+    5.9, // 9/26 - 0.48kWh × 12.3배
+    6.1, // 9/27 - 0.50kWh × 12.2배
+    6.4, // 9/28 - 0.52kWh × 12.3배
   ],
   previousMonth: [
-    3800,
-    3400,
-    3600,
-    3300,
-    3900,
-    4100,
-    3200, // 1-7일 (지난달)
-    3500,
-    3700,
-    3100,
-    3600,
-    3800,
-    3400,
-    3900, // 8-14일 (지난달)
-    4000,
-    3300,
-    3500,
-    3700, // 15-18일 (지난달)
+    7.2, // 8/17 (지난달) - 약간 높은 사용량
+    6.8, // 8/18
+    7.0, // 8/19
+    6.9, // 8/20
+    7.1, // 8/21
+    6.7, // 8/22
+    7.3, // 8/23
+    6.8, // 8/24
+    7.0, // 8/25
+    6.9, // 8/26
+    7.1, // 8/27
+    7.4, // 8/28
   ],
   getCurrentMonthTotal: function () {
     return this.currentMonth.reduce((sum, value) => sum + value, 0);
@@ -548,6 +532,10 @@ export interface NotificationItem {
   message: string;
   time: string;
   isRead: boolean;
+  button?: {
+    text: string;
+    onClick: () => void;
+  };
 }
 
 export const mockNotifications: NotificationItem[] = [

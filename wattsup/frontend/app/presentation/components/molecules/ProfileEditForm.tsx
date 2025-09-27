@@ -97,10 +97,21 @@ export default function ProfileEditForm({
         >
           프로필 명
         </div>
+        {profileName && (profileName.length < 1 || profileName.length > 30) && (
+          <div
+            style={{
+              marginBottom: "8px",
+              fontSize: "14px",
+              color: "#ff4444",
+              fontFamily: "Paperlogy-4Regular, sans-serif",
+            }}
+          >
+            프로필명은 1글자 이상 30글자 이하로 입력해주세요.
+          </div>
+        )}
         <input
           type="text"
-          placeholder="프로필명 입력"
-          value={profileName || profileData?.houseName || ""}
+          value={profileName}
           onChange={(e) => onNameChange(e.target.value)}
           style={{
             width: "100%",
@@ -111,6 +122,14 @@ export default function ProfileEditForm({
             fontSize: "16px",
             fontFamily: "Paperlogy-4Regular, sans-serif",
             boxSizing: "border-box",
+            outline: "none",
+            transition: "border-color 0.3s ease",
+          }}
+          onFocus={(e) => {
+            e.target.style.borderColor = "#87CEEB";
+          }}
+          onBlur={(e) => {
+            e.target.style.borderColor = "#D3D3D3";
           }}
         />
       </div>
@@ -136,9 +155,17 @@ export default function ProfileEditForm({
             fontSize: "16px",
             fontFamily: "Paperlogy-4Regular, sans-serif",
             boxSizing: "border-box",
+            outline: "none",
+            transition: "border-color 0.3s ease",
           }}
           value={householdMembers}
           onChange={(e) => onMembersChange(Number(e.target.value))}
+          onFocus={(e) => {
+            e.target.style.borderColor = "#87CEEB";
+          }}
+          onBlur={(e) => {
+            e.target.style.borderColor = "#D3D3D3";
+          }}
         >
           <option value={1}>1명</option>
           <option value={2}>2명</option>
@@ -171,16 +198,33 @@ export default function ProfileEditForm({
           style={{
             width: "160px",
             height: "40px",
-            backgroundColor: "#1466FF",
+            backgroundColor:
+              (profileName &&
+                profileName.length >= 1 &&
+                profileName.length <= 30) ||
+              (!profileName && profileData?.houseName)
+                ? "#1466FF"
+                : "#ccc",
             border: "none",
             borderRadius: "10px",
             color: "white",
             fontSize: "16px",
             fontFamily: "Paperlogy-5Medium, sans-serif",
-            cursor: "pointer",
+            cursor:
+              (profileName &&
+                profileName.length >= 1 &&
+                profileName.length <= 30) ||
+              (!profileName && profileData?.houseName)
+                ? "pointer"
+                : "not-allowed",
           }}
           onClick={onSave}
-          disabled={uploading}
+          disabled={
+            uploading ||
+            (profileName
+              ? profileName.length < 1 || profileName.length > 30
+              : false)
+          }
         >
           {uploading ? "저장 중..." : "저장"}
         </button>

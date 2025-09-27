@@ -23,6 +23,11 @@ export const useAppliances = (initialParams: GetAppliancesRequestDto = {}) => {
     setLoading(true);
     setError(null);
 
+    // 최대 1초까지만 로딩 표시
+    const loadingTimeout = setTimeout(() => {
+      setLoading(false);
+    }, 1000);
+
     try {
       const currentParams = newParams || params;
       const response = await appliancesService.getAppliances(currentParams);
@@ -30,6 +35,10 @@ export const useAppliances = (initialParams: GetAppliancesRequestDto = {}) => {
       setAppliances(response.items || []);
       setTotal(response.total || 0);
       setParams(currentParams);
+
+      // API 응답이 오면 타임아웃 취소하고 즉시 로딩 종료
+      clearTimeout(loadingTimeout);
+      setLoading(false);
     } catch (err) {
       console.error("기기 목록 조회 에러:", err);
       setError(
@@ -37,7 +46,9 @@ export const useAppliances = (initialParams: GetAppliancesRequestDto = {}) => {
       );
       setAppliances([]);
       setTotal(0);
-    } finally {
+
+      // 에러가 발생해도 타임아웃 취소하고 즉시 로딩 종료
+      clearTimeout(loadingTimeout);
       setLoading(false);
     }
   };

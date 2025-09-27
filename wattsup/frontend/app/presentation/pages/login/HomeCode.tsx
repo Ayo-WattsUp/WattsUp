@@ -106,6 +106,10 @@ export default function HomeCode() {
     try {
       console.log("🔄 가족코드로 연결 로그인 시도:", code);
 
+      // 계정 연결 시 LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
       // 요청 전 쿠키 상태 확인
       console.log("📋 요청 전 쿠키 상태:", document.cookie);
 
