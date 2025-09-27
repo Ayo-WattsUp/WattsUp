@@ -18,6 +18,8 @@ import {
 } from "../../../features/consumption/application/hooks/useUserTitle";
 // 예상 요금 API 훅 import
 import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
+import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
+import type { PowerDeltaData } from "../../../features/home/domain/PowerDeltas";
 // 연결 API import
 import { connectionApi } from "../../../features/auth/infrastructure/api/connectionApi";
 
@@ -792,6 +794,58 @@ export default function Home() {
   // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
   const { data: billingForecast, error: billingError } = useBillingForecast(1);
 
+  // 월별 days 계산 (당월 1일 ~ 오늘)
+  const monthlyPowerDeltasRequest = useMemo(() => {
+    const today = new Date();
+    const koreaToday = new Date(
+      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+    );
+    const firstDay = new Date(
+      koreaToday.getFullYear(),
+      koreaToday.getMonth(),
+      1
+    );
+    const diffDays =
+      Math.ceil(
+        (koreaToday.getTime() - firstDay.getTime()) / (1000 * 60 * 60 * 24)
+      ) + 1;
+    return { days: Math.max(diffDays, 1) };
+  }, []);
+
+  // 월간 전력 변화량 가져오기 (H019 고정)
+  const { data: monthlyPowerDeltas } = usePowerDeltas(
+    monthlyPowerDeltasRequest
+  );
+
+  // 월간 kWh 합계 (H019, ch02/ch06/ch11/ch13만)
+  const monthlyKwh = useMemo(() => {
+    if (!monthlyPowerDeltas || monthlyPowerDeltas.length === 0) return 0;
+    const HOUSE_ID = "H019";
+    const TARGETS = ["ch02", "ch06", "ch11", "ch13"];
+    let sum = 0;
+
+    monthlyPowerDeltas.forEach((day: PowerDeltaData) => {
+      const house = day.houses?.find((h) => h.houseId === HOUSE_ID);
+      if (!house) return;
+      house.appliances.forEach((appliance) => {
+        if (!TARGETS.includes(appliance.deviceId)) return;
+        const dailyWh = appliance.power_delta.reduce(
+          (s, v) => s + Math.abs(v),
+          0
+        );
+        sum += dailyWh / 1000; // kWh
+      });
+    });
+
+    return Math.round(sum * 100) / 100; // 소수 2자리 반올림
+  }, [monthlyPowerDeltas]);
+
+  // 9월 예상 요금 (누진세 미적용, kWh당 121.32원)
+  const monthlyCost = useMemo(() => {
+    const UNIT = 121.32;
+    return Math.round(monthlyKwh * UNIT * 100) / 100;
+  }, [monthlyKwh]);
+
   // 에러 상태 처리
   if (userError) {
     console.warn("User data loading failed, using mock data");
@@ -965,9 +1019,11 @@ export default function Home() {
                   >
                     <CountingNumber
                       value={
-                        realTimePrice > 0
-                          ? realTimePrice
-                          : billingData.monthlyExpectedBill
+                        monthlyCost > 0
+                          ? monthlyCost
+                          : realTimePrice > 0
+                            ? realTimePrice
+                            : billingData.monthlyExpectedBill
                       }
                       duration={800}
                       formatNumber={(num) => num.toFixed(2)}
