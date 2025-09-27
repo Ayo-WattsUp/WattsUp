@@ -1,64 +1,85 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  mockNotifications,
-  type NotificationItem,
-} from "../../shared/data/mockData";
+
+export interface NotificationItem {
+  id: string;
+  type: "info" | "warning" | "error" | "success";
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  button?: {
+    text: string;
+    onClick: () => void;
+  };
+}
 
 interface NotificationStore {
   notifications: NotificationItem[];
-  addNotification: (notification: NotificationItem) => void;
-  removeNotification: (id: number) => void;
-  markAsRead: (id: number) => void;
+  addNotification: (
+    notification: Omit<NotificationItem, "id" | "timestamp" | "read">
+  ) => void;
+  removeNotification: (id: string) => void;
+  markAsRead: (id: string) => void;
   markAllAsRead: () => void;
-  getUnreadCount: () => number;
   clearAllNotifications: () => void;
+  getUnreadCount: () => number;
 }
 
 export const useNotificationStore = create<NotificationStore>()(
   persist(
     (set, get) => ({
-      notifications: [], // 빈 배열로 시작
+      notifications: [],
 
-      addNotification: (notification: NotificationItem) => {
-        console.log("📝 알림 store에 추가:", notification);
-        set((state) => {
-          const newNotifications = [notification, ...state.notifications];
-          console.log("📝 새로운 알림 목록:", newNotifications);
-          return { notifications: newNotifications };
-        });
+      addNotification: (notification) => {
+        const newNotification: NotificationItem = {
+          ...notification,
+          id: `notification_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+          timestamp: new Date().toISOString(),
+          read: false,
+        };
+
+        set((state) => ({
+          notifications: [newNotification, ...state.notifications],
+        }));
+
+        console.log("🔔 새 알림 추가:", newNotification);
       },
 
-      removeNotification: (id: number) => {
+      removeNotification: (id) => {
         set((state) => ({
-          notifications: state.notifications.filter((n) => n.id !== id),
+          notifications: state.notifications.filter(
+            (notification) => notification.id !== id
+          ),
         }));
       },
 
-      markAsRead: (id: number) => {
+      markAsRead: (id) => {
         set((state) => ({
-          notifications: state.notifications.map((n) =>
-            n.id === id ? { ...n, isRead: true } : n
+          notifications: state.notifications.map((notification) =>
+            notification.id === id
+              ? { ...notification, read: true }
+              : notification
           ),
         }));
       },
 
       markAllAsRead: () => {
         set((state) => ({
-          notifications: state.notifications.map((n) => ({
-            ...n,
-            isRead: true,
+          notifications: state.notifications.map((notification) => ({
+            ...notification,
+            read: true,
           })),
         }));
       },
 
-      getUnreadCount: () => {
-        return get().notifications.filter((n) => !n.isRead).length;
+      clearAllNotifications: () => {
+        set({ notifications: [] });
       },
 
-      clearAllNotifications: () => {
-        console.log("🗑️ 모든 알림 초기화");
-        set({ notifications: [] });
+      getUnreadCount: () => {
+        return get().notifications.filter((notification) => !notification.read)
+          .length;
       },
     }),
     {

@@ -7,16 +7,16 @@ import {
   AlertTriangle,
   Trash2,
 } from "lucide-react";
-import { type NotificationItem } from "../../../shared/data/mockData";
+import { type NotificationItem } from "../../stores/notificationStore";
 import { useNotificationStore } from "../../stores/notificationStore";
 
 export default function Notifications() {
   const navigate = useNavigate();
   const { notifications, removeNotification, markAsRead, markAllAsRead } =
     useNotificationStore();
-  const [swipedItemId, setSwipedItemId] = useState<number | null>(null);
+  const [swipedItemId, setSwipedItemId] = useState<string | null>(null);
   const [swipeTranslate, setSwipeTranslate] = useState<{
-    [key: number]: number;
+    [key: string]: number;
   }>({});
 
   // 디버깅용 로그
@@ -26,7 +26,7 @@ export default function Notifications() {
     navigate(-1);
   };
 
-  const handleMarkAsRead = (id: number) => {
+  const handleMarkAsRead = (id: string) => {
     removeNotification(id);
   };
 
@@ -34,14 +34,14 @@ export default function Notifications() {
     markAllAsRead();
   };
 
-  const handleTouchStart = (e: React.TouchEvent, _notificationId: number) => {
+  const handleTouchStart = (e: React.TouchEvent, _notificationId: string) => {
     const touch = e.touches[0];
     (e.currentTarget as HTMLElement).dataset.startX = touch.clientX.toString();
     (e.currentTarget as HTMLElement).dataset.startY = touch.clientY.toString();
     setSwipedItemId(null); // 다른 열린 항목 닫기
   };
 
-  const handleTouchMove = (e: React.TouchEvent, notificationId: number) => {
+  const handleTouchMove = (e: React.TouchEvent, notificationId: string) => {
     const touch = e.touches[0];
     const startX = parseFloat(
       (e.currentTarget as HTMLElement).dataset.startX || "0"
@@ -373,7 +373,15 @@ export default function Notifications() {
                           color: "#9ca3af",
                         }}
                       >
-                        {notification.time}
+                        {new Date(notification.timestamp).toLocaleString(
+                          "ko-KR",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
                       </span>
                       {notification.button && (
                         <button

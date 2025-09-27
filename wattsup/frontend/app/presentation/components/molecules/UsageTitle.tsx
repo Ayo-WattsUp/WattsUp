@@ -3,6 +3,7 @@ import { useUserTitle } from "../../../features/consumption/application/hooks/us
 
 interface UsageTitleProps {
   baseDate?: string;
+  mostUsedDevice?: string; // 최다 이용 기기 추가
 }
 
 export default function UsageTitle({
@@ -20,6 +21,7 @@ export default function UsageTitle({
     const day = String(yesterday.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   })(),
+  mostUsedDevice,
 }: UsageTitleProps) {
   // 사용자 칭호 훅 사용 - useQuery의 반환값에 맞게 수정
   const { data: userTitle, isLoading: titleLoading } = useUserTitle();
@@ -72,6 +74,7 @@ export default function UsageTitle({
                   | "blue"
                   | "purple"
               }
+              mostUsedDevice={mostUsedDevice}
             />
           </div>
           {/* 기준 텍스트 */}

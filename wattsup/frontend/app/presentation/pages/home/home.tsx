@@ -167,18 +167,12 @@ export default function Home() {
         .map((device) => device.deviceName)
         .join(", ");
 
-      const newNotification: NotificationItem = {
-        id: Date.now(),
+      // 새로운 알림 스토어 형식으로 알림 추가
+      addNotification({
         type: "warning",
         title: "기기 정보 입력 필요",
         message: `다음 기기의 구매 연도를 입력해주세요: ${deviceNames}`,
-        time: "방금 전",
-        isRead: false,
-      };
-
-      // 알림 추가
-      console.log("🔔 구매 연도 알림 추가:", newNotification);
-      addNotification(newNotification);
+      });
 
       // 알림 추가 완료 표시
       localStorage.setItem(notificationKey, "true");
@@ -240,13 +234,11 @@ export default function Home() {
         .map((device) => device.deviceName)
         .join(", ");
 
-      const newNotification: NotificationItem = {
-        id: Date.now() + 1, // 고유 ID 보장
+      // 새로운 알림 스토어 형식으로 알림 추가
+      addNotification({
         type: "warning",
         title: "TV 노후화 알림",
         message: `${deviceNames}\n기기 추천을 받아보시겠습니까?`,
-        time: "방금 전",
-        isRead: false,
         button: {
           text: "바로 보기",
           onClick: () => {
@@ -256,11 +248,7 @@ export default function Home() {
             }
           },
         },
-      };
-
-      // 알림 추가
-      console.log("🔔 TV 노후화 알림 추가:", newNotification);
-      addNotification(newNotification);
+      });
 
       // 알림 추가 완료 표시
       localStorage.setItem(notificationKey, "true");

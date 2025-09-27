@@ -934,7 +934,10 @@ export default function ConsumptionPattern() {
             }}
           >
             <div style={{ width: "100%", height: "100%" }}>
-              <UsageTitle baseDate={baseDate} />
+              <UsageTitle
+                baseDate={baseDate}
+                mostUsedDevice={weeklyAnalysis?.mostUsedDevice.name}
+              />
             </div>
           </div>
 

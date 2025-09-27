@@ -4,6 +4,7 @@ interface BadgeProps {
   icon: string;
   color: "gold" | "silver" | "bronze" | "green" | "blue" | "purple";
   className?: string;
+  mostUsedDevice?: string; // 최다 이용 기기 추가
 }
 
 const colorStyles = {
@@ -45,6 +46,7 @@ export default function Badge({
   // icon,
   color,
   className = "",
+  mostUsedDevice,
 }: BadgeProps) {
   const style = colorStyles[color];
 
@@ -57,36 +59,96 @@ export default function Badge({
     return null;
   }
 
+  // 최다 이용 기기에 따른 동적 텍스트 생성
+  const getDeviceText = (device: string) => {
+    switch (device) {
+      case "건조기":
+        return "습기 헌터";
+      case "세탁기":
+        return "버블 마스터";
+      case "TV":
+        return "드라마 덕후";
+      case "에어컨":
+        return "북극으로";
+      default:
+        return "파워유저";
+    }
+  };
+
+  // 최다 이용 기기에 따른 동적 이미지 생성
+  const getDeviceImage = (device: string) => {
+    switch (device) {
+      case "에어컨":
+        return "/images/polarbear.png";
+      case "건조기":
+        return "/images/dry.png";
+      case "세탁기":
+        return "/images/clothes.png";
+      case "TV":
+        return "/images/popcorn.png";
+      default:
+        return "/images/popcorn.png"; // 기본값
+    }
+  };
+
+  const deviceText = mostUsedDevice
+    ? getDeviceText(mostUsedDevice)
+    : "파워유저";
+  const deviceImage = mostUsedDevice
+    ? getDeviceImage(mostUsedDevice)
+    : "/images/popcorn.png";
+
   return (
     <div
       className={`rounded-xl ${className}`}
       style={{
-        background: style.background,
-        border: style.border,
+        background: "black", // 검은색 배경으로 변경
+        border: "2px solid #333",
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
         position: "relative",
         overflow: "hidden",
-        height: "140px",
+        height: "160px", // 높이 증가
         padding: "10px",
         display: "flex",
         alignItems: "center",
       }}
     >
-      {/* 좌측 흰 박스 */}
+      {/* 좌측 이미지 영역 */}
       <div
         style={{
-          width: "50%",
+          width: "45%", // 이미지 영역 크기 조정
           height: "100%",
-          backgroundColor: "white",
+          backgroundColor: "transparent", // 배경색 제거
           borderRadius: "8px",
           marginRight: "10px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          position: "relative",
         }}
-      />
+      >
+        <img
+          src={deviceImage}
+          alt={deviceText}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            // 특정 기기들의 이미지 크기 조정
+            ...(deviceText === "습기 헌터" || deviceText === "북극으로"
+              ? {
+                  width: "120%",
+                  height: "120%",
+                }
+              : {}),
+          }}
+        />
+      </div>
 
       {/* 우측 텍스트 영역 */}
       <div
         style={{
-          width: "50%",
+          width: "55%", // 텍스트 영역 크기 조정
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
@@ -119,7 +181,7 @@ export default function Badge({
             textAlign: "right",
           }}
         >
-          파워유저
+          {deviceText}
         </p>
       </div>
     </div>

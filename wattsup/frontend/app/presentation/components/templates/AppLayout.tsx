@@ -54,7 +54,7 @@ export default function AppLayout() {
     <div
       style={{
         width: "400px",
-        height: "800px",
+        height: "810px",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
@@ -68,9 +68,9 @@ export default function AppLayout() {
       <div
         style={{
           width: isHome ? "400px" : "360px",
-          height: "780px",
+          height: "790px",
           position: "absolute",
-          top: "20px",
+          top: "max(20px, env(safe-area-inset-top))",
           left: isHome ? "0px" : "20px",
           display: "flex",
           flexDirection: "column",
@@ -87,7 +87,7 @@ export default function AppLayout() {
         <div
           style={{
             width: "100%",
-            height: "640px",
+            height: "650px",
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
             overflowX: "visible",

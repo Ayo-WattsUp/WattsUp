@@ -11,15 +11,15 @@ import type {
  */
 export const favoriteApi = {
   /**
-   * 즐겨찾기 확인 API
-   * GET /api/v1/favorites/check/{productId}
+   * 즐겨찾기 확인 API (recId 기반)
+   * GET /api/v1/favorites/check/{recId}
    */
-  async checkFavorite(productId: number): Promise<FavoriteCheckResponseDto> {
-    console.log("🔍 즐겨찾기 확인 (실제 API):", productId);
+  async checkFavorite(recId: number): Promise<FavoriteCheckResponseDto> {
+    console.log("🔍 즐겨찾기 확인 (recId 기반):", recId);
 
     try {
       const response = await httpClient.get<FavoriteCheckResponseDto>(
-        `/api/v1/favorites/check/${productId}`,
+        `/api/v1/favorites/check/${recId}`
       );
       console.log("✅ 즐겨찾기 확인 성공:", response.data);
       return response.data;
@@ -122,7 +122,7 @@ export const favoriteApi = {
 
     try {
       const response = await httpClient.delete<FavoriteDeleteResponseDto>(
-        `/api/v1/favorites/${favoriteId}`,
+        `/api/v1/favorites/${favoriteId}`
       );
       console.log("✅ 즐겨찾기 삭제 성공:", response.data);
       return response.data;
@@ -152,6 +152,35 @@ export const favoriteApi = {
     } catch (error) {
       console.error("즐겨찾기 확인 실패:", error);
       return { isFavorite: false };
+    }
+  },
+
+  /**
+   * recId로 즐겨찾기 삭제 (추천 페이지용)
+   */
+  async removeFavoriteByRecId(
+    recId: number
+  ): Promise<FavoriteDeleteResponseDto> {
+    console.log("➖ recId로 즐겨찾기 삭제 (실제 API):", recId);
+
+    try {
+      // 먼저 모든 즐겨찾기 목록을 가져와서 해당 recId의 favoriteId 찾기
+      const favorites = await this.getFavorites();
+      const favorite = favorites.data.items.find(
+        (item) => item.recId === recId
+      );
+
+      if (!favorite) {
+        throw new Error(
+          `recId ${recId}에 해당하는 즐겨찾기를 찾을 수 없습니다.`
+        );
+      }
+
+      // 찾은 favoriteId로 삭제
+      return await this.removeFavorite(favorite.favoriteId.toString());
+    } catch (error) {
+      console.error("❌ recId로 즐겨찾기 삭제 실패:", error);
+      throw error;
     }
   },
 };
