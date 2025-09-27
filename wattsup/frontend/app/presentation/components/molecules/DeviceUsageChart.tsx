@@ -56,10 +56,10 @@ export default function DeviceUsageChart({
   // 기기별 색상 매핑 함수 (순서대로)
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
-      에어컨: "#1A7CFF", // 첫 번째
-      TV: "#6AC3F5", // 두 번째
-      세탁기: "#50EAB7", // 세 번째
-      건조기: "#FBFBFB", // 네 번째
+      에어컨: "rgb(9, 124, 255)",
+      TV: "rgb(68, 186, 255)",
+      세탁기: "rgb(30, 234, 193)",
+      건조기: "rgb(210, 239, 255)",
     };
     return colorMap[deviceName] || "#CCCCCC";
   }
