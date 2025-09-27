@@ -34,6 +34,15 @@ export default function DonutChart({
     const x2 = centerX + radius * Math.cos(endAngleRad);
     const y2 = centerY + radius * Math.sin(endAngleRad);
 
+    // 360도 전체인 경우 두 개의 arc로 나누어 그리기
+    if (endAngle - startAngle >= 360) {
+      const midAngleRad = (startAngle + 180 - 90) * (Math.PI / 180);
+      const midX = centerX + radius * Math.cos(midAngleRad);
+      const midY = centerY + radius * Math.sin(midAngleRad);
+
+      return `M ${x1} ${y1} A ${radius} ${radius} 0 1 1 ${midX} ${midY} A ${radius} ${radius} 0 1 1 ${x1} ${y1}`;
+    }
+
     const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
 
     return `M ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`;

@@ -69,16 +69,48 @@ export default function DeviceUsageChart({
         getDeviceNameFromCategory(device.category)
       );
 
-      return defaultDevices.map((defaultDevice) => {
+      // 고유한 카테고리 개수 계산
+      const uniqueCategories = [
+        ...new Set(appliances.map((device) => device.category)),
+      ];
+
+      // 카테고리 개수에 따른 usage 계산
+      const getUsageForDevice = (isUserDevice: boolean) => {
+        if (uniqueCategories.length === 1) {
+          // 카테고리 1개만 있을 때: 해당 기기는 100%, 나머지는 0
+          return isUserDevice ? 100 : 0;
+        } else {
+          // 카테고리 2개 이상일 때: 각 기기 25%씩 (목업 데이터)
+          return isUserDevice ? 25 : 0;
+        }
+      };
+
+      const result = defaultDevices.map((defaultDevice) => {
         const isUserDevice = userDeviceNames.includes(defaultDevice.device);
-        return {
+        const deviceData = {
           ...defaultDevice,
           color: isUserDevice
             ? getDeviceColor(defaultDevice.device)
             : "#CCCCCC",
-          usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
+          usage: getUsageForDevice(isUserDevice),
         };
+        console.log(
+          `🔍 ${defaultDevice.device}: isUserDevice=${isUserDevice}, usage=${deviceData.usage}, color=${deviceData.color}`
+        );
+        return deviceData;
       });
+      return result;
+    }
+
+    // API 응답이 있지만 4개 기기가 모두 없는 경우
+    if (appliances && appliances.length === 0) {
+      // 에어컨만 100% 회색으로 표시 (360도 전체)
+      return [
+        { device: "에어컨", usage: 100, color: "#CCCCCC" },
+        { device: "TV", usage: 0, color: "#CCCCCC" },
+        { device: "세탁기", usage: 0, color: "#CCCCCC" },
+        { device: "건조기", usage: 0, color: "#CCCCCC" },
+      ];
     }
 
     // 기존 userDevices prop이 있으면 사용 (하위 호환성)
@@ -97,6 +129,16 @@ export default function DeviceUsageChart({
           usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
         };
       });
+    }
+
+    // API 응답이 있지만 4개 기기가 모두 없는 경우
+    if (appliances && appliances.length === 0) {
+      // 모든 기기를 회색으로 25%씩 표시 (360도 전체)
+      return defaultDevices.map((defaultDevice) => ({
+        ...defaultDevice,
+        color: "#CCCCCC",
+        usage: 25, // 모든 기기 25%씩
+      }));
     }
 
     // API 데이터가 있으면 사용, 없으면 기본 데이터 사용
