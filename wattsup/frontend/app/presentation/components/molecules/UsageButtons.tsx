@@ -19,7 +19,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       backgroundColor,
       borderRadius: "12px",
       padding: "0",
-      width: "90px",
+      width: "110px",
       height: "75px",
       flexShrink: 0,
       display: "flex",
@@ -62,6 +62,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
         fontWeight: "500",
         textAlign: "center",
         textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
+        whiteSpace: "nowrap",
       }}
     >
       {value}

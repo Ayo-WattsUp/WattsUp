@@ -28,6 +28,8 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
+import { useForecast } from "../../../features/home/application/hooks/useForecast";
+import { ForecastAnalyzer } from "../../../features/home/application/services/ForecastAnalyzer";
 import { filterLast7DaysData } from "../../../shared/utils/dateUtils";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
@@ -104,8 +106,15 @@ export default function ConsumptionPattern() {
   const { data: monthlyPowerDeltasData, isLoading: monthlyPowerDeltasLoading } =
     usePowerDeltas(monthlyPowerDeltasRequest);
 
-  // Operations 요청 객체 메모이제이션 (주간 분석용 - powerDeltasRequest와 동일하게 사용)
-  const operationsRequest = useMemo(() => ({ days: 10 }), []);
+  // Operations 요청 객체 메모이제이션 (주간 분석용 - 날짜가 바뀔 때마다 새로 요청)
+  const operationsRequest = useMemo(
+    () => ({ days: 10 }),
+    [new Date().toDateString()]
+  );
+
+  // 예측 데이터 가져오기
+  const { data: forecastData, isLoading: forecastLoading } =
+    useForecast("H019");
 
   // Operations 데이터 가져오기 (주간 평균 시간용)
   const {
@@ -838,17 +847,159 @@ export default function ConsumptionPattern() {
     []
   );
 
-  // 실제 누적 데이터 생성 - PowerDeltas API 데이터 사용 또는 목업 데이터 폴백
+  // 예측 데이터를 포함한 월별 차트 데이터 생성 함수
+  const convertPowerDeltasToMonthlyDataWithForecast = useCallback(
+    (powerDeltasData: any[], forecastData: any[]) => {
+      console.log("🔮 예측 데이터를 포함한 월별 차트 데이터 생성 시작");
+
+      // 기본 실제 데이터 생성
+      const actualData = convertPowerDeltasToMonthlyData(powerDeltasData);
+
+      if (!forecastData || forecastData.length === 0) {
+        console.log("⚠️ 예측 데이터 없음, 실제 데이터만 반환");
+        return actualData;
+      }
+
+      // 현재 날짜 (오늘)
+      const today = new Date();
+      const todayStr = today.toISOString().split("T")[0];
+
+      // 예측 데이터에서 전체 집(main panel) 데이터 찾기
+      const mainPanelForecast = forecastData.find(
+        (f: any) => f.name === "main panel"
+      );
+
+      if (!mainPanelForecast) {
+        console.log("⚠️ main panel 예측 데이터 없음, 실제 데이터만 반환");
+        return actualData;
+      }
+
+      console.log("✅ main panel 예측 데이터 발견:", {
+        startDate: mainPanelForecast.start_date,
+        endDate: mainPanelForecast.end_date,
+        daysCount: Object.keys(mainPanelForecast.days).length,
+      });
+
+      // 마지막 실제 데이터의 누적값과 날짜 가져오기
+      const lastActualData = actualData[actualData.length - 1];
+      const lastCumulativeValue = lastActualData?.actualUsage || 0;
+      const lastActualDate = lastActualData?.date;
+
+      console.log("📊 마지막 실제 데이터:", {
+        date: lastActualDate,
+        cumulativeValue: lastCumulativeValue,
+        todayStr: todayStr,
+      });
+
+      // 예측 데이터를 누적 차트 형식으로 변환 (보간 포함)
+      let cumulativeValue = lastCumulativeValue;
+
+      // 실제 데이터 마지막 날짜부터 9월 30일까지 모든 날짜 생성
+      const lastActualDateObj = new Date(lastActualDate || todayStr);
+      const endOfMonth = new Date(
+        lastActualDateObj.getFullYear(),
+        lastActualDateObj.getMonth() + 1,
+        0
+      );
+
+      const allDates = [];
+      for (
+        let d = new Date(lastActualDateObj);
+        d <= endOfMonth;
+        d.setDate(d.getDate() + 1)
+      ) {
+        allDates.push(d.toISOString().split("T")[0]);
+      }
+
+      console.log("📅 보간 날짜 생성:", {
+        lastActualDate: lastActualDateObj.toISOString().split("T")[0],
+        endOfMonth: endOfMonth.toISOString().split("T")[0],
+        totalDates: allDates.length,
+      });
+
+      const forecastChartData = allDates.map((date, index) => {
+        const forecastUsage = mainPanelForecast.days[date];
+
+        // 예측 데이터가 있으면 사용, 없으면 보간
+        let usage = 0;
+        if (forecastUsage !== undefined) {
+          usage = forecastUsage as number;
+          console.log(`✅ ${date}: 실제 예측 ${usage.toFixed(2)}kWh`);
+        } else {
+          // 간단한 보간: 예측 데이터 평균값 사용
+          const avgUsage =
+            Object.values(mainPanelForecast.days).reduce(
+              (sum, val) => sum + (val as number),
+              0
+            ) / Object.keys(mainPanelForecast.days).length;
+          usage = avgUsage;
+          console.log(`🔧 ${date}: 보간 ${usage.toFixed(2)}kWh`);
+        }
+
+        cumulativeValue += usage;
+
+        return {
+          day: (lastActualData?.day || 0) + index + 1,
+          date: date,
+          actualUsage: null,
+          predictedUsage: Math.round(cumulativeValue * 100) / 100,
+          isToday: date === todayStr,
+        };
+      });
+
+      console.log("🔮 예측 차트 데이터 생성 완료:", {
+        forecastDataLength: forecastChartData.length,
+        sampleData: forecastChartData.slice(0, 3),
+        lastActualCumulative: lastCumulativeValue,
+        firstPredictedCumulative: forecastChartData[0]?.predictedUsage,
+        lastPredictedCumulative:
+          forecastChartData[forecastChartData.length - 1]?.predictedUsage,
+        filteredOutCount:
+          Object.keys(mainPanelForecast.days).length - forecastChartData.length,
+        allForecastDates: Object.keys(mainPanelForecast.days).slice(0, 5),
+      });
+
+      // 실제 데이터와 예측 데이터 결합
+      const combinedData = [...actualData, ...forecastChartData];
+
+      console.log("📊 실제 + 예측 데이터 결합 완료:", {
+        totalLength: combinedData.length,
+        actualLength: actualData.length,
+        forecastLength: forecastChartData.length,
+      });
+
+      return combinedData;
+    },
+    [convertPowerDeltasToMonthlyData]
+  );
+
+  // 실제 누적 데이터 생성 - PowerDeltas API 데이터 + 예측 데이터 사용 또는 목업 데이터 폴백
   const monthlyData = useMemo(() => {
     console.log("📊 월별 차트 데이터 생성:", {
       hasData: !!(monthlyPowerDeltasData && monthlyPowerDeltasData.length > 0),
       dataLength: monthlyPowerDeltasData?.length || 0,
       isLoading: monthlyPowerDeltasLoading,
+      hasForecastData: !!(
+        forecastData &&
+        forecastData.data &&
+        forecastData.data.length > 0
+      ),
+      forecastDataLength: forecastData?.data?.length || 0,
     });
 
     if (monthlyPowerDeltasData && monthlyPowerDeltasData.length > 0) {
       console.log("✅ PowerDeltas API 데이터 사용하여 월별 차트 생성");
-      return convertPowerDeltasToMonthlyData(monthlyPowerDeltasData);
+
+      if (forecastData && forecastData.data && forecastData.data.length > 0) {
+        console.log("🔮 예측 데이터 포함하여 월별 차트 생성");
+        return convertPowerDeltasToMonthlyDataWithForecast(
+          monthlyPowerDeltasData,
+          forecastData.data
+        );
+      } else {
+        console.log("⚠️ 예측 데이터 없음, 실제 데이터만 사용");
+        return convertPowerDeltasToMonthlyData(monthlyPowerDeltasData);
+      }
     } else {
       console.log("⚠️ API 데이터 없음, 목업 데이터 사용");
       // API 데이터가 없으면 기존 목업 데이터 사용
@@ -860,12 +1011,32 @@ export default function ConsumptionPattern() {
   }, [
     monthlyPowerDeltasData,
     convertPowerDeltasToMonthlyData,
+    convertPowerDeltasToMonthlyDataWithForecast,
+    forecastData,
     baseDate,
     monthlyPowerDeltasLoading,
   ]);
 
   const maxUsage = calculateMaxUsage(monthlyData);
   const currentMonthInfo = getCurrentMonthInfo(baseDate);
+
+  // 현재 월 정보 가져오기
+  const currentMonth = new Date().getMonth() + 1; // 1-12
+  const monthNames = [
+    "1월",
+    "2월",
+    "3월",
+    "4월",
+    "5월",
+    "6월",
+    "7월",
+    "8월",
+    "9월",
+    "10월",
+    "11월",
+    "12월",
+  ];
+  const currentMonthName = monthNames[currentMonth - 1];
 
   return (
     <div
@@ -1104,13 +1275,35 @@ export default function ConsumptionPattern() {
               display: "flex",
             }}
           >
-            <div style={{ width: "100%", height: "100%" }}>
+            <div
+              style={{ width: "100%", height: "100%", position: "relative" }}
+            >
               <HourlyChart
                 data={monthlyData}
                 maxUsage={maxUsage}
-                monthName={currentMonthInfo.monthName}
+                monthName={`${currentMonthName} 분석`}
                 today={currentMonthInfo.today}
               />
+              {/* 예측 데이터 로딩 상태 표시 */}
+              {forecastLoading && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "50%",
+                    transform: "translate(-50%, -50%)",
+                    backgroundColor: "rgba(255, 255, 255, 0.9)",
+                    padding: "8px 16px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    color: "#666",
+                    fontFamily: "Paperlogy-4Regular",
+                    zIndex: 10,
+                  }}
+                >
+                  🔮 예측 데이터 로딩 중...
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1173,10 +1366,8 @@ export default function ConsumptionPattern() {
                   text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
                   buttonText="바로 보기"
                   onButtonClick={() => {
-                    // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
-                    if (selectedDevice?.deviceId) {
-                      window.location.href = `/recommend?deviceId=${selectedDevice.deviceId}`;
-                    }
+                    // TV의 경우 deviceId=54로 하드코딩하여 추천 페이지로 이동
+                    window.location.href = `/recommend?deviceId=54`;
                   }}
                 />
               </div>

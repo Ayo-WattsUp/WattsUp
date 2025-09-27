@@ -22,6 +22,7 @@ interface HourlyChartProps {
   maxUsage: number;
   monthName: string;
   today: number;
+  subtitle?: string;
 }
 
 export default function HourlyChart({
@@ -29,9 +30,13 @@ export default function HourlyChart({
   maxUsage,
   monthName,
   today,
+  subtitle,
 }: Omit<HourlyChartProps, "unit">) {
   // Y축 최대값을 100 단위로 설정
   const yAxisMax = Math.ceil(maxUsage / 100) * 100; // 100 단위로 올림
+
+  // X축 도메인은 항상 30일까지만 (월별 분석이므로)
+  const xAxisMax = 30;
 
   // 실제 사용량 데이터만 필터링
   const actualData = data.filter((item) => item.actualUsage !== null);
@@ -63,32 +68,21 @@ export default function HourlyChart({
         overflow: "hidden",
       }}
     >
-      {/* 제목만 간단히 */}
-      <h2
-        style={{
-          fontSize: "16px",
-          fontWeight: "700",
-          color: "#333",
-          margin: "0 0 8px 0",
-          textAlign: "center",
-          fontFamily:
-            "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-          flexShrink: 0,
-        }}
-      >
-        {monthName} 달 분석
-        <span
+      {/* 제목 */}
+      <div style={{ flexShrink: 0 }}>
+        <h2
           style={{
-            fontSize: "11px",
-            fontWeight: "400",
-            color: "#666",
-            display: "block",
-            marginTop: "2px",
+            fontSize: "20px",
+            fontWeight: "700",
+            color: "#333",
+            margin: "0 0 12px 0",
+            textAlign: "center",
+            fontFamily: "Paperlogy-7Bold, sans-serif",
           }}
         >
-          (1일부터 당일까지 누적)
-        </span>
-      </h2>
+          {monthName}
+        </h2>
+      </div>
 
       {/* 차트 - 흰색 배경 */}
       <div
@@ -126,12 +120,16 @@ export default function HourlyChart({
               dataKey="day"
               type="number"
               scale="linear"
-              domain={[1, 30]}
+              domain={[1, xAxisMax]}
               ticks={[1, 5, 10, 15, 20, 25, 30]}
               tickFormatter={(value) => `${value}일`}
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 12, fill: "#6b7280" }}
+              tick={{
+                fontSize: 12,
+                fill: "#6b7280",
+                fontFamily: "Paperlogy-4Regular, sans-serif",
+              }}
             />
 
             {/* Y축 - 숨김 처리 */}
@@ -187,6 +185,46 @@ export default function HourlyChart({
             </defs>
           </AreaChart>
         </ResponsiveContainer>
+      </div>
+
+      {/* 범례 - 차트 하단 */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          gap: "20px",
+          marginTop: "12px",
+          fontSize: "11px",
+          color: "#666",
+          flexShrink: 0,
+          fontFamily: "Paperlogy-4Regular, sans-serif",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{
+              width: "14px",
+              height: "3px",
+              backgroundColor: "#3b82f6",
+              borderRadius: "1px",
+            }}
+          />
+          <span>실제 누적 데이터</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div
+            style={{
+              width: "14px",
+              height: "3px",
+              backgroundColor: "#10b981",
+              borderRadius: "1px",
+              borderStyle: "dashed",
+              borderWidth: "1px",
+              borderColor: "#10b981",
+            }}
+          />
+          <span>예측 데이터</span>
+        </div>
       </div>
     </div>
   );
