@@ -105,36 +105,47 @@ async def get_fixed_fallback_candidates() -> List[ProductInfo]:
 
     # 3) 기본값 (언제든 교체 가능)
     defaults = [
-        {
-            "product_id": "FX-AC-9001",
-            "product_name": "EcoAir 9k BTU",
-            "category": "air_conditioner",
-            "brand": "FreshX",
-            "power_watts": 780.0,
-            "price": 380000.0,
-            "release_date": "2024-05-01T00:00:00Z",
-            "specifications": {"energy_efficiency": "A+", "capacity_btu": 9000},
+        {   #tv
+            "product_id": "93702980",
+            "product_name": "삼성전자 Crystal UHD KU43F6050FFXKR",
+            "category": "tv",
+            "brand": "삼성전자",
+            "power_watts": 75.0,
+            "price": 421210.0,
+            "release_date": "2025-04",
+            "specifications": {"display": "LED", "resolution": "FHD"},
         },
-        {
-            "product_id": "NR-WM-550",
-            "product_name": "NeoWash 10kg",
+        {   #washer
+            "product_id": "51817685",
+            "product_name": "삼성전자 비스포크 AI 콤보 WD25DB8995BC",
             "category": "washer",
-            "brand": "Neoran",
-            "power_watts": 950.0,
-            "price": 520000.0,
-            "release_date": "2024-09-15T00:00:00Z",
-            "specifications": {"energy_efficiency": "A++", "capacity_kg": 10},
+            "brand": "삼성전자",
+            "power_watts": 112.2,
+            "price": 3285850.0,
+            "release_date": "2024-05",
+            #specifications없음
         },
-        {
-            "product_id": "LT-REF-310",
-            "product_name": "LiteCool 310L",
-            "category": "refrigerator",
-            "brand": "Litelab",
-            "power_watts": 120.0,
-            "price": 610000.0,
-            "release_date": "2025-01-05T00:00:00Z",
-            "specifications": {"energy_efficiency": "A++", "volume_l": 310},
+        {   #aircon
+            "product_id": "44217743",
+            "product_name": "삼성전자 비스포크 무풍 갤러리 청정 AF19DX838WSS",
+            "category": "air conitioner",
+            "brand": "삼성전자",
+            "power_watts": 1950.0,
+            "price": 2425000.0,
+            "release_date": "2024-03",
+            "specifications": {"area": 19, },
         },
+        {   #aircon
+            "product_id": "77858438",
+            "product_name": "삼성전자 비스포크 무풍 클래식 AF70F17D24LS",
+            "category": "air conitioner",
+            "brand": "삼성전자",
+            "power_watts": 2050.0,
+            "price": 1861000.0,
+            "release_date": "2025-03",
+            "specifications": {"area": 17, },
+        },
+        #dryer없음
     ]
     return [_coerce_product_item(x) for x in defaults]
 

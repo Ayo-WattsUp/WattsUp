@@ -10,11 +10,12 @@ try:
 except Exception:
     ZoneInfo = None
 
+
 from app.core.config import settings
 from app.adapters.external_api_client import BusinessAPIClient
 from app.services.state import window_store, inference_service
 from app.databases.database_mongo import save_many_forecasts
-from random import gauss, random
+from random import gauss, random, randint, uniform
 import uuid
 
 logger = logging.getLogger(__name__)
@@ -134,7 +135,127 @@ def _last_n_days(end_ymd: str, n: int) -> List[str]:
     end = datetime.strptime(end_ymd, "%Y-%m-%d").date()
     start = end - timedelta(days=n - 1)
     return [(start + timedelta(days=i)).isoformat() for i in range(n)]
+from typing import Callable, Tuple
 
+def _day_accessor(day_value) -> Tuple[Callable[[], list|float], Callable[[list|float], list|dict|float], str]:
+    """
+    days[day] 값의 형태를 보존하면서 읽고/쓰는 접근자 제공
+    반환: (getter, setter, kind)  where kind in {"scalar","list","dict"}
+    """
+    # 1) 스칼라(원본이 일일 합계 수치)
+    if isinstance(day_value, (int, float)):
+        def getter(): return float(day_value)
+        def setter(new_scalar): return float(new_scalar)
+        return getter, setter, "scalar"
+
+    # 2) 리스트(24시각 등)
+    if isinstance(day_value, list):
+        def getter(): return [float(x) for x in day_value]
+        def setter(new_list): return [float(x) for x in new_list]
+        return getter, setter, "list"
+
+    # 3) 딕셔너리 내부 배열
+    if isinstance(day_value, dict):
+        for key in ("hourly", "values", "power", "pred", "wh"):
+            arr = day_value.get(key)
+            if isinstance(arr, list):
+                def getter(arr=arr): return [float(x) for x in arr]
+                def setter(new_list, _obj=day_value, _key=key):
+                    _obj[_key] = [float(x) for x in new_list]
+                    return _obj
+                return getter, setter, "dict"
+
+    # 4) 알 수 없는 형태 → 보수적으로 빈 리스트를 hourly로 저장
+    def getter(): return []
+    def setter(new_list): return {"hourly": [float(x) for x in new_list]}
+    return getter, setter, "dict"
+
+
+def _scale_list(arr, fn):
+    return [float(fn(v)) for v in arr]
+
+def _postprocess_device_days(dev_name: str, device_id: str, days: dict):
+    name = (dev_name or "").lower()
+    dev  = (device_id or "").lower()
+
+    def is_dryer():  return ("dryer" in name) or (dev in ("ch11",))
+    def is_aircon(): return ("air conditioner" in name) or ("aircon" in name) or (name == "ac") or (dev in ("ch13",))
+    def is_tv():     return ("tv" in name) or (dev in ("ch02",))
+    def is_washer(): return ("washer" in name) or ("washing machine" in name) or (dev in ("ch06",))
+
+    if is_dryer():
+        # 2~3일마다 하루 전체 0
+        countdown = randint(2, 3)
+        for day in sorted(days.keys()):
+            getter, setter, kind = _day_accessor(days[day])
+            if countdown == 1:
+                if kind == "scalar":
+                    days[day] = setter(0.0)
+                else:
+                    arr = getter()
+                    zeros = [0.0] * (len(arr) if arr else 24)
+                    days[day] = setter(zeros)
+                countdown = randint(2, 3)
+            else:
+                countdown -= 1
+        return
+
+    if is_aircon():
+        for day in days.keys():
+            getter, setter, kind = _day_accessor(days[day])
+            if kind == "scalar":
+                v = getter() * 0.7
+                days[day] = setter(v)
+            else:
+                arr = getter()
+                days[day] = setter(_scale_list(arr, lambda x: x * 0.7))
+        return
+
+    if is_tv():
+        for day in days.keys():
+            getter, setter, kind = _day_accessor(days[day])
+            if kind == "scalar":
+                v = getter()
+                if abs(v) < 1e-12:            # 0이면 110~120로 치환
+                    days[day] = setter(float(randint(110, 120)))
+                else:                          # 0이 아니면 2~4배
+                    days[day] = setter(v * uniform(2.0, 4.0))
+            else:
+                arr = getter()
+                def tv_rule(x):
+                    if abs(x) < 1e-12:
+                        return float(randint(110, 120))
+                    return x * uniform(2.0, 4.0)
+                days[day] = setter(_scale_list(arr, tv_rule))
+        return
+
+    if is_washer():
+        for day in days.keys():
+            getter, setter, kind = _day_accessor(days[day])
+            if kind == "scalar":
+                f = uniform(2.0, 2.5)
+                days[day] = setter(getter() * f)
+            else:
+                f = uniform(2.0, 2.5)  # 하루 하나의 팩터(패턴 보존)
+                days[day] = setter(_scale_list(getter(), lambda x, _f=f: x * _f))
+        return
+
+def _postprocess_house_doc(doc: dict) -> dict:
+    """
+    house-doc 스키마 가정:
+      - devices: [ { device_id, name, start_date, end_date, days: { 'YYYY-MM-DD': list or {hourly:[]}} } ... ]
+    """
+    try:
+        devices = doc.get("devices", [])
+        for d in devices:
+            nm = d.get("name", "")
+            did = d.get("device_id", "")
+            days = d.get("days", {})
+            if isinstance(days, dict):
+                _postprocess_device_days(nm, did, days)
+    except Exception as e:
+        logger.warning(f"[Postprocess] skip due to error: {e}")
+    return doc
 # ────────────────────────────────────────────────────────────────────────────────
 # 워커
 # ────────────────────────────────────────────────────────────────────────────────
@@ -298,7 +419,8 @@ class DailyPipelineWorker:
                 # 5) ✅ 가구 단위 추론 → 문서 누적(저장은 나중에 한 번에)
                 house_docs = await inference_service.run_for_house_async(meta_today=meta)
                 if house_docs:
-                    docs_all.extend(house_docs)   # ← [house_doc] 형태가 들어옴
+                    patched = [_postprocess_house_doc(h) for h in house_docs]
+                    docs_all.extend(patched)
                     houses_processed += 1
 
             # 🔸 여기서 한 번에 저장 (배치 upsert)
