@@ -929,7 +929,7 @@ export default function ConsumptionPattern() {
           // 간단한 보간: 예측 데이터 평균값 사용
           const avgUsage =
             Object.values(mainPanelForecast.days).reduce(
-              (sum, val) => sum + (val as number),
+              (sum: number, val: unknown) => sum + (val as number),
               0
             ) / Object.keys(mainPanelForecast.days).length;
           usage = avgUsage;

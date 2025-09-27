@@ -42,9 +42,12 @@ export const useOperations = (
       console.log("🔄 실제 Operations API 호출 시작");
 
       // 실제 API 호출
-      const response = await operationsApi.getOperations({
-        days: request.days,
-      });
+      const response = await operationsApi.getOperations(
+        {
+          days: request.days,
+        },
+        ""
+      );
       console.log("✅ Operations API 응답:", response);
 
       if (response.success && response.data) {

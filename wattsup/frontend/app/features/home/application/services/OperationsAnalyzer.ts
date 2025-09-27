@@ -155,7 +155,7 @@ export class OperationsAnalyzer {
 
         const dailyTotal = myDevices.reduce((daySum, appliance) => {
           const deviceHours = appliance.active_inactive.reduce(
-            (sum, isActive) => sum + isActive,
+            (sum: number, isActive: number) => sum + isActive,
             0
           );
           return daySum + deviceHours;

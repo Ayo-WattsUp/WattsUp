@@ -198,16 +198,33 @@ export default function ProfileEditForm({
           style={{
             width: "160px",
             height: "40px",
-            backgroundColor: (profileName && profileName.length >= 1 && profileName.length <= 30) || (!profileName && profileData?.houseName) ? "#1466FF" : "#ccc",
+            backgroundColor:
+              (profileName &&
+                profileName.length >= 1 &&
+                profileName.length <= 30) ||
+              (!profileName && profileData?.houseName)
+                ? "#1466FF"
+                : "#ccc",
             border: "none",
             borderRadius: "10px",
             color: "white",
             fontSize: "16px",
             fontFamily: "Paperlogy-5Medium, sans-serif",
-            cursor: (profileName && profileName.length >= 1 && profileName.length <= 30) || (!profileName && profileData?.houseName) ? "pointer" : "not-allowed",
+            cursor:
+              (profileName &&
+                profileName.length >= 1 &&
+                profileName.length <= 30) ||
+              (!profileName && profileData?.houseName)
+                ? "pointer"
+                : "not-allowed",
           }}
           onClick={onSave}
-          disabled={uploading || (profileName && (profileName.length < 1 || profileName.length > 30))}
+          disabled={
+            uploading ||
+            (profileName
+              ? profileName.length < 1 || profileName.length > 30
+              : false)
+          }
         >
           {uploading ? "저장 중..." : "저장"}
         </button>

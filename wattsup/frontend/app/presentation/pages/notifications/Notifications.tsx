@@ -60,7 +60,7 @@ export default function Notifications() {
     }
   };
 
-  const handleTouchEnd = (e: React.TouchEvent, notificationId: number) => {
+  const handleTouchEnd = (e: React.TouchEvent, notificationId: string) => {
     const startX = parseFloat(
       (e.currentTarget as HTMLElement).dataset.startX || "0"
     );

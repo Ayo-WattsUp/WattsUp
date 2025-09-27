@@ -73,7 +73,7 @@ export class PowerDeltasAnalyzer {
 
         const dailyTotal = myDevices.reduce((daySum, appliance) => {
           const applianceTotal = appliance.power_delta.reduce(
-            (sum, usage) => sum + Math.abs(usage),
+            (sum: number, usage: number) => sum + Math.abs(usage),
             0
           );
           return daySum + applianceTotal;
@@ -100,7 +100,7 @@ export class PowerDeltasAnalyzer {
 
         const dailyTotal = myDevices.reduce((daySum, appliance) => {
           const applianceTotal = appliance.power_delta.reduce(
-            (sum, usage) => sum + Math.abs(usage),
+            (sum: number, usage: number) => sum + Math.abs(usage),
             0
           );
           return daySum + applianceTotal;
@@ -132,7 +132,7 @@ export class PowerDeltasAnalyzer {
         const myDevices = this.filterMyDevices(house.appliances);
 
         myDevices.forEach((appliance) => {
-          appliance.power_delta.forEach((usage, hour) => {
+          appliance.power_delta.forEach((usage: number, hour: number) => {
             hourlyUsage[hour] += Math.abs(usage);
           });
         });
@@ -181,7 +181,7 @@ export class PowerDeltasAnalyzer {
 
         myDevices.forEach((appliance) => {
           const dailyTotal = appliance.power_delta.reduce(
-            (sum, usage) => sum + Math.abs(usage),
+            (sum: number, usage: number) => sum + Math.abs(usage),
             0
           );
 
@@ -251,7 +251,7 @@ export class PowerDeltasAnalyzer {
         if (device && device.power_delta && device.power_delta.length === 24) {
           // PowerDeltas 방식: 실제 전력 변화량 합계
           const dailyTotal = device.power_delta.reduce(
-            (sum, usage) => sum + Math.abs(usage),
+            (sum: number, usage: number) => sum + Math.abs(usage),
             0
           );
           const dayOfWeek = new Date(day.timestamp).getDay();
@@ -339,7 +339,7 @@ export class PowerDeltasAnalyzer {
         if (device && device.power_delta && device.power_delta.length === 24) {
           // PowerDeltas 방식: 실제 전력 변화량 합계
           dailyTotal = device.power_delta.reduce(
-            (sum, usage) => sum + Math.abs(usage),
+            (sum: number, usage: number) => sum + Math.abs(usage),
             0
           );
         }
