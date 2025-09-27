@@ -28,11 +28,16 @@ public class ForecastServiceImpl implements ForecastService {
     private final PredictionMongoRepository predictionMongoRepository;
 
     @Override
-    public List<ForecastDoc> getForecastsByLocationId(Long userId) {
-        // 1) locationId로 userId 조회
-        Optional<UserEntity> userOpt = userRepository.findByUserId(userId);
+    public List<ForecastDoc> getForecastsByLocationId(Long userId, String locationId) {
+        // 1) userId로 userId 조회
+        Optional<UserEntity> userOpt = null;
+        if(locationId != null) {
+            userOpt = userRepository.findByLocationId(locationId);
+        }else {
+            userOpt = userRepository.findByUserId(userId);
+        }
         if (userOpt.isEmpty()) {
-            throw new ApiException(ErrorCode.USER_NOT_FOUND, "userId 해당하는 사용자가 없습니다.");
+            throw new ApiException(ErrorCode.USER_NOT_FOUND, "userId 혹은 houseId에 해당하는 사용자가 없습니다.");
         }
         UserEntity user = userOpt.get();
 
