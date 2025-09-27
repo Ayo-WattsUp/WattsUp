@@ -76,12 +76,21 @@ async def init_mongo() -> None:
                 name="uniq_house_key",
                 unique=True,
             )
-
+            try:
+                await _db[MONGODB_RECOMMENDATION_COLL].drop_index("_key_1")
+            except Exception:
+                pass
             # b) device_recommendations: (_key) 유니크
             await _ensure_index(
                 _db[MONGODB_RECOMMENDATION_COLL],
-                keys=[("_key", 1)],
-                name="uniq_device_product_key",   # 과거 자동명 _key_1와 충돌 방지
+                keys=[
+                    ("userId", 1),
+                    ("model.name", 1),
+                    ("model.version", 1),
+                    ("horizon_days", 1),
+                    ("run_date", 1),
+                ],
+                name="uniq_house_key",
                 unique=True,
             )
 
@@ -310,72 +319,79 @@ async def _ensure_index(
     partialFilterExpression: Optional[Dict[str, Any]] = None,
 ) -> None:
     """
-    - 동일한 key 조합의 인덱스가 이미 있으면 옵션 비교 후:
-      (1) 옵션이 호환되면 그대로 사용 (새로 만들지 않음)
-      (2) 옵션이 다르면 기존 인덱스를 드롭하고 새로 생성
-    - key 비교는 순서를 포함해 정확히 매칭
+    - 같은 '이름'의 인덱스가 있으면 스펙 비교 후 다르면 드롭하고 재생성
+    - 같은 '키'의 인덱스가 있으면 옵션 비교 후 다르면 드롭하고 재생성
+    - None인 partialFilterExpression은 전달하지 않음
     """
-    # 현재 인덱스들 조회
-    desired_key_son = SON(keys)  # 순서 보존용
-    existing_same_key = None
+    from bson.son import SON
+    desired_key_son = SON(keys)
+
+    existing_by_key = None
+    existing_by_name = None
+
     async for idx in coll.list_indexes():
+        idx_name = idx.get("name")
         idx_key = idx.get("key")
         if isinstance(idx_key, dict):
-            # PyMongo는 OrderedDict(SON)로 줌 — 리스트 비교를 위해 items() 사용
             if list(idx_key.items()) == list(desired_key_son.items()):
-                existing_same_key = idx
-                break
+                existing_by_key = idx
+        if idx_name == name:
+            existing_by_name = idx
 
-    # 이미 동일 key 인덱스가 존재
-    if existing_same_key:
-        exist_name = existing_same_key.get("name")
-        exist_unique = bool(existing_same_key.get("unique", False))
-        exist_partial = existing_same_key.get("partialFilterExpression")
+    def _same_opts(idx):
+        return (
+            bool(idx.get("unique", False)) == bool(unique) and
+            idx.get("partialFilterExpression") == partialFilterExpression
+        )
 
-        # 옵션이 동일/호환하면 스킵
-        if exist_unique == unique and exist_partial == partialFilterExpression:
+    # 1) 동일 이름 인덱스가 이미 있을 때: 스펙(키/옵션) 비교
+    if existing_by_name:
+        same_keys = (
+            isinstance(existing_by_name.get("key"), dict)
+            and list(existing_by_name["key"].items()) == list(desired_key_son.items())
+        )
+        if same_keys and _same_opts(existing_by_name):
+            logger.info(f"Index already present and compatible: {coll.name}.{name}")
+            return
+        # 이름은 같지만 스펙이 다름 → 드롭
+        try:
+            await coll.drop_index(name)
+            logger.warning(f"Dropped index with same name but different spec: {coll.name}.{name}")
+        except Exception as e:
+            logger.error(f"Failed to drop conflicting index {coll.name}.{name}: {e}")
+            raise
+
+    # 2) 동일 키 인덱스가 있지만 옵션이 다를 때: 그 인덱스 이름으로 드롭
+    elif existing_by_key:
+        exist_name = existing_by_key.get("name")
+        if _same_opts(existing_by_key):
             logger.info(f"Index already present and compatible: {coll.name}.{exist_name}")
             return
-
-        # 옵션이 다르면 기존 인덱스 드롭 후 재생성
         try:
             await coll.drop_index(exist_name)
             logger.warning(
-                f"Dropped incompatible index {coll.name}.{exist_name} "
-                f"(will recreate as {name})"
+                f"Dropped incompatible index {coll.name}.{exist_name} (will recreate as {name})"
             )
         except Exception as e:
             logger.error(f"Failed to drop index {coll.name}.{exist_name}: {e}")
-            # 드롭 실패 시라도 아래 create_index가 다시 충돌나므로 그대로 raise
             raise
 
-    # 원하는 스펙으로 생성
+    # 3) 생성
     try:
-        await coll.create_index(
-            keys,
-            unique=unique,
-            name=name,
-            partialFilterExpression=partialFilterExpression,
-        )
+        kwargs = {"name": name, "unique": unique}
+        if partialFilterExpression is not None:
+            kwargs["partialFilterExpression"] = partialFilterExpression
+        await coll.create_index(keys, **kwargs)
         logger.info(f"Created index: {coll.name}.{name}")
     except OperationFailure as e:
-        # 동시성 등으로 다시 생길 수 있으니 한 번 더 관용적으로 처리
-        if "already exists with a different name" in str(e):
-            logger.warning(
-                f"Index conflict when creating {coll.name}.{name}, will re-scan and ignore if compatible."
-            )
-            # 재검사해서 같은 키에 호환 옵션이면 무시
-            recheck_ok = False
-            async for idx in coll.list_indexes():
-                idx_key = idx.get("key")
-                if isinstance(idx_key, dict) and list(idx_key.items()) == list(desired_key_son.items()):
-                    exist_unique = bool(idx.get("unique", False))
-                    exist_partial = idx.get("partialFilterExpression")
-                    if exist_unique == unique and exist_partial == partialFilterExpression:
-                        recheck_ok = True
-                        logger.info(f"Found compatible index after conflict: {coll.name}.{idx.get('name')}")
-                        break
-            if not recheck_ok:
+        # 코드 86: IndexKeySpecsConflict (동시성/잔존 케이스 방어)
+        if getattr(e, "code", None) == 86 or "same name" in str(e):
+            try:
+                await coll.drop_index(name)
+                await coll.create_index(keys, **kwargs)
+                logger.info(f"Recreated index after conflict: {coll.name}.{name}")
+                return
+            except Exception as ie:
+                logger.error(f"Failed to resolve index conflict for {coll.name}.{name}: {ie}")
                 raise
-        else:
-            raise
+        raise

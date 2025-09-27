@@ -298,8 +298,15 @@ async def run_recommendations(request: MCPRecommendationRequest):
     from app.services.reco_fallback import _fallback_recommendation_pipeline
     try:
         logger.info("추천 실행: user %s, device %s", request.userId, request.deviceId)
-        result = await _execute_mcp_recommendation_pipeline(request)
-        return result
+        timeout_s = float(getattr(settings, "mcp_timeout_seconds", 3.0))
+        try:
+            result = await asyncio.wait_for(
+                _execute_mcp_recommendation_pipeline(request, timeout_s=timeout_s),
+                timeout=timeout_s
+            )
+            return result
+        except asyncio.TimeoutError:
+            raise MCPConnectionError(f"MCP timed out after {timeout_s}s")
 
     except MCPConnectionError as mcp_conn_err:
         logger.warning("MCP 연결 실패, 폴백 실행: %s", mcp_conn_err)
@@ -330,31 +337,28 @@ async def run_recommendations(request: MCPRecommendationRequest):
 # 추천 파이프라인 내부 실행
 # ────────────────────────────────────────────────────────────────────────────────
 async def _execute_mcp_recommendation_pipeline(
-        request: MCPRecommendationRequest
+        request: MCPRecommendationRequest,
+        timeout_s: float | None = None
     ) -> MCPRecommendationResponse:
-    """MCP 추천 파이프라인 실행 (sync/async 안전 호출 + 타입 보정 + 자세한 로깅)"""
-    print("######### MCP 파이프라인 실행 #########")
+    """MCP 추천 파이프라인 실행 (시간 예산 전달 + 예외 처리)"""
+    logger.info("######### MCP 파이프라인 실행 #########")
 
     user_id = getattr(request, "userId", getattr(request, "user_id", None))
     device_id = getattr(request, "deviceId", getattr(request, "device_id", None))
     device_type = getattr(request, "deviceType", getattr(request, "category", None))
 
     if user_id is None or device_id is None:
-        # 이건 MCP 문제가 아니라 요청 유효성 문제 → 일반 예외로 둔다.
         raise ValueError("userId/deviceId가 누락되었습니다.")
 
-    # 엔트리
     func = getattr(mcp_agent, "execute_recommendation", None)
     if func is None:
-        # MCP 에이전트 배선 문제 → 프로토콜 성격으로 격상할 수도 있으나 일반 예외로 둬도 됨
         raise RuntimeError("mcp_agent에 execute_recommendation이 없습니다.")
 
     logger.info("execute_recommendation callable=%r is_coro=%s",
                 func, inspect.iscoroutinefunction(func))
-
     try:
-        # 호출(동기/비동기 모두 지원)
-        result = func(user_id=user_id, device_id=device_id, device_type=device_type)
+        # ✅ MCP 에이전트에 시간 예산을 넘겨 내부 HTTP 타임아웃도 함께 단축
+        result = func(user_id=user_id, device_id=device_id, device_type=device_type, timeout_s=timeout_s)
         logger.info("execute_recommendation 반환타입=%s awaitable=%s",
                     type(result), inspect.isawaitable(result))
 
@@ -364,7 +368,6 @@ async def _execute_mcp_recommendation_pipeline(
         if not isinstance(result, dict):
             raise TypeError(f"MCP agent 결과가 dict가 아닙니다: {type(result)} -> {result!r}")
 
-        # 타입 보정
         product_id = str(result.get("productId", result.get("product_id", "")))
         try:
             score = float(result.get("score", 0.0))
@@ -374,15 +377,12 @@ async def _execute_mcp_recommendation_pipeline(
 
         return MCPRecommendationResponse(productId=product_id, score=score, rationale=rationale)
 
-    # ── MCP 전용 예외는 그대로 재전파: 엔드포인트에서 폴백 분기 ──
     except (MCPConnectionError, MCPProtocolError, MCPResponseError, MCPError):
+        # 상위에서 폴백하도록 재전파
         raise
-
-    # ── 그 외 일반 예외는 로깅 후 상위로 그대로 올려 500 처리 ──
     except Exception as e:
         logger.error("MCP 추천 파이프라인 오류: %s\n%s", e, traceback.format_exc())
         raise
-
 
 # ────────────────────────────────────────────────────────────────────────────────
 # 사용자 메타데이터 관련 엔드포인트들
