@@ -160,7 +160,7 @@ async def get_fixed_fallback_candidates() -> List[ProductInfo]:
 
     defaults = [
         {   # tv
-            "product_id": "93702980",
+            "product_id": "2052",
             "product_name": "삼성전자 Crystal UHD KU43F6050FFXKR",
             "category": "tv",
             "brand": "삼성전자",
@@ -170,7 +170,7 @@ async def get_fixed_fallback_candidates() -> List[ProductInfo]:
             "specifications": {"display": "LED", "resolution": "FHD", "size_inch": 43},
         },
         {   # washer
-            "product_id": "51817685",
+            "product_id": "4125",
             "product_name": "삼성전자 비스포크 AI 콤보 WD25DB8995BC",
             "category": "washer",
             "brand": "삼성전자",
@@ -180,7 +180,7 @@ async def get_fixed_fallback_candidates() -> List[ProductInfo]:
             "specifications": {"capacity_kg": 25},
         },
         {   # aircon
-            "product_id": "44217743",
+            "product_id": "152",
             "product_name": "삼성전자 비스포크 무풍 갤러리 청정 AF19DX838WSS",
             "category": "aircon",
             "brand": "삼성전자",
@@ -190,7 +190,7 @@ async def get_fixed_fallback_candidates() -> List[ProductInfo]:
             "specifications": {"area": 19},
         },
         {   # aircon
-            "product_id": "77858438",
+            "product_id": "153",
             "product_name": "삼성전자 비스포크 무풍 클래식 AF70F17D24LS",
             "category": "aircon",
             "brand": "삼성전자",
