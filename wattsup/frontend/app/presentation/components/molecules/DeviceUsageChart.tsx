@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import DonutChart from "../atoms/DonutChart";
 import DeviceLegend from "../atoms/DeviceLegend";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
+import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
+import type { PowerDeltaData } from "../../../features/home/domain/PowerDeltas";
 
 interface DeviceUsageData {
   device: string;
@@ -31,6 +33,26 @@ export default function DeviceUsageChart({
   const { appliances, loading: appliancesLoading } = useAppliances();
   const [deviceUsageData, setDeviceUsageData] = useState<DeviceUsageData[]>([]);
 
+  // 현재 월 1일부터 오늘까지의 일수 계산 → 월간 PowerDeltas 조회용
+  const monthlyPowerDeltasRequest = useMemo(() => {
+    const today = new Date();
+    const koreaToday = new Date(
+      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+    );
+    const firstDayOfMonth = new Date(
+      koreaToday.getFullYear(),
+      koreaToday.getMonth(),
+      1
+    );
+
+    const diffTime = koreaToday.getTime() - firstDayOfMonth.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // 시작일 포함
+    return { days: Math.max(diffDays, 1) };
+  }, []);
+
+  // 월간 전력 변화량 데이터 조회 (H019만 온다고 가정)
+  const { data: powerDeltasData } = usePowerDeltas(monthlyPowerDeltasRequest);
+
   // 기기별 색상 매핑 함수 (순서대로)
   function getDeviceColor(deviceName: string): string {
     const colorMap: { [key: string]: string } = {
@@ -53,6 +75,17 @@ export default function DeviceUsageChart({
     return categoryMap[category] || category;
   }
 
+  // deviceId → 기기명 매핑 (요구 사양 고정 매핑)
+  function getDeviceNameFromDeviceId(deviceId: string): string {
+    const map: Record<string, string> = {
+      ch02: "TV",
+      ch06: "세탁기",
+      ch11: "건조기",
+      ch13: "에어컨",
+    };
+    return map[deviceId] || deviceId;
+  }
+
   // 사용자 기기 목록을 기반으로 도넛 차트 데이터 생성
   const generateDeviceUsageData = useCallback((): DeviceUsageData[] => {
     // 기본 기기 목록 (순서: 에어컨, TV, 세탁기, 건조기)
@@ -62,6 +95,46 @@ export default function DeviceUsageChart({
       { device: "세탁기", usage: 0, color: "#CCCCCC" },
       { device: "건조기", usage: 0, color: "#CCCCCC" },
     ];
+
+    // 월간 PowerDeltas 기반 실제 누적 계산 (H019만 온다고 전제)
+    if (powerDeltasData && powerDeltasData.length > 0) {
+      const deviceUsageMap: Record<string, number> = {
+        TV: 0,
+        세탁기: 0,
+        건조기: 0,
+        에어컨: 0,
+      };
+
+      const targetHouseId = "H019";
+      const targetDeviceIds = ["ch02", "ch06", "ch11", "ch13"];
+
+      powerDeltasData.forEach((day: PowerDeltaData) => {
+        const house = day.houses?.find((h) => h.houseId === targetHouseId);
+        if (!house) return;
+
+        house.appliances.forEach((appliance) => {
+          if (!targetDeviceIds.includes(appliance.deviceId)) return;
+
+          // 증감량 합의 절댓값을 합산, Wh → kWh
+          const dailyKwh =
+            appliance.power_delta.reduce((sum, v) => sum + Math.abs(v), 0) /
+            1000;
+          const name = getDeviceNameFromDeviceId(appliance.deviceId);
+          deviceUsageMap[name] += dailyKwh;
+        });
+      });
+
+      const userDeviceNames =
+        appliances?.map((d) => getDeviceNameFromCategory(d.category)) || [];
+
+      return defaultDevices.map((d) => ({
+        ...d,
+        usage: Math.round(deviceUsageMap[d.device] || 0),
+        color: userDeviceNames.includes(d.device)
+          ? getDeviceColor(d.device)
+          : "#CCCCCC",
+      }));
+    }
 
     // API에서 가져온 사용자 기기 목록이 있으면 해당 기기만 색상 표시
     if (appliances && appliances.length > 0) {
@@ -152,7 +225,7 @@ export default function DeviceUsageChart({
 
     // 사용자가 4개 기기를 모두 보유하지 않은 경우 모든 기기를 회색으로 표시
     return defaultDevices;
-  }, [appliances, userDevices, applianceUsage]);
+  }, [appliances, userDevices, applianceUsage, powerDeltasData]);
 
   // 기기 데이터가 변경될 때마다 차트 데이터 업데이트
   useEffect(() => {
@@ -183,7 +256,9 @@ export default function DeviceUsageChart({
         <DonutChart
           data={deviceUsageData}
           size={170}
-          centerText="110"
+          centerText={Math.round(
+            deviceUsageData.reduce((s, i) => s + i.usage, 0)
+          ).toString()}
           centerUnit="kWh"
         />
       </div>
