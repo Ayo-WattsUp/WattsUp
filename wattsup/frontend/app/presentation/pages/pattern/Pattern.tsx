@@ -28,6 +28,7 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
+import { filterLast7DaysData } from "../../../shared/utils/dateUtils";
 import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
 import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
 import { useOperations } from "../../../features/home/application/hooks/useOperations";
@@ -54,7 +55,20 @@ const getMonthlyDays = () => {
 };
 
 export default function ConsumptionPattern() {
-  // 토글 스위치 상태 관리
+  // 시간대별 배경 이미지 결정 함수
+  const getBackgroundImage = (hour: number): string => {
+    if (hour >= 4 && hour <= 11) {
+      return "morning.png"; // 오전 4시부터 오전 11시까지
+    } else if (hour >= 12 && hour <= 17) {
+      return "afternoon.png"; // 오후 12시부터 오후 5시까지
+    } else if (hour >= 18 && hour <= 21) {
+      return "evening.png"; // 오후 6시부터 오후 9시까지
+    } else {
+      return "night.png"; // 오후 10시부터 오전 3시까지
+    }
+  };
+
+  // 토글 스위치 상태 관리 (새로고침 시 항상 기간별 탭으로 초기화)
   const [viewMode, setViewMode] = useState<"left" | "right">("left");
 
   // 기기 선택 상태 관리 (deviceId로 변경)
@@ -68,7 +82,7 @@ export default function ConsumptionPattern() {
   } = useAppliances();
 
   // Power Deltas 요청 객체 메모이제이션
-  const powerDeltasRequest = useMemo(() => ({ days: 8 }), []);
+  const powerDeltasRequest = useMemo(() => ({ days: 10 }), []);
 
   // PowerDeltas 요청 객체 메모이제이션 (월별 차트용)
   const monthlyPowerDeltasRequest = useMemo(() => {
@@ -90,8 +104,8 @@ export default function ConsumptionPattern() {
   const { data: monthlyPowerDeltasData, isLoading: monthlyPowerDeltasLoading } =
     usePowerDeltas(monthlyPowerDeltasRequest);
 
-  // Operations 요청 객체 메모이제이션 (주간 분석용은 기존 유지)
-  const operationsRequest = useMemo(() => ({ days: 8 }), []);
+  // Operations 요청 객체 메모이제이션 (주간 분석용 - powerDeltasRequest와 동일하게 사용)
+  const operationsRequest = useMemo(() => ({ days: 10 }), []);
 
   // Operations 데이터 가져오기 (주간 평균 시간용)
   const {
@@ -654,19 +668,61 @@ export default function ConsumptionPattern() {
 
     // 실제 API 기기로 분석 실행
     analyzeDevice(matchedApiDevice.deviceId);
-  }, [selectedDeviceId]); // selectedDeviceId 변경 시에만 실행
+  }, [selectedDeviceId, availableDevices.length, appliances.length]); // 의존성 추가
 
-  // 첫 번째 기기를 기본 선택으로 설정
+  // 기기별 탭으로 전환 시 선택된 기기 분석 강제 실행
+  useEffect(() => {
+    if (
+      viewMode === "right" &&
+      selectedDeviceId &&
+      availableDevices.length > 0 &&
+      appliances.length > 0
+    ) {
+      const selectedDevice = appliances.find(
+        (device) => device.deviceId === selectedDeviceId
+      );
+      if (!selectedDevice) return;
+
+      const matchedApiDevice = getApiDeviceByCategory(
+        selectedDevice.category,
+        availableDevices
+      );
+      if (!matchedApiDevice) return;
+
+      // 기기별 탭으로 전환할 때마다 분석 실행 (강제)
+      console.log(
+        `🔄 기기별 탭 전환 - 기기 분석 강제 실행: ${selectedDevice.category} → ${matchedApiDevice.name}`
+      );
+      analyzeDevice(matchedApiDevice.deviceId);
+    }
+  }, [viewMode]); // viewMode 변경 시 실행
+
+  // 새로고침 시 항상 기간별 탭으로 초기화
+  useEffect(() => {
+    setViewMode("left");
+  }, []); // 컴포넌트 마운트 시 한 번만 실행
+
+  // 에어컨을 우선 선택으로 설정 (기기별 탭 진입 시)
   useEffect(() => {
     if (appliances.length > 0 && !selectedDeviceId) {
-      setSelectedDeviceId(appliances[0].deviceId);
+      // 에어컨을 우선 찾기
+      const airConditioner = appliances.find(
+        (device) =>
+          device.category.toLowerCase().includes("airconditioner") ||
+          device.category.toLowerCase().includes("air_conditioner") ||
+          device.category.toLowerCase().includes("에어컨")
+      );
+
+      // 에어컨이 있으면 에어컨 선택, 없으면 첫 번째 기기 선택
+      const deviceToSelect = airConditioner || appliances[0];
+      setSelectedDeviceId(deviceToSelect.deviceId);
     }
   }, [appliances, selectedDeviceId]);
 
-  // PowerDeltas 데이터를 월별 차트 데이터로 변환하는 함수 (일별 총합 기준)
+  // PowerDeltas 데이터를 월별 차트 데이터로 변환하는 함수 (누적 데이터 기준)
   const convertPowerDeltasToMonthlyData = useCallback(
     (data: any[], houseId: string = "H019") => {
-      console.log("🔄 PowerDeltas 데이터 변환 시작 (일별 총합):", {
+      console.log("🔄 PowerDeltas 데이터 변환 시작 (누적 데이터):", {
         dataLength: data?.length,
       });
 
@@ -675,13 +731,35 @@ export default function ConsumptionPattern() {
         return [];
       }
 
-      const dailyData: { day: number; usage: number }[] = [];
+      const dailyData: {
+        day: number;
+        date: string;
+        actualUsage: number | null;
+        predictedUsage: number | null;
+        isToday: boolean;
+      }[] = [];
       const targetDeviceIds = ["ch02", "ch06", "ch11", "ch13"]; // tv, 세탁기, 건조기, 에어컨
+
+      // 오늘 날짜 확인 (한국 시간)
+      const today = new Date();
+      const koreaToday = new Date(
+        today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+      );
+      const todayDateString = koreaToday.toISOString().split("T")[0];
+      const todayDayOfMonth = koreaToday.getDate();
 
       // 각 날짜의 데이터를 순회
       data.forEach((day, dayIndex) => {
         const date = new Date(day.timestamp);
         const dayOfMonth = date.getDate();
+        const dateString = date.toISOString().split("T")[0];
+        const isToday = dateString === todayDateString;
+
+        // 오늘 이후의 데이터는 제외 (분석은 전날까지)
+        if (dayOfMonth > todayDayOfMonth) {
+          console.log(`⏭️ ${dayOfMonth}일 데이터 건너뛰기 (오늘 이후)`);
+          return;
+        }
 
         console.log(`📅 Day ${dayIndex + 1} (${dayOfMonth}일):`, {
           timestamp: day.timestamp,
@@ -728,7 +806,10 @@ export default function ConsumptionPattern() {
 
           dailyData.push({
             day: dayOfMonth,
-            usage: Math.round(dailyTotalUsage * 100) / 100,
+            date: dateString,
+            actualUsage: Math.round(dailyTotalUsage * 100) / 100,
+            predictedUsage: null, // 예측 데이터는 없으므로 null
+            isToday: isToday,
           });
         } else {
           console.log(`❌ H019 집 찾을 수 없음`);
@@ -738,8 +819,21 @@ export default function ConsumptionPattern() {
       // 날짜순으로 정렬
       dailyData.sort((a, b) => a.day - b.day);
 
-      console.log("🎯 최종 일별 차트 데이터:", dailyData.slice(0, 5));
-      return dailyData;
+      // 누적 데이터로 변환
+      let cumulativeUsage = 0;
+      const cumulativeData = dailyData.map((item) => {
+        if (item.actualUsage !== null) {
+          cumulativeUsage += item.actualUsage;
+          return {
+            ...item,
+            actualUsage: Math.round(cumulativeUsage * 100) / 100,
+          };
+        }
+        return item;
+      });
+
+      console.log("🎯 최종 누적 차트 데이터:", cumulativeData.slice(0, 5));
+      return cumulativeData;
     },
     []
   );
@@ -777,8 +871,10 @@ export default function ConsumptionPattern() {
     <div
       style={{
         width: "360px",
+        height: "100vh",
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden",
       }}
     >
       {/* 1. 토글 영역 - 60px 높이, 10px 패딩 */}
@@ -803,7 +899,26 @@ export default function ConsumptionPattern() {
       </div>
 
       {viewMode === "left" ? (
-        <>
+        <div
+          className="scrollbar-hide"
+          style={{
+            flex: 1,
+            overflowY: "auto",
+            overflowX: "hidden",
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+          }}
+        >
+          {/* 스크롤바 숨기기 */}
+          <style>{`
+            .scrollbar-hide::-webkit-scrollbar {
+              display: none;
+            }
+            .scrollbar-hide {
+              -ms-overflow-style: none;
+              scrollbar-width: none;
+            }
+          `}</style>
           {/* 2. 파워 유저 카드 영역 - 180px 높이, 10px 패딩 */}
           <div
             style={{
@@ -884,8 +999,12 @@ export default function ConsumptionPattern() {
             >
               {/* 배경 이미지 */}
               <img
-                src="/images/afternoon.png"
-                alt="오후 시간대"
+                src={`/images/${
+                  weeklyAnalysis?.primaryUsageHour !== undefined
+                    ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
+                    : "afternoon.png"
+                }`}
+                alt="주 이용 시간대"
                 style={{
                   width: "100%",
                   height: "100%",
@@ -908,18 +1027,20 @@ export default function ConsumptionPattern() {
                 주 이용 시간
               </div>
 
-              {/* 하단 중앙 텍스트 */}
+              {/* 정중앙 텍스트 */}
               <div
                 style={{
                   position: "absolute",
-                  bottom: "40px",
+                  top: "50%",
                   left: "50%",
-                  transform: "translateX(-50%)",
+                  transform: "translate(-50%, -50%)",
                   fontSize: "36px",
                   fontFamily: "Paperlogy-6SemiBold",
                   fontWeight: "600",
-                  color: "#333",
+                  color: "#ffffff",
                   textAlign: "center",
+                  textShadow:
+                    "0.5px 0.5px 0 #000000, -0.5px -0.5px 0 #000000, 0.5px -0.5px 0 #000000, -0.5px 0.5px 0 #000000, 0 0.5px 0 #000000, 0 -0.5px 0 #000000, 0.5px 0 0 #000000, -0.5px 0 0 #000000",
                 }}
               >
                 {weeklyAnalysis
@@ -989,10 +1110,10 @@ export default function ConsumptionPattern() {
               />
             </div>
           </div>
-        </>
+        </div>
       ) : (
         <>
-          {/* 2. 기기 선택 버튼 영역 - 85px 높이, 10px 패딩 */}
+          {/* 2. 기기 선택 버튼 영역 - 85px 높이, 10px 패딩 (고정) */}
           <div
             style={{
               width: "360px",
@@ -1003,6 +1124,7 @@ export default function ConsumptionPattern() {
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
+              flexShrink: 0,
             }}
           >
             <AppliancesButtons
@@ -1013,342 +1135,371 @@ export default function ConsumptionPattern() {
             />
           </div>
 
-          {/* TV 노후화 예상 알림 영역 */}
-          {(() => {
-            const category = selectedDevice?.category?.toLowerCase() || "";
-            return (
-              category.includes("tv") ||
-              category.includes("텔레비전") ||
-              category.includes("television")
-            );
-          })() && (
-            <div style={{ width: "360px", margin: "10px 0" }}>
-              <RecommendAlert
-                text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
-                buttonText="바로 보기"
-                onButtonClick={() => {
-                  // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
-                  if (selectedDevice?.deviceId) {
-                    window.location.href = `/recommend?deviceId=${selectedDevice.deviceId}`;
-                  }
-                }}
-              />
-            </div>
-          )}
-
-          {/* 3. 기기별 종합 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
+          {/* 스크롤 가능한 컨텐츠 영역 */}
           <div
+            className="scrollbar-hide"
             style={{
-              width: "360px",
-              height: "65px",
-              padding: "10px",
-              boxSizing: "border-box",
-              backgroundColor: "transparent",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              flex: 1,
+              overflowY: "auto",
+              overflowX: "hidden",
+              scrollbarWidth: "none",
+              msOverflowStyle: "none",
             }}
           >
-            <div
-              style={{
-                fontSize: "24px",
-                fontFamily: "Paperlogy-6SemiBold",
-                fontWeight: "600",
-                color: "#333",
-                textAlign: "left",
-              }}
-            >
-              기기별 종합 분석
-            </div>
+            {/* 스크롤바 숨기기 */}
+            <style>{`
+              .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+              }
+              .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+              }
+            `}</style>
+            {/* TV 노후화 예상 알림 영역 */}
             {(() => {
-              let dateRange = "";
-              if (selectedDevice && availableDevices.length > 0) {
-                const matchedApiDevice = getApiDeviceByCategory(
-                  selectedDevice.category,
-                  availableDevices
-                );
-                if (matchedApiDevice) {
-                  dateRange = generateDeviceChartData(
-                    matchedApiDevice.deviceId
-                  ).dateRange;
-                }
-              }
-              if (!dateRange) {
-                dateRange =
-                  deviceWeeklyUsage?.dateRange ||
-                  devicePatternAnalysis.dateRange;
-              }
-
+              const category = selectedDevice?.category?.toLowerCase() || "";
               return (
-                dateRange &&
-                appliances.length > 0 && (
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      color: "#6b7280",
-                      fontFamily: "Paperlogy-3Light",
-                      fontWeight: "300",
-                    }}
-                  >
-                    기준 {dateRange}
-                  </div>
-                )
+                category.includes("tv") ||
+                category.includes("텔레비전") ||
+                category.includes("television")
               );
-            })()}
-          </div>
-
-          {/* 기기가 없을 때와 있을 때 조건부 렌더링 */}
-          {appliances.length === 0 ? (
-            <>
-              {/* 기기별 종합 분석 - 빈 상태 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "200px",
-                  padding: "10px",
-                  boxSizing: "border-box",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "18px",
-                    fontFamily: "Paperlogy-4Regular",
-                    fontWeight: "400",
-                    color: "#6b7280",
-                    textAlign: "center",
-                  }}
-                >
-                  기기를 등록해주세요.
-                </div>
-              </div>
-
-              {/* 개별 기기 분석 텍스트 영역 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "65px",
-                  padding: "10px",
-                  boxSizing: "border-box",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-start",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "24px",
-                    fontFamily: "Paperlogy-6SemiBold",
-                    fontWeight: "600",
-                    color: "#333",
-                    textAlign: "left",
-                  }}
-                >
-                  개별 기기 분석
-                </div>
-              </div>
-
-              {/* 개별 기기 분석 - 빈 상태 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "200px",
-                  padding: "10px",
-                  boxSizing: "border-box",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: "18px",
-                    fontFamily: "Paperlogy-4Regular",
-                    fontWeight: "400",
-                    color: "#6b7280",
-                    textAlign: "center",
-                  }}
-                >
-                  기기를 등록해주세요.
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "95px",
-                  paddingLeft: "10px",
-                  paddingRight: "10px",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                }}
-              >
-                <UsageButtons
-                  weeklyAverageHours={stableDeviceWeeklyHours}
-                  mostUsedDay={(() => {
-                    if (selectedDevice && availableDevices.length > 0) {
-                      const matchedApiDevice = getApiDeviceByCategory(
-                        selectedDevice.category,
-                        availableDevices
-                      );
-                      if (matchedApiDevice) {
-                        return calculateDevicePeakDay(matchedApiDevice.deviceId)
-                          .day;
-                      }
+            })() && (
+              <div style={{ width: "360px", margin: "10px 0" }}>
+                <RecommendAlert
+                  text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
+                  buttonText="바로 보기"
+                  onButtonClick={() => {
+                    // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
+                    if (selectedDevice?.deviceId) {
+                      window.location.href = `/recommend?deviceId=${selectedDevice.deviceId}`;
                     }
-                    return (
-                      deviceWeeklyUsage?.mostUsedDay.day ||
-                      devicePatternAnalysis.mostUsedDay.day
-                    );
-                  })()}
-                  mostUsedDevice={selectedDevice?.deviceName || "기기"}
-                  efficiency={
-                    deviceWeeklyUsage?.efficiency ||
-                    devicePatternAnalysis.efficiency
-                  }
-                  peakTime={
-                    deviceWeeklyUsage
-                      ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
-                      : devicePatternAnalysis.peakTime
-                  }
-                  isDeviceView={true}
+                  }}
                 />
               </div>
+            )}
 
-              {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
+            {/* 3. 기기별 종합 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
+            <div
+              style={{
+                width: "360px",
+                height: "65px",
+                padding: "10px",
+                boxSizing: "border-box",
+                backgroundColor: "transparent",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
               <div
                 style={{
-                  width: "360px",
-                  height: "280px",
-                  paddingLeft: "10px",
-                  paddingRight: "10px",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  fontSize: "24px",
+                  fontFamily: "Paperlogy-6SemiBold",
+                  fontWeight: "600",
+                  color: "#333",
+                  textAlign: "left",
                 }}
               >
+                기기별 종합 분석
+              </div>
+              {(() => {
+                // 기기별 탭에서 정확한 7일간 날짜 범위 계산
+                const today = new Date();
+                const endDate = new Date(today);
+                endDate.setDate(today.getDate() - 1); // 어제까지 (오늘 제외)
+
+                const startDate = new Date(today);
+                startDate.setDate(today.getDate() - 7); // 7일 전부터 (총 7일간)
+
+                const formatDate = (date: Date) => {
+                  const month = date.getMonth() + 1;
+                  const day = date.getDate();
+                  return `${month}.${day}`;
+                };
+
+                const dateRange = `${formatDate(startDate)} - ${formatDate(endDate)}`;
+
+                return (
+                  appliances.length > 0 && (
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#6b7280",
+                        fontFamily: "Paperlogy-3Light",
+                        fontWeight: "300",
+                      }}
+                    >
+                      기준 {dateRange}
+                    </div>
+                  )
+                );
+              })()}
+            </div>
+
+            {/* 기기가 없을 때와 있을 때 조건부 렌더링 */}
+            {appliances.length === 0 ? (
+              <>
+                {/* 기기별 종합 분석 - 빈 상태 */}
                 <div
                   style={{
-                    width: "100%",
-                    height: "100%",
-                    position: "relative",
+                    width: "360px",
+                    height: "200px",
+                    padding: "10px",
+                    boxSizing: "border-box",
+                    backgroundColor: "transparent",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  {/* 배경 이미지 */}
-                  <img
-                    src="/images/afternoon.png"
-                    alt="오후 시간대"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "contain",
-                    }}
-                  />
-
-                  {/* 좌측 상단 텍스트 */}
                   <div
                     style={{
-                      position: "absolute",
-                      top: "10px",
-                      left: "10px",
-                      fontSize: "20px",
+                      fontSize: "18px",
                       fontFamily: "Paperlogy-4Regular",
                       fontWeight: "400",
-                      color: "#ffffff",
-                    }}
-                  >
-                    주 이용 시간
-                  </div>
-
-                  {/* 하단 중앙 텍스트 */}
-                  <div
-                    style={{
-                      position: "absolute",
-                      bottom: "40px",
-                      left: "50%",
-                      transform: "translateX(-50%)",
-                      fontSize: "36px",
-                      fontFamily: "Paperlogy-6SemiBold",
-                      fontWeight: "600",
-                      color: "#333",
+                      color: "#6b7280",
                       textAlign: "center",
                     }}
                   >
-                    {deviceWeeklyUsage
-                      ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
-                      : weeklyAnalysis
-                        ? formatHourToAmPmDetailed(
-                            weeklyAnalysis.primaryUsageHour
-                          )
-                        : "오후 3시"}
+                    기기를 등록해주세요.
                   </div>
                 </div>
-              </div>
 
-              {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "280px",
-                  paddingLeft: "10px",
-                  paddingRight: "10px",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div style={{ width: "100%", height: "100%" }}>
-                  <HamsterWheel averageHours={stableDeviceWeeklyHours} />
+                {/* 개별 기기 분석 텍스트 영역 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "65px",
+                    padding: "10px",
+                    boxSizing: "border-box",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "flex-start",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "24px",
+                      fontFamily: "Paperlogy-6SemiBold",
+                      fontWeight: "600",
+                      color: "#333",
+                      textAlign: "left",
+                    }}
+                  >
+                    개별 기기 분석
+                  </div>
                 </div>
-              </div>
 
-              {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
-              <div
-                style={{
-                  width: "360px",
-                  height: "300px",
-                  padding: "10px",
-                  boxSizing: "border-box",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                }}
-              >
-                <ChartTotal
-                  chartData={(() => {
-                    if (selectedDevice && availableDevices.length > 0) {
-                      const matchedApiDevice = getApiDeviceByCategory(
-                        selectedDevice.category,
-                        availableDevices
-                      );
-                      if (matchedApiDevice) {
-                        return generateDeviceChartData(
-                          matchedApiDevice.deviceId
-                        ).chartData;
+                {/* 개별 기기 분석 - 빈 상태 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "200px",
+                    padding: "10px",
+                    boxSizing: "border-box",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "18px",
+                      fontFamily: "Paperlogy-4Regular",
+                      fontWeight: "400",
+                      color: "#6b7280",
+                      textAlign: "center",
+                    }}
+                  >
+                    기기를 등록해주세요.
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* 4. 기기별 종합 버튼 - 95px 높이, 좌우 10px 패딩 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "95px",
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                  }}
+                >
+                  <UsageButtons
+                    weeklyAverageHours={stableDeviceWeeklyHours}
+                    mostUsedDay={(() => {
+                      if (selectedDevice && availableDevices.length > 0) {
+                        const matchedApiDevice = getApiDeviceByCategory(
+                          selectedDevice.category,
+                          availableDevices
+                        );
+                        if (matchedApiDevice) {
+                          return calculateDevicePeakDay(
+                            matchedApiDevice.deviceId
+                          ).day;
+                        }
                       }
+                      return (
+                        deviceWeeklyUsage?.mostUsedDay.day ||
+                        devicePatternAnalysis.mostUsedDay.day
+                      );
+                    })()}
+                    mostUsedDevice={selectedDevice?.deviceName || "기기"}
+                    efficiency={
+                      deviceWeeklyUsage?.efficiency ||
+                      devicePatternAnalysis.efficiency
                     }
-                    return (
-                      deviceWeeklyUsage?.chartData ||
-                      devicePatternAnalysis.chartData
-                    );
-                  })()}
-                  deviceName={selectedDevice?.deviceName || "기기"}
-                />
-              </div>
-            </>
-          )}
+                    peakTime={
+                      deviceWeeklyUsage
+                        ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
+                        : devicePatternAnalysis.peakTime
+                    }
+                    isDeviceView={true}
+                  />
+                </div>
+
+                {/* 4-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "280px",
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      position: "relative",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    {/* 배경 이미지 */}
+                    <img
+                      src={`/images/${(() => {
+                        const peakHour =
+                          deviceWeeklyUsage?.peakHour ??
+                          weeklyAnalysis?.primaryUsageHour;
+                        return peakHour !== undefined
+                          ? getBackgroundImage(peakHour)
+                          : "afternoon.png";
+                      })()}`}
+                      alt="주 이용 시간대"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "contain",
+                      }}
+                    />
+
+                    {/* 좌측 상단 텍스트 */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "10px",
+                        left: "10px",
+                        fontSize: "20px",
+                        fontFamily: "Paperlogy-4Regular",
+                        fontWeight: "400",
+                        color: "#ffffff",
+                      }}
+                    >
+                      주 이용 시간
+                    </div>
+
+                    {/* 정중앙 텍스트 */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "50%",
+                        left: "50%",
+                        transform: "translate(-50%, -50%)",
+                        fontSize: "36px",
+                        fontFamily: "Paperlogy-6SemiBold",
+                        fontWeight: "600",
+                        color: "#ffffff",
+                        textAlign: "center",
+                        textShadow:
+                          "0.5px 0.5px 0 #000000, -0.5px -0.5px 0 #000000, 0.5px -0.5px 0 #000000, -0.5px 0.5px 0 #000000, 0 0.5px 0 #000000, 0 -0.5px 0 #000000, 0.5px 0 0 #000000, -0.5px 0 0 #000000",
+                      }}
+                    >
+                      {deviceWeeklyUsage
+                        ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
+                        : weeklyAnalysis
+                          ? formatHourToAmPmDetailed(
+                              weeklyAnalysis.primaryUsageHour
+                            )
+                          : "오후 3시"}
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4-2. 기기별 주간 평균 시간 카드 영역 - 280px 높이, 좌우 10px 패딩 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "280px",
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <div style={{ width: "100%", height: "100%" }}>
+                    <HamsterWheel averageHours={stableDeviceWeeklyHours} />
+                  </div>
+                </div>
+
+                {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
+                <div
+                  style={{
+                    width: "360px",
+                    height: "300px",
+                    padding: "10px",
+                    boxSizing: "border-box",
+                    backgroundColor: "transparent",
+                    display: "flex",
+                  }}
+                >
+                  <ChartTotal
+                    chartData={(() => {
+                      if (selectedDevice && availableDevices.length > 0) {
+                        const matchedApiDevice = getApiDeviceByCategory(
+                          selectedDevice.category,
+                          availableDevices
+                        );
+                        if (matchedApiDevice) {
+                          return generateDeviceChartData(
+                            matchedApiDevice.deviceId
+                          ).chartData;
+                        }
+                      }
+                      return (
+                        deviceWeeklyUsage?.chartData ||
+                        devicePatternAnalysis.chartData
+                      );
+                    })()}
+                    deviceName={selectedDevice?.deviceName || "기기"}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         </>
       )}
     </div>

@@ -12,6 +12,10 @@ import { useAppliances } from "../../../features/appliances/application/hooks/us
 import { appliancesApi } from "../../../features/appliances/infrastructure/api/appliancesApi";
 import { httpClient } from "../../../shared/infrastructure/api/httpClient";
 import { useUserStore } from "../../stores/userStore";
+import {
+  mockNotifications,
+  type NotificationItem,
+} from "../../../shared/data/mockData";
 
 export default function UserInfo() {
   const { data: profileData, isLoading, error } = useCurrentProfile();

@@ -28,7 +28,7 @@ export default function UsageTitle({
   const getDateRange = (endDate: string) => {
     const end = new Date(endDate);
     const start = new Date(end);
-    start.setDate(end.getDate() - 6); // 7일 전
+    start.setDate(end.getDate() - 6); // 6일 전부터 (총 7일간)
 
     const formatDate = (date: Date) => {
       const month = String(date.getMonth() + 1).padStart(2, "0");

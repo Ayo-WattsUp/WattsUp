@@ -60,7 +60,7 @@ export default function HourlyChart({
         display: "flex",
         flexDirection: "column",
         boxSizing: "border-box",
-        overflow: "hidden"
+        overflow: "hidden",
       }}
     >
       {/* 제목만 간단히 */}
@@ -73,7 +73,7 @@ export default function HourlyChart({
           textAlign: "center",
           fontFamily:
             "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-          flexShrink: 0
+          flexShrink: 0,
         }}
       >
         {monthName} 달 분석
@@ -86,7 +86,7 @@ export default function HourlyChart({
             marginTop: "2px",
           }}
         >
-          (1일부터 당일 전날까지)
+          (1일부터 당일까지 누적)
         </span>
       </h2>
 
@@ -100,7 +100,7 @@ export default function HourlyChart({
           border: "1px solid #e5e7eb",
           flex: 1,
           minHeight: 0,
-          overflow: "hidden"
+          overflow: "hidden",
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -135,10 +135,7 @@ export default function HourlyChart({
             />
 
             {/* Y축 - 숨김 처리 */}
-            <YAxis
-              domain={[0, yAxisMax]}
-              hide={true}
-            />
+            <YAxis domain={[0, yAxisMax]} hide={true} />
 
             {/* 실제 사용량 영역 (파란색 그라데이션) */}
             <Area

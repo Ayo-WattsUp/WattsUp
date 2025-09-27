@@ -1,6 +1,7 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useUserStore } from "../../stores/userStore";
+import { useNotificationStore } from "../../stores/notificationStore";
 import Header from "../organisms/Header";
 import Footer from "../organisms/Footer";
 
@@ -8,6 +9,7 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, loadUser } = useUserStore();
+  const { getUnreadCount } = useNotificationStore();
 
   // 컴포넌트 마운트 시 사용자 정보 로드
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function AppLayout() {
       >
         <Header
           isHome={isHome}
-          notificationCount={5}
+          notificationCount={getUnreadCount()}
           onNotificationClick={handleNotificationClick}
         />
 
