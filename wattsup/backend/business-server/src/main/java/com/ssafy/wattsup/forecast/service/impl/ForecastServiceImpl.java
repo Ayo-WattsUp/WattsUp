@@ -30,11 +30,11 @@ public class ForecastServiceImpl implements ForecastService {
     @Override
     public List<ForecastDoc> getForecastsByLocationId(Long userId, String locationId) {
         // 1) userId로 userId 조회
-        Optional<UserEntity> userOpt = null;
-        if(locationId != null) {
-            userOpt = userRepository.findByLocationId(locationId);
-        }else {
+        Optional<UserEntity> userOpt;
+        if(locationId == null || locationId.isEmpty()) {
             userOpt = userRepository.findByUserId(userId);
+        }else {
+            userOpt = userRepository.findByLocationId(locationId);
         }
         if (userOpt.isEmpty()) {
             throw new ApiException(ErrorCode.USER_NOT_FOUND, "userId 혹은 houseId에 해당하는 사용자가 없습니다.");
