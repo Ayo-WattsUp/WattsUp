@@ -69,6 +69,17 @@ export default function DeviceUsageChart({
         getDeviceNameFromCategory(device.category)
       );
 
+      // 기기 개수에 따른 usage 계산
+      const getUsageForDevice = (isUserDevice: boolean) => {
+        if (appliances.length === 1) {
+          // 기기 1개만 있을 때: 해당 기기는 100%, 나머지는 0
+          return isUserDevice ? 100 : 0;
+        } else {
+          // 기기 2개 이상일 때: 각 기기 25%씩 (목업 데이터)
+          return isUserDevice ? 25 : 0;
+        }
+      };
+
       return defaultDevices.map((defaultDevice) => {
         const isUserDevice = userDeviceNames.includes(defaultDevice.device);
         return {
@@ -76,9 +87,19 @@ export default function DeviceUsageChart({
           color: isUserDevice
             ? getDeviceColor(defaultDevice.device)
             : "#CCCCCC",
-          usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
+          usage: getUsageForDevice(isUserDevice),
         };
       });
+    }
+
+    // API 응답이 있지만 4개 기기가 모두 없는 경우
+    if (appliances && appliances.length === 0) {
+      // 모든 기기를 회색으로 25%씩 표시 (360도 전체)
+      return defaultDevices.map((defaultDevice) => ({
+        ...defaultDevice,
+        color: "#CCCCCC",
+        usage: 25, // 모든 기기 25%씩
+      }));
     }
 
     // 기존 userDevices prop이 있으면 사용 (하위 호환성)
@@ -97,6 +118,16 @@ export default function DeviceUsageChart({
           usage: isUserDevice ? 25 : 0, // 사용자 기기는 25%씩 표시
         };
       });
+    }
+
+    // API 응답이 있지만 4개 기기가 모두 없는 경우
+    if (appliances && appliances.length === 0) {
+      // 모든 기기를 회색으로 25%씩 표시 (360도 전체)
+      return defaultDevices.map((defaultDevice) => ({
+        ...defaultDevice,
+        color: "#CCCCCC",
+        usage: 25, // 모든 기기 25%씩
+      }));
     }
 
     // API 데이터가 있으면 사용, 없으면 기본 데이터 사용
