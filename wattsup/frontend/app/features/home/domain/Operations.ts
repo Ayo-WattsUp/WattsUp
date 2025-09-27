@@ -40,6 +40,11 @@ export interface DeviceWeeklyUsage {
   deviceName: string;
   deviceId: string;
   weeklyAverageHours: number; // 주간 평균 사용 시간
+  peakHour: number; // 가장 많이 사용하는 시간 (0-23)
+  mostUsedDay: { day: string; usage: number }; // 가장 많이 사용한 요일
+  efficiency: string; // 효율성 등급 (높음/보통/낮음)
+  chartData: { day: string; usage: number }[]; // 주간 차트 데이터
+  dateRange: string; // 데이터 기간
 }
 
 // 전체 가정의 주간 사용량 분석 결과
