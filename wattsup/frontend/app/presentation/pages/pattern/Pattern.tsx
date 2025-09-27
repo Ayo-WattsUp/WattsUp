@@ -688,7 +688,10 @@ export default function ConsumptionPattern() {
           housesCount: day.houses?.length,
         });
 
-        const house = day.houses?.find((h: any) => h.houseId === houseId);
+        // 우선 H019를 찾고, 없으면 첫 번째 house로 폴백 (mock 대응)
+        const house =
+          day.houses?.find((h: any) => h.houseId === houseId) ||
+          (day.houses && day.houses[0]);
         if (house) {
           console.log(`🏠 H019 집 발견, 기기 수: ${house.appliances?.length}`);
 
