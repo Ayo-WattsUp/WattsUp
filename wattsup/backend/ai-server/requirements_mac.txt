@@ -189,3 +189,4 @@ wsproto==1.2.0
 xlrd==2.0.1
 xyzservices==2024.4.0
 yarl==1.20.1
+prometheus_client==0.23.1
