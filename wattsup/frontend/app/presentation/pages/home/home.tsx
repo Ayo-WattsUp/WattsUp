@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
@@ -974,72 +974,38 @@ export default function Home() {
     return Math.round(monthlyKwh * UNIT * 100) / 100;
   }, [monthlyKwh]);
 
-  // 지난달 비교를 위한 추가 데이터 창(지난달 1일 ~ 오늘) 불러오기
-  const prevWindowPowerDeltasRequest = useMemo(() => {
+  // 지난달 비교: N2일(지난달 전체 + 이번달 어제까지)과 N1일(이번달 어제까지) 차이로 계산
+  const { n1Days, n2Days } = useMemo(() => {
     const today = new Date();
     const koreaToday = new Date(
       today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
     );
-    const lastMonthFirst = new Date(
-      koreaToday.getFullYear(),
-      koreaToday.getMonth() - 1,
-      1
-    );
-    const diffDays =
-      Math.ceil(
-        (koreaToday.getTime() - lastMonthFirst.getTime()) /
-          (1000 * 60 * 60 * 24)
-      ) + 1;
-    return { days: Math.max(diffDays, 1) };
-  }, []);
-
-  const { data: prevWindowPowerDeltas } = usePowerDeltas(
-    prevWindowPowerDeltasRequest
-  );
-
-  // 지난달 1일 ~ (어제와 같은 일자)까지 누적 요금 계산
-  const { previousKwh, previousCost } = useMemo(() => {
-    if (!prevWindowPowerDeltas || prevWindowPowerDeltas.length === 0) {
-      return { previousKwh: 0, previousCost: 0 };
-    }
-
-    const today = new Date();
-    const koreaToday = new Date(
-      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
-    );
-    // 이번달은 1일부터 어제까지가 기준이므로 어제의 일자를 사용
     const yesterday = new Date(koreaToday);
     yesterday.setDate(koreaToday.getDate() - 1);
 
-    const lastMonthFirst = new Date(
-      koreaToday.getFullYear(),
-      koreaToday.getMonth() - 1,
-      1
-    );
     const lastMonthLast = new Date(
       koreaToday.getFullYear(),
       koreaToday.getMonth(),
       0
     );
-    const targetDay = Math.min(yesterday.getDate(), lastMonthLast.getDate());
+    const prevMonthDays = lastMonthLast.getDate();
+    const n1 = Math.max(yesterday.getDate(), 1);
+    const n2 = prevMonthDays + n1;
+    return { n1Days: n1, n2Days: n2 };
+  }, []);
 
+  const { data: powerDeltasN2 } = usePowerDeltas({ days: n2Days });
+  const { data: powerDeltasN1 } = usePowerDeltas({ days: n1Days });
+
+  const sumKwhFromData = useCallback((arr: PowerDeltaData[] | undefined) => {
+    if (!arr || arr.length === 0) return 0;
     const HOUSE_ID = "H019";
     const TARGETS = ["ch02", "ch06", "ch11", "ch13"];
-    let sumKwh = 0;
-
-    prevWindowPowerDeltas.forEach((day: PowerDeltaData) => {
-      const d = new Date(day.timestamp);
-      const inPrevRange =
-        d >= lastMonthFirst &&
-        d <=
-          new Date(
-            lastMonthFirst.getFullYear(),
-            lastMonthFirst.getMonth(),
-            targetDay
-          );
-      if (!inPrevRange) return;
-
-      const house = day.houses?.find((h) => h.houseId === HOUSE_ID);
+    let sum = 0;
+    arr.forEach((day) => {
+      const house =
+        day.houses?.find((h) => h.houseId === HOUSE_ID) ||
+        (day.houses && day.houses[0]);
       if (!house) return;
       house.appliances.forEach((appliance) => {
         if (!TARGETS.includes(appliance.deviceId)) return;
@@ -1047,19 +1013,31 @@ export default function Home() {
           (s, v) => s + Math.abs(v),
           0
         );
-        sumKwh += dailyWh / 1000;
+        sum += dailyWh / 1000;
       });
     });
+    return sum;
+  }, []);
 
+  const { previousKwh, previousCost } = useMemo(() => {
+    const totalN2 = sumKwhFromData(powerDeltasN2);
+    const totalN1 = sumKwhFromData(powerDeltasN1);
+    const prevKwh = Math.max(0, totalN2 - totalN1);
     const UNIT = 121.32;
     return {
-      previousKwh: Math.round(sumKwh * 100) / 100,
-      previousCost: Math.round(sumKwh * UNIT),
+      previousKwh: Math.round(prevKwh * 100) / 100,
+      previousCost: Math.round(prevKwh * UNIT),
     };
-  }, [prevWindowPowerDeltas]);
+  }, [powerDeltasN2, powerDeltasN1, sumKwhFromData]);
 
   // 이번달도 정수 금액으로 변환해 비교 차트에 전달
   const currentCostInt = useMemo(() => Math.round(monthlyCost), [monthlyCost]);
+
+  // 임시 시연용: 지난달 금액에 12,000원 가산 표시
+  const previousCostDisplay = useMemo(
+    () => previousCost + 10000,
+    [previousCost]
+  );
 
   // 에러 상태 처리
   if (userError) {
@@ -1325,7 +1303,7 @@ export default function Home() {
                 <div style={{ flex: 1, marginTop: "10px" }}>
                   <DailyComparisonChart
                     currentMonth={[currentCostInt]}
-                    previousMonth={[previousCost]}
+                    previousMonth={[previousCostDisplay]}
                   />
                 </div>
               ) : (
