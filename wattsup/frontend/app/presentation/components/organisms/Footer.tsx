@@ -41,7 +41,7 @@ export default function Footer({
           width: "400px",
           height: "80px",
           backgroundColor: "white",
-          boxShadow: "0 -2px 8px rgba(0,0,0,0.1)",
+          boxShadow: "0 -1px 3px rgba(0,0,0,0.1)",
         }}
       />
       {/* 푸터 콘텐츠 */}
@@ -78,17 +78,17 @@ export default function Footer({
           }}
         >
           <ChartColumn
-            size={16}
+            size={18}
             strokeWidth={activeTab === "pattern" ? 2.5 : 2}
             color={activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d"}
           />
           <span
             style={{
-              fontSize: "10px",
+              fontSize: "12px",
               fontFamily: "Paperlogy-5Medium, sans-serif",
-              fontWeight: activeTab === "pattern" ? "600" : "400",
+              fontWeight: activeTab === "pattern" ? "500" : "400",
               color: activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d",
-              marginTop: "2px",
+              marginTop: "4px",
             }}
           >
             패턴
@@ -103,15 +103,15 @@ export default function Footer({
             height: "60px",
             borderRadius: "50%",
             backgroundColor:
-              activeTab === "home" ? "rgb(28, 137, 255)" : "#f8f9fa",
+              activeTab === "home" ? "rgb(28, 137, 255)" : "rgb(255, 255, 255)",
             border: "none",
             cursor: "pointer",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-            margin: "0 20px",
+            boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
+            margin: "0 18px",
             outline: "none",
             WebkitTapHighlightColor: "transparent",
           }}
@@ -123,11 +123,11 @@ export default function Footer({
           />
           <span
             style={{
-              fontSize: "10px",
+              fontSize: "12px",
               fontFamily: "Paperlogy-4Regular, sans-serif",
-              fontWeight: activeTab === "home" ? "600" : "400",
+              fontWeight: activeTab === "home" ? "500" : "400",
               color: activeTab === "home" ? "white" : "#6c757d",
-              marginTop: "1px",
+              marginTop: "3px",
             }}
           >
             홈
@@ -153,17 +153,17 @@ export default function Footer({
           }}
         >
           <UserRound
-            size={16}
+            size={18}
             strokeWidth={activeTab === "profile" ? 2.5 : 2}
             color={activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d"}
           />
           <span
             style={{
-              fontSize: "10px",
+              fontSize: "12px",
               fontFamily: "Paperlogy-5Medium, sans-serif",
-              fontWeight: activeTab === "profile" ? "600" : "400",
+              fontWeight: activeTab === "profile" ? "500" : "400",
               color: activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d",
-              marginTop: "2px",
+              marginTop: "4px",
             }}
           >
             프로필
