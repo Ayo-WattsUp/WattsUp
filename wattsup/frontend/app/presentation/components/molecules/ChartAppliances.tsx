@@ -43,7 +43,7 @@ export default function ChartAppliances({ deviceId, deviceName, category }: Char
   };
 
   const chartData = getDataByCategory(category);
-  const chartColor = "#8B5FE8";
+  const chartColor = "#10B981";
 
   return (
     <div

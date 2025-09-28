@@ -16,7 +16,7 @@ export default function ChartTotal({
   chartData = [],
   deviceName = "",
 }: ChartTotalProps) {
-  const chartColor = "#8B5FE8";
+  const chartColor = "rgb(59, 237, 213)";
 
   // 기기별 최적화된 Y축 범위 계산
   const calculateYAxisRange = (
@@ -122,7 +122,7 @@ export default function ChartTotal({
             <CartesianGrid
               strokeDasharray="2 2"
               stroke="#e5e7eb"
-              strokeOpacity={0.6}
+              strokeOpacity={0.9}
               vertical={false}
               horizontal={true}
             />
@@ -134,8 +134,8 @@ export default function ChartTotal({
               tickLine={false}
               tick={{
                 fontSize: 14,
-                fill: "#374151",
-                fontWeight: "500",
+                fill: "rgb(165, 165, 165)",
+                fontWeight: "400",
               }}
               interval={0}
             />
@@ -174,7 +174,7 @@ export default function ChartTotal({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={chartColor} stopOpacity={0.6} />
+                <stop offset="0%" stopColor={chartColor} stopOpacity={0.75} />
                 <stop offset="100%" stopColor={chartColor} stopOpacity={0.05} />
               </linearGradient>
             </defs>
