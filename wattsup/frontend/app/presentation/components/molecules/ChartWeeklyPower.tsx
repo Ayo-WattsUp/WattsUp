@@ -73,8 +73,6 @@ export default function ChartTotal({
         backgroundColor: "white",
         borderRadius: "16px",
         padding: "12px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-        border: "1px solid #f0f0f0",
         height: "300px",
         width: "100%",
         display: "flex",

@@ -378,7 +378,7 @@ export default function Home() {
                 Object.keys(devicePowerData).length > 0 ||
                 Object.keys(deviceEnergyBaseline).length > 0 ||
                 realTimePrice > 0
-                  ? "실시간 누적 요금"
+                  ? "월말 예상 요금"
                   : cardData[currentSlide].title
               }
               sseStatus={sseConnectionStatus}

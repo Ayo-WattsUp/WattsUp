@@ -1,4 +1,19 @@
-import { ArrowLeft, Star, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  ArrowLeft,
+  Star,
+  ChevronDown,
+  ChevronUp,
+  BarChart3,
+  Lightbulb,
+  DollarSign,
+  Clock,
+  Zap,
+  AlertTriangle,
+  TrendingDown,
+  TrendingUp,
+  Calculator,
+  Info,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppliancesPhoto, AppliancesModelText } from "../../components/atoms";
 import ChartRecommend from "../../components/molecules/ChartRecommend";
@@ -364,9 +379,13 @@ export default function Recommend() {
                   color: "#1F2937",
                   marginBottom: "16px",
                   fontFamily: "Paperlogy-5Medium",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
                 }}
               >
-                📊 현재 기기 분석
+                <BarChart3 size={20} color="#3B82F6" />
+                현재 기기 분석
               </h3>
 
               <div
@@ -389,8 +408,12 @@ export default function Recommend() {
                       fontSize: "16px",
                       color: "#6B7280",
                       fontFamily: "Paperlogy-4Regular",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
                     }}
                   >
+                    <Zap size={16} color="#6B7280" />
                     효율성:
                   </span>
                   <div style={{ textAlign: "right" }}>
@@ -433,9 +456,12 @@ export default function Recommend() {
                       fontSize: "16px",
                       color: "#6B7280",
                       fontFamily: "Paperlogy-4Regular",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
                     }}
                   >
-                    주 사용 시간:
+                    <Clock size={16} color="#6B7280" />주 사용 시간:
                   </span>
                   <span
                     style={{
@@ -461,8 +487,12 @@ export default function Recommend() {
                       fontSize: "16px",
                       color: "#6B7280",
                       fontFamily: "Paperlogy-4Regular",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
                     }}
                   >
+                    <AlertTriangle size={16} color="#6B7280" />
                     노후화 정도:
                   </span>
                   <div style={{ textAlign: "right" }}>
@@ -482,7 +512,6 @@ export default function Recommend() {
                       }}
                     >
                       {recommendationData.deviceAnalysis.agingLevel} (
-                      {recommendationData.deviceAnalysis.purchaseYear}년 구매-
                       {new Date().getFullYear() -
                         recommendationData.deviceAnalysis.purchaseYear}
                       년 사용)
@@ -519,9 +548,13 @@ export default function Recommend() {
                     color: "#1F2937",
                     fontFamily: "Paperlogy-5Medium",
                     margin: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
                   }}
                 >
-                  💡 추천 이유
+                  <Lightbulb size={20} color="#F59E0B" />
+                  추천 이유
                 </h3>
                 {isRationaleExpanded ? (
                   <ChevronUp size={20} color="#6B7280" />
@@ -531,43 +564,59 @@ export default function Recommend() {
               </div>
 
               {isRationaleExpanded && (
-                <div
-                  style={{
-                    fontSize: "16px",
-                    color: "#4B5563",
-                    lineHeight: "1.6",
-                    fontFamily: "Paperlogy-4Regular",
-                  }}
-                >
-                  {recommendationData.rationale
-                    .split("\n")
-                    .map((line, index) => {
-                      if (line.trim().startsWith("•")) {
-                        return (
-                          <div key={index} style={{ marginBottom: "12px" }}>
-                            <span
-                              style={{ color: "#10B981", marginRight: "8px" }}
-                            >
-                              •
-                            </span>
-                            {line.replace("•", "").trim()}
-                          </div>
-                        );
-                      } else if (line.trim()) {
-                        return (
-                          <div
-                            key={index}
-                            style={{
-                              marginBottom: "16px",
-                              textAlign: "center",
-                            }}
-                          >
-                            {line.trim()}
-                          </div>
-                        );
-                      }
-                      return null;
-                    })}
+                <div>
+                  <div
+                    style={{
+                      fontSize: "16px",
+                      color: "#4B5563",
+                      lineHeight: "1.6",
+                      fontFamily: "Paperlogy-4Regular",
+                    }}
+                  >
+                    {recommendationData.rationale
+                      .split("\n")
+                      .map((line, index) => {
+                        if (line.trim().startsWith("•")) {
+                          return (
+                            <div key={index} style={{ marginBottom: "12px" }}>
+                              <span
+                                style={{ color: "#10B981", marginRight: "8px" }}
+                              >
+                                •
+                              </span>
+                              {line.replace("•", "").trim()}
+                            </div>
+                          );
+                        }
+                        return null;
+                      })}
+                  </div>
+
+                  {/* 구분선 */}
+                  <div
+                    style={{
+                      height: "1px",
+                      backgroundColor: "#E5E7EB",
+                      margin: "20px 0",
+                    }}
+                  />
+
+                  {/* 강조 문구 */}
+                  <div
+                    style={{
+                      textAlign: "center",
+                      fontSize: "18px",
+                      fontWeight: "600",
+                      color: "#FFFFFF",
+                      fontFamily: "Paperlogy-6SemiBold",
+                      backgroundColor: "#3B82F6",
+                      padding: "16px",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    안전하고 스마트한 TV로
+                    <br />더 나은 시청 환경을 경험하세요.
+                  </div>
                 </div>
               )}
             </div>
@@ -594,9 +643,13 @@ export default function Recommend() {
                 color: "#1F2937",
                 marginBottom: "16px",
                 fontFamily: "Paperlogy-5Medium",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
               }}
             >
-              💰 예상 월 요금 절약 효과
+              <DollarSign size={20} color="#10B981" />
+              예상 월 요금 절약 효과
             </h3>
 
             <div
@@ -618,24 +671,29 @@ export default function Recommend() {
                   border: "1px solid #FECACA",
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      color: "#6B7280",
-                      fontFamily: "Paperlogy-4Regular",
-                    }}
-                  >
-                    현재 기기 월 요금
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      color: "#9CA3AF",
-                      fontFamily: "Paperlogy-4Regular",
-                    }}
-                  >
-                    (노후화로 인한 높은 소비)
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <TrendingUp size={16} color="#EF4444" />
+                  <div>
+                    <div
+                      style={{
+                        fontSize: "14px",
+                        color: "#6B7280",
+                        fontFamily: "Paperlogy-4Regular",
+                      }}
+                    >
+                      현재 기기 월 요금
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#9CA3AF",
+                        fontFamily: "Paperlogy-4Regular",
+                      }}
+                    >
+                      (노후화로 인한 높은 소비)
+                    </div>
                   </div>
                 </div>
                 <div
@@ -662,24 +720,29 @@ export default function Recommend() {
                   border: "1px solid #BBF7D0",
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      color: "#6B7280",
-                      fontFamily: "Paperlogy-4Regular",
-                    }}
-                  >
-                    추천 기기 월 요금
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      color: "#9CA3AF",
-                      fontFamily: "Paperlogy-4Regular",
-                    }}
-                  >
-                    (최신 기술로 효율성 향상)
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <TrendingDown size={16} color="#10B981" />
+                  <div>
+                    <div
+                      style={{
+                        fontSize: "14px",
+                        color: "#6B7280",
+                        fontFamily: "Paperlogy-4Regular",
+                      }}
+                    >
+                      추천 기기 월 요금
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#9CA3AF",
+                        fontFamily: "Paperlogy-4Regular",
+                      }}
+                    >
+                      (최신 기술로 효율성 향상)
+                    </div>
                   </div>
                 </div>
                 <div
@@ -706,25 +769,30 @@ export default function Recommend() {
                   border: "2px solid #3B82F6",
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      fontSize: "16px",
-                      fontWeight: "600",
-                      color: "#1F2937",
-                      fontFamily: "Paperlogy-5Medium",
-                    }}
-                  >
-                    월 절약 금액
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "12px",
-                      color: "#6B7280",
-                      fontFamily: "Paperlogy-4Regular",
-                    }}
-                  >
-                    연간 약 63,600원 절약
+                <div
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
+                  <Calculator size={18} color="#3B82F6" />
+                  <div>
+                    <div
+                      style={{
+                        fontSize: "16px",
+                        fontWeight: "600",
+                        color: "#1F2937",
+                        fontFamily: "Paperlogy-5Medium",
+                      }}
+                    >
+                      월 절약 금액
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "12px",
+                        color: "#6B7280",
+                        fontFamily: "Paperlogy-4Regular",
+                      }}
+                    >
+                      연간 약 63,600원 절약
+                    </div>
                   </div>
                 </div>
                 <div
@@ -748,10 +816,18 @@ export default function Recommend() {
                   padding: "8px",
                   backgroundColor: "#F9FAFB",
                   borderRadius: "6px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "6px",
                 }}
               >
-                💡 계산 근거: 기기 평균 수명 7-10년 기준, 전력 효율성 개선율 60%
-                적용
+                <Info size={14} color="#9CA3AF" />
+                <div style={{ textAlign: "center" }}>
+                  계산 근거: 기기 평균 수명 7-10년 기준,
+                  <br />
+                  전력 효율성 개선율 60% 적용
+                </div>
               </div>
             </div>
           </div>

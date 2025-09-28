@@ -167,7 +167,8 @@ export default function CarouselCardSection({
           position: "relative",
           display: "flex",
           alignItems: "center",
-          justifyContent: "center",
+          paddingTop: "10px",
+          position: "relative",
         }}
       >
         <div

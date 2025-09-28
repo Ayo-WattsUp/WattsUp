@@ -133,9 +133,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          marginBottom: "10px",
+          marginTop: "15px",
         }}
       >
         <PeriodHourlyChartBlock
@@ -167,6 +166,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          marginTop: "20px",
+          marginBottom: "15px",
         }}
       >
         <HamsterWheelCard averageHours={stableHouseWeeklyHours} />

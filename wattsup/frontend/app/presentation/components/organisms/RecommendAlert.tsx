@@ -1,5 +1,6 @@
 interface RecommendAlertProps {
   text: string;
+  text2?: string;
   buttonText: string;
   onButtonClick?: () => void;
   onClose?: () => void;
@@ -14,7 +15,7 @@ export default function RecommendAlert({
   className = ""
 }: RecommendAlertProps) {
   return (
-    <div 
+    <div
       className={className}
       style={{
         width: "100%",
@@ -24,16 +25,16 @@ export default function RecommendAlert({
         marginBottom: "12px",
         display: "flex",
         flexDirection: "column",
-        gap: "12px"
+        gap: "12px",
       }}
     >
-      <p 
+      <div
         style={{
           fontSize: "16px",
           fontWeight: "500",
           color: "#1976D2",
           margin: 0,
-          lineHeight: "1.4"
+          lineHeight: "1.5",
         }}
       >
         {text}

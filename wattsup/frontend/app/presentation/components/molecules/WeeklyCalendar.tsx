@@ -58,10 +58,10 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
       <div
         style={{
           position: "absolute",
-          top: "20px",
-          left: "20px",
-          right: "20px",
-          bottom: "20px",
+          top: "10px",
+          left: "10px",
+          right: "10px",
+          bottom: "10px",
           background: "#fafafa",
           borderRadius: "4px",
           boxShadow: "0px 3px 12px -2px rgba(0,0,0,0.75)",
@@ -96,60 +96,32 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
             zIndex: 2,
           }}
         >
-          {/* 달력 위쪽 바인딩 라인 */}
+          {/* 피크 데이 라벨 영역 */}
           <div
             style={{
               position: "absolute",
-              top: "40px",
+              top: "0",
               left: "0",
               right: "0",
-              height: "3px",
-              background:
-                "linear-gradient(to right, #e5e7eb 0%, #9ca3af 50%, #e5e7eb 100%)",
-              boxShadow: "0 1px 2px rgba(0, 0, 0, 0.1)",
-            }}
-          />
-
-          {/* 달력 구멍들 */}
-          <div
-            style={{
-              position: "absolute",
-              top: "20px",
-              left: "50%",
-              transform: "translateX(-50%)",
+              height: "32px",
+              backgroundColor: "#1e3a8a",
               display: "flex",
-              gap: "15px",
+              alignItems: "center",
+              paddingLeft: "15px",
+              zIndex: 0,
             }}
           >
-            {[...Array(6)].map((_, i) => (
-              <div
-                key={i}
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "50%",
-                  background: "#ffffff",
-                  border: "2px solid #9ca3af",
-                  boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.2)",
-                }}
-              />
-            ))}
-          </div>
-
-          {/* 피크 데이 라벨 */}
-          <div
-            style={{
-              position: "absolute",
-              top: "15px",
-              left: "15px",
-              fontSize: "14px",
-              fontFamily: "Paperlogy-4Regular",
-              fontWeight: "400",
-              color: "#6b7280",
-              letterSpacing: "0.5px",
-            }}
-          >
-            피크 데이
+            <div
+              style={{
+                fontSize: "16px",
+                fontFamily: "Paperlogy-4Regular",
+                fontWeight: "400",
+                color: "#ffffff",
+                letterSpacing: "0.5px",
+              }}
+            >
+              피크 데이
+            </div>
           </div>
 
           {/* 요일 텍스트 - 중앙 배치 */}
@@ -159,7 +131,7 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
               top: "50%",
               left: "50%",
               transform: "translate(-50%, -50%) rotate(-1deg)",
-              fontSize: "48px",
+              fontSize: "30px",
               fontFamily: "Paperlogy-6SemiBold",
               fontWeight: "600",
               color: "#2d3748",
@@ -167,6 +139,7 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
               textAlign: "center",
               letterSpacing: "2px",
               textShadow: "1px 1px 2px rgba(0, 0, 0, 0.1)",
+              whiteSpace: "nowrap",
             }}
           >
             {getCurrentDayDisplay()}요일
@@ -180,16 +153,16 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
                 top: "50%",
                 left: "50%",
                 transform: "translate(-50%, -50%)",
-                width: "200px",
-                height: "140px",
+                width: "160px",
+                height: "120px",
                 zIndex: 4,
               }}
             >
               <ellipse
-                cx="100"
-                cy="70"
-                rx="80"
-                ry="45"
+                cx="80"
+                cy="65"
+                rx="65"
+                ry="40"
                 fill="none"
                 stroke="#dc2626"
                 strokeWidth="3"
@@ -209,10 +182,10 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
             <div
               style={{
                 position: "absolute",
-                left: "calc(50% + 80px)",
-                top: "calc(50% - 45px)",
-                width: "80px",
-                height: "80px",
+                left: "calc(50% + 65px)",
+                top: "calc(50% - 40px)",
+                width: "70px",
+                height: "70px",
                 zIndex: 5,
                 animation: "handMovement 2.5s linear forwards",
                 animationDelay: "0s",
@@ -271,60 +244,32 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
             />
 
             {/* 넘어가는 페이지의 달력 디자인 */}
-            {/* 달력 위쪽 바인딩 라인 */}
+            {/* 피크 데이 라벨 영역 */}
             <div
               style={{
                 position: "absolute",
-                top: "40px",
+                top: "0",
                 left: "0",
                 right: "0",
-                height: "3px",
-                background:
-                  "linear-gradient(to right, #e5e7eb 0%, #9ca3af 50%, #e5e7eb 100%)",
-                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.1)",
-              }}
-            />
-
-            {/* 달력 구멍들 */}
-            <div
-              style={{
-                position: "absolute",
-                top: "20px",
-                left: "50%",
-                transform: "translateX(-50%)",
+                height: "32px",
+                backgroundColor: "#1e3a8a",
                 display: "flex",
-                gap: "15px",
+                alignItems: "center",
+                paddingLeft: "15px",
+                zIndex: 0,
               }}
             >
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  style={{
-                    width: "8px",
-                    height: "8px",
-                    borderRadius: "50%",
-                    background: "#ffffff",
-                    border: "2px solid #9ca3af",
-                    boxShadow: "inset 0 1px 2px rgba(0, 0, 0, 0.2)",
-                  }}
-                />
-              ))}
-            </div>
-
-            {/* 피크 데이 라벨 */}
-            <div
-              style={{
-                position: "absolute",
-                top: "15px",
-                left: "15px",
-                fontSize: "14px",
-                fontFamily: "Paperlogy-4Regular",
-                fontWeight: "400",
-                color: "#6b7280",
-                letterSpacing: "0.5px",
-              }}
-            >
-              피크 데이
+              <div
+                style={{
+                  fontSize: "16px",
+                  fontFamily: "Paperlogy-4Regular",
+                  fontWeight: "400",
+                  color: "#ffffff",
+                  letterSpacing: "0.5px",
+                }}
+              >
+                피크 데이
+              </div>
             </div>
 
             {/* 넘어가는 페이지의 요일 텍스트 */}
@@ -334,13 +279,14 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
                 top: "50%",
                 left: "50%",
                 transform: "translate(-50%, -50%) rotate(-1deg)",
-                fontSize: "48px",
+                fontSize: "30px",
                 fontFamily: "Paperlogy-6SemiBold",
                 fontWeight: "600",
                 color: "#2d3748",
                 textAlign: "center",
                 letterSpacing: "2px",
                 textShadow: "1px 1px 2px rgba(0, 0, 0, 0.1)",
+                whiteSpace: "nowrap",
               }}
             >
               {weekDays[currentPage]}요일
@@ -400,56 +346,56 @@ export default function WeeklyCalendar({ peakDay }: WeeklyCalendarProps) {
 
         @keyframes handMovement {
           0% {
-            left: calc(50% + 80px);
-            top: calc(50% - 45px);
+            left: calc(50% + 65px);
+            top: calc(50% - 40px);
             transform: scale(0.8);
             opacity: 0;
           }
           10% {
-            left: calc(50% + 80px);
-            top: calc(50% - 45px);
+            left: calc(50% + 65px);
+            top: calc(50% - 40px);
             transform: scale(0.9);
             opacity: 0.7;
           }
           25% {
-            left: calc(50% + 56px);
-            top: calc(50% + 32px);
+            left: calc(50% + 45px);
+            top: calc(50% + 25px);
             transform: scale(1);
             opacity: 1;
           }
           40% {
             left: calc(50% + 0px);
-            top: calc(50% + 45px);
+            top: calc(50% + 35px);
             transform: scale(1);
             opacity: 1;
           }
           55% {
-            left: calc(50% - 56px);
-            top: calc(50% + 32px);
+            left: calc(50% - 45px);
+            top: calc(50% + 25px);
             transform: scale(1);
             opacity: 1;
           }
           70% {
-            left: calc(50% - 80px);
-            top: calc(50% - 45px);
+            left: calc(50% - 65px);
+            top: calc(50% - 40px);
             transform: scale(1);
             opacity: 1;
           }
           85% {
-            left: calc(50% - 56px);
-            top: calc(50% - 32px);
+            left: calc(50% - 45px);
+            top: calc(50% - 25px);
             transform: scale(1);
             opacity: 1;
           }
           95% {
             left: calc(50% + 0px);
-            top: calc(50% - 45px);
+            top: calc(50% - 40px);
             transform: scale(1);
             opacity: 1;
           }
           100% {
-            left: calc(50% + 80px);
-            top: calc(50% - 45px);
+            left: calc(50% + 65px);
+            top: calc(50% - 40px);
             transform: scale(1);
             opacity: 0.5;
           }

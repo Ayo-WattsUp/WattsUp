@@ -325,6 +325,7 @@ export default function ConsumptionPattern() {
           deviceWeeklyUsage={deviceWeeklyUsage}
           weeklyAnalysis={weeklyAnalysis}
           stableDeviceWeeklyHours={stableDeviceWeeklyHours}
+          formatDateToDayOfWeek={formatDateToDayOfWeek}
         />
       )}
     </div>

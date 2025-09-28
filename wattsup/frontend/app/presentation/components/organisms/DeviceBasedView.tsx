@@ -8,6 +8,8 @@ import {
 import DeviceUsageButtons from "./DeviceUsageButtons";
 import HamsterWheelCard from "./HamsterWheelCard";
 import DeviceChartTotalBlock from "./DeviceChartTotalBlock";
+import BackgroundHero from "./BackgroundHero";
+import WeeklyCalendarBlock from "./WeeklyCalendarBlock";
 import { getBackgroundImage } from "../../../shared/utils/patternUtils";
 
 interface DeviceBasedViewProps {
@@ -34,6 +36,7 @@ interface DeviceBasedViewProps {
   deviceWeeklyUsage?: { peakHour?: number } | null;
   weeklyAnalysis?: { primaryUsageHour: number } | null;
   stableDeviceWeeklyHours: number;
+  formatDateToDayOfWeek: (dateString: string) => string;
 }
 
 export default function DeviceBasedView(props: DeviceBasedViewProps) {
@@ -53,6 +56,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
     deviceWeeklyUsage,
     weeklyAnalysis,
     stableDeviceWeeklyHours,
+    formatDateToDayOfWeek,
   } = props;
 
   return (
@@ -110,6 +114,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
               />
             </div>
 
+            {/* 주 이용 시간 카드만 표시 */}
             <div
               style={{
                 width: "100%",
@@ -118,6 +123,8 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                 boxSizing: "border-box",
                 backgroundColor: "transparent",
                 display: "flex",
+                marginTop: "5px",
+                marginBottom: "20px",
               }}
             >
               <DeviceChartTotalBlock
