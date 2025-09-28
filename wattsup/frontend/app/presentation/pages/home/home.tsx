@@ -4,6 +4,10 @@ import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
 import LayoutGrid from "../../components/molecules/LayoutGrid";
+import CarouselCardSection from "../../components/organisms/CarouselCardSection";
+import ComparisonCardSection from "../../components/organisms/ComparisonCardSection";
+import CarouselIndicators from "../../components/organisms/CarouselIndicators";
+import DeviceStatusSection from "../../components/organisms/DeviceStatusSection";
 import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
 import {
   useNotificationStore,
@@ -354,211 +358,65 @@ export default function Home() {
       >
         <HomeCard>
           {currentSlide === 0 ? (
-            <>
-              {/* 첫 번째 카드: 상단 영역 - 높이 95px */}
-              <div
-                style={{
-                  height: "95px",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  paddingTop: "10px",
-                }}
-              >
-                {/* CardTitle */}
-                <div style={{ position: "relative" }}>
-                  <CardTitle
-                    icon={cardData[currentSlide].icon}
-                    title={
-                      Object.keys(devicePowerData).length > 0 ||
-                      Object.keys(deviceEnergyBaseline).length > 0 ||
-                      realTimePrice > 0
-                        ? "실시간 누적 요금"
-                        : cardData[currentSlide].title
-                    }
-                  />
-                  {/* SSE 연결 상태 인디케이터 */}
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: "0",
-                      right: "20px",
-                      width: "8px",
-                      height: "8px",
-                      borderRadius: "50%",
-                      backgroundColor:
-                        sseConnectionStatus === "connected"
-                          ? "#10b981"
-                          : sseConnectionStatus === "connecting"
-                            ? "#f59e0b"
-                            : "#ef4444",
-                      animation:
-                        sseConnectionStatus === "connected" && realTimePrice > 0
-                          ? "pulse 2s infinite"
-                          : "none",
-                    }}
-                    title={
-                      sseConnectionStatus === "connected"
-                        ? "실시간 연결됨"
-                        : sseConnectionStatus === "connecting"
-                          ? "연결 중..."
-                          : "연결 끊어짐"
-                    }
-                  />
-                </div>
-
-                {/* 금액 - API 데이터 사용 */}
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "flex-end",
-                    paddingTop: "10px",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "baseline",
-                      gap: "4px",
-                    }}
-                  >
-                    <CountingNumber
-                      value={
-                        monthlyCost > 0
-                          ? monthlyCost + forecastExtraCost
-                          : realTimePrice > 0
-                            ? realTimePrice
-                            : billingData.monthlyExpectedBill
-                      }
-                      duration={800}
-                      formatNumber={(num) => Math.round(num).toString()}
-                      style={{
-                        fontFamily: "Paperlogy-7Bold, sans-serif",
-                        fontSize: "48px",
-                        color: "white",
-                        lineHeight: "1",
-                      }}
-                    />
-                    <span
-                      style={{
-                        fontFamily: "Paperlogy-5Medium, sans-serif",
-                        fontSize: "24px",
-                        color: "white",
-                        lineHeight: "1",
-                      }}
-                    >
-                      {billingData.currency}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 첫 번째 카드: 하단 영역 - 높이 155px */}
-              <div
-                style={{
-                  height: "155px",
-                  padding: "10px",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {/* 비교 이미지 - API 데이터 사용 */}
-                <img
-                  src={billingData.comparisonImage}
-                  alt="절약 비교 이미지"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "contain",
-                  }}
-                />
-
-                {/* 절약/낭비 메시지 */}
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "10px",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    fontFamily: "Paperlogy-5Medium, sans-serif",
-                    fontSize: "16px",
-                    color: "white",
-                    textAlign: "center",
-                    zIndex: 10,
-                  }}
-                >
-                  {savingsMessage}
-                </span>
-              </div>
-            </>
+            <CarouselCardSection
+              icon={cardData[currentSlide].icon}
+              title={
+                Object.keys(devicePowerData).length > 0 ||
+                Object.keys(deviceEnergyBaseline).length > 0 ||
+                realTimePrice > 0
+                  ? "실시간 누적 요금"
+                  : cardData[currentSlide].title
+              }
+              sseStatus={sseConnectionStatus}
+              realTimePrice={realTimePrice}
+              monthlyCost={monthlyCost}
+              forecastExtraCost={forecastExtraCost}
+              comparisonImage={billingData.comparisonImage}
+              savingsMessage={savingsMessage}
+            />
           ) : (
             /* 두 번째, 세 번째 카드: 기존 방식 */
-            <div
-              style={{
-                height: "250px",
-                padding: "10px 0",
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <div style={{ paddingLeft: "0", paddingRight: "0" }}>
-                <CardTitle
+            <>
+              {currentSlide === 1 ? (
+                <ComparisonCardSection
                   icon={cardData[currentSlide].icon}
                   title={cardData[currentSlide].title}
-                  rightText={currentSlide === 1 ? getDateRange() : undefined}
+                  dateRange={getDateRange()}
+                  currentCostInt={currentCostInt}
+                  previousCostDisplay={previousCostDisplay}
                 />
-              </div>
-              {currentSlide === 1 ? (
-                // 두 번째 카드: 사용 패턴 그래프
-                <div style={{ flex: 1, marginTop: "10px" }}>
-                  <DailyComparisonChart
-                    currentMonth={[currentCostInt]}
-                    previousMonth={[previousCostDisplay]}
+              ) : (
+                <div
+                  style={{
+                    height: "250px",
+                    padding: "10px 0",
+                    display: "flex",
+                    flexDirection: "column",
+                  }}
+                >
+                  <div style={{ paddingLeft: "0", paddingRight: "0" }}>
+                    <CardTitle
+                      icon={cardData[currentSlide].icon}
+                      title={cardData[currentSlide].title}
+                    />
+                  </div>
+                  <DeviceUsageChart
+                    applianceUsage={applianceUsage}
+                    userDevices={userDevices}
                   />
                 </div>
-              ) : (
-                // 세 번째 카드: 기기별 사용량 도넛 차트
-
-                <DeviceUsageChart
-                  applianceUsage={applianceUsage}
-                  userDevices={userDevices}
-                />
               )}
-            </div>
+            </>
           )}
         </HomeCard>
       </div>
 
       {/* 캐러셀 인디케이터 영역 - 높이 30px */}
-      <div
-        style={{
-          height: "30px",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: "4px",
-          paddingTop: "10px",
-          paddingBottom: "10px",
-        }}
-      >
-        {Array.from({ length: totalSlides }).map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setCurrentSlide(index)}
-            style={{
-              width: "20px",
-              height: "4px",
-              border: "none",
-              backgroundColor: currentSlide === index ? "#000000" : "#d1d5db",
-              cursor: "pointer",
-              transition: "background-color 0.2s ease",
-            }}
-          />
-        ))}
-      </div>
+      <CarouselIndicators
+        total={totalSlides}
+        current={currentSlide}
+        onChange={setCurrentSlide}
+      />
 
       {/* 추가 타이틀 영역 - 높이 58px */}
       <div
@@ -605,55 +463,13 @@ export default function Home() {
       </div>
 
       {/* 레이아웃 그리드 섹션 */}
-      <div
-        style={{
-          paddingLeft: "30px",
-          paddingRight: "30px",
-          height: "300px",
-        }}
-      >
-        {isLoadingDevices ? (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              position: "relative",
-              backgroundImage: "url(/images/room_bg.png)",
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
-              borderRadius: "10px",
-              padding: "5px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-            }}
-          >
-            {/* <DeviceLoader /> */}
-          </div>
-        ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: "10px",
-              overflow: "hidden",
-            }}
-          >
-            <LayoutGrid
-              deviceData={getDynamicDeviceData()}
-              costData={{
-                totalEnergyKwh: realTimePrice / 120, // 역계산으로 kWh 구하기
-                estimatedCost: realTimePrice,
-                deviceCount:
-                  Object.keys(devicePowerData).length +
-                  (tvPowerData.energy > 0 ? 1 : 0),
-              }}
-            />
-          </div>
-        )}
-      </div>
+      <DeviceStatusSection
+        isLoadingDevices={isLoadingDevices}
+        deviceData={getDynamicDeviceData()}
+        realTimePrice={realTimePrice}
+        devicePowerCount={Object.keys(devicePowerData).length}
+        tvHasEnergy={tvPowerData.energy > 0}
+      />
     </div>
   );
 }
