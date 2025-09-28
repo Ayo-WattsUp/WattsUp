@@ -1928,7 +1928,11 @@ export default function Home() {
         ) : (
           <LayoutGrid
             deviceData={getDynamicDeviceData()}
-            costData={calculateEstimatedCost}
+            costData={{
+              totalEnergyKwh: realTimePrice / 120, // 역계산으로 kWh 구하기
+              estimatedCost: realTimePrice,
+              deviceCount: Object.keys(devicePowerData).length + (tvPowerData.energy > 0 ? 1 : 0)
+            }}
           />
         )}
       </div>
