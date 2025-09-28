@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ToggleSwitch } from "../../components/atoms";
+import PeriodUsageTitle from "../../components/organisms/PeriodUsageTitle";
+import PeriodUsageButtons from "../../components/organisms/PeriodUsageButtons";
+import DeviceUsageButtons from "../../components/organisms/DeviceUsageButtons";
 import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
 import HourlyChart from "../../components/molecules/HourlyChart";
@@ -149,9 +152,7 @@ export default function ConsumptionPattern() {
 
   const maxUsage = calculateMaxUsage(monthlyData);
   const currentMonthInfo = getCurrentMonthInfo(baseDate);
-
-  // 현재 월 정보 가져오기
-  const currentMonth = new Date().getMonth() + 1; // 1-12
+  const currentMonth = new Date().getMonth() + 1;
   const monthNames = [
     "1월",
     "2월",
@@ -167,6 +168,36 @@ export default function ConsumptionPattern() {
     "12월",
   ];
   const currentMonthName = monthNames[currentMonth - 1];
+
+  type DeviceWeeklyUsageLite = {
+    mostUsedDay?: { day?: string };
+    efficiency?: string | number;
+    peakHour?: number;
+  };
+  type DevicePatternLite = {
+    mostUsedDay: { day: string };
+    efficiency: string | number;
+    peakTime: string;
+  };
+
+  const deviceWeeklyUsageLite = useMemo<
+    DeviceWeeklyUsageLite | undefined
+  >(() => {
+    if (!deviceWeeklyUsage) return undefined;
+    return {
+      mostUsedDay: { day: deviceWeeklyUsage.mostUsedDay.day },
+      efficiency: deviceWeeklyUsage.efficiency,
+      peakHour: deviceWeeklyUsage.peakHour,
+    };
+  }, [deviceWeeklyUsage]);
+
+  const devicePatternLite = useMemo<DevicePatternLite>(() => {
+    return {
+      mostUsedDay: devicePatternAnalysis.mostUsedDay,
+      efficiency: devicePatternAnalysis.efficiency,
+      peakTime: devicePatternAnalysis.peakTime,
+    };
+  }, [devicePatternAnalysis]);
 
   return (
     <div
@@ -243,9 +274,9 @@ export default function ConsumptionPattern() {
                 overflow: "hidden",
               }}
             >
-              <UsageTitle
+              <PeriodUsageTitle
                 baseDate={baseDate}
-                mostUsedDevice={weeklyAnalysis?.mostUsedDevice.name}
+                weeklyAnalysis={weeklyAnalysis}
               />
             </div>
           </div>
@@ -261,29 +292,25 @@ export default function ConsumptionPattern() {
               display: "flex",
             }}
           >
-            <UsageButtons
-              weeklyAverageHours={stableHouseWeeklyHours}
-              mostUsedDay={
-                powerDeltasLoading
-                  ? "로딩중"
-                  : weeklyAnalysis?.peakDay.date
-                    ? formatDateToDayOfWeek(weeklyAnalysis.peakDay.date)
-                    : patternAnalysis.mostUsedDay.day
-              }
-              mostUsedDevice={
-                powerDeltasLoading
-                  ? "로딩중"
-                  : weeklyAnalysis?.mostUsedDevice.name ||
-                    patternAnalysis.mostUsedDevice.deviceName
-              }
-              peakTime={
-                powerDeltasLoading
-                  ? "로딩중"
-                  : weeklyAnalysis
-                    ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-                    : "오후"
-              }
-            />
+            {powerDeltasLoading ? (
+              <UsageButtons
+                weeklyAverageHours={stableHouseWeeklyHours}
+                mostUsedDay={"로딩중"}
+                mostUsedDevice={"로딩중"}
+                peakTime={"로딩중"}
+              />
+            ) : (
+              <PeriodUsageButtons
+                stableHouseWeeklyHours={stableHouseWeeklyHours}
+                weeklyAnalysis={weeklyAnalysis}
+                patternMostUsedDay={patternAnalysis.mostUsedDay.day}
+                patternMostUsedDevice={
+                  patternAnalysis.mostUsedDevice.deviceName
+                }
+                formatDateToDayOfWeek={formatDateToDayOfWeek}
+                formatHourToAmPmDetailed={formatHourToAmPmDetailed}
+              />
+            )}
           </div>
 
           {/* 3-1. 오후 시간대 이미지 영역 - 280px 높이, 좌우 10px 패딩 */}
@@ -699,36 +726,15 @@ export default function ConsumptionPattern() {
                     display: "flex",
                   }}
                 >
-                  <UsageButtons
-                    weeklyAverageHours={stableDeviceWeeklyHours}
-                    mostUsedDay={(() => {
-                      if (selectedDevice && availableDevices.length > 0) {
-                        const matchedApiDevice = getApiDeviceByCategory(
-                          selectedDevice.category,
-                          availableDevices
-                        );
-                        if (matchedApiDevice) {
-                          return calculateDevicePeakDay(
-                            matchedApiDevice.deviceId
-                          ).day;
-                        }
-                      }
-                      return (
-                        deviceWeeklyUsage?.mostUsedDay.day ||
-                        devicePatternAnalysis.mostUsedDay.day
-                      );
-                    })()}
-                    mostUsedDevice={selectedDevice?.deviceName || "기기"}
-                    efficiency={
-                      deviceWeeklyUsage?.efficiency ||
-                      devicePatternAnalysis.efficiency
-                    }
-                    peakTime={
-                      deviceWeeklyUsage
-                        ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
-                        : devicePatternAnalysis.peakTime
-                    }
-                    isDeviceView={true}
+                  <DeviceUsageButtons
+                    stableDeviceWeeklyHours={stableDeviceWeeklyHours}
+                    selectedDevice={selectedDevice}
+                    availableDevices={availableDevices}
+                    getApiDeviceByCategory={getApiDeviceByCategory}
+                    deviceWeeklyUsage={deviceWeeklyUsageLite}
+                    devicePatternAnalysis={devicePatternLite}
+                    formatHourToAmPmDetailed={formatHourToAmPmDetailed}
+                    calculateDevicePeakDay={calculateDevicePeakDay}
                   />
                 </div>
 
