@@ -58,18 +58,17 @@ export default function Login() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "800px",
+        width: "100vw",
+        height: "100vh",
         position: "relative",
         overflow: "hidden",
-        margin: "0 auto",
       }}
     >
       {/* 메인 그라데이션 배경 */}
       <div
         style={{
-          width: "100%",
-          height: "100%",
+          width: "100vw",
+          height: "100vh",
           left: 0,
           top: 0,
           position: "absolute",
@@ -143,9 +142,10 @@ export default function Login() {
         style={{
           width: "280px",
           height: "50px",
-          left: "60px",
+          left: "50%",
           top: "660px",
           position: "absolute",
+          transform: "translateX(-50%)",
           background: "white",
           borderRadius: "10px",
           zIndex: 2,
@@ -158,9 +158,10 @@ export default function Login() {
         style={{
           width: "280px",
           height: "55px",
-          left: "60px",
+          left: "50%",
           top: "658px",
           position: "absolute",
+          transform: "translateX(-50%)",
           background: "transparent",
           border: "none",
           color: smartThingsLogin.isPending ? "#999" : "#477DF9",
