@@ -364,15 +364,13 @@ export default function Home() {
                 Object.keys(devicePowerData).length > 0 ||
                 Object.keys(deviceEnergyBaseline).length > 0 ||
                 realTimePrice > 0
-                  ? "실시간 누적 요금"
+                  ? "월말 예상 요금"
                   : cardData[currentSlide].title
               }
               sseStatus={sseConnectionStatus}
               realTimePrice={realTimePrice}
               monthlyCost={monthlyCost}
               forecastExtraCost={forecastExtraCost}
-              comparisonImage={billingData.comparisonImage}
-              savingsMessage={savingsMessage}
             />
           ) : (
             /* 두 번째, 세 번째 카드: 기존 방식 */

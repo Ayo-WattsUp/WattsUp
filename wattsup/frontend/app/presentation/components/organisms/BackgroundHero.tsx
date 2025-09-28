@@ -38,7 +38,7 @@ export default function BackgroundHero({
           position: "absolute",
           top: "10px",
           left: "10px",
-          fontSize: "20px",
+          fontSize: "16px",
           fontFamily: "Paperlogy-4Regular",
           fontWeight: 400,
           color: "#ffffff",
@@ -52,13 +52,14 @@ export default function BackgroundHero({
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          fontSize: "36px",
+          fontSize: "28px",
           fontFamily: "Paperlogy-6SemiBold",
           fontWeight: 600,
           color: "#ffffff",
           textAlign: "center",
           textShadow:
             "0.5px 0.5px 0 #000000, -0.5px -0.5px 0 #000000, 0.5px -0.5px 0 #000000, -0.5px 0.5px 0 #000000, 0 0.5px 0 #000000, 0 -0.5px 0 #000000, 0.5px 0 0 #000000, -0.5px 0 0 #000000",
+          whiteSpace: "nowrap",
         }}
       >
         {centerText}

@@ -102,8 +102,8 @@ export default function Badge({
     <div
       className={`rounded-xl ${className}`}
       style={{
-        background: "black", // 검은색 배경으로 변경
-        border: "2px solid #333",
+        background:
+          "linear-gradient(135deg, #4338ca 0%, #312e81 50%, #1e1b4b 100%)", // 남색 계열 그라데이션 (반전)
         boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
         position: "relative",
         overflow: "hidden",

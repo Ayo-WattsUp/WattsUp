@@ -15,6 +15,7 @@ export default function HamsterWheelCard({
         borderRadius: "8px",
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
         overflow: "hidden",
+        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
       }}
     >
       <div
