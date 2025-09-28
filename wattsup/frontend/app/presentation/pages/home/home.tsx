@@ -1540,7 +1540,7 @@ export default function Home() {
                   >
                     <CountingNumber
                       value={
-                        realTimePrice > 0
+                        Object.keys(devicePowerData).length > 0 || Object.keys(deviceEnergyBaseline).length > 0 || realTimePrice > 0
                           ? realTimePrice
                           : billingData.monthlyExpectedBill
                       }
