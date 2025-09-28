@@ -53,28 +53,28 @@ export default function AppLayout() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "810px",
+        width: "100vw",
+        minWidth: "320px",
+        maxWidth: "100%",
+        height: "100vh",
+        minHeight: "100vh",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         position: "relative",
-        overflowY: "hidden",
-        overflowX: "visible",
+        overflow: "hidden",
       }}
     >
-      {/* 전체 컨테이너 - 패딩 20px */}
+      {/* 전체 컨테이너 */}
       <div
         style={{
-          width: "400px",
-          height: "790px",
-          position: "absolute",
-          top: "max(10px, env(safe-area-inset-top))",
-          left: "0px",
+          width: "100%",
+          height: "100%",
           display: "flex",
           flexDirection: "column",
-          overflow: "visible",
+          boxSizing: "border-box",
+          overflow: "hidden",
         }}
       >
         <Header
@@ -83,39 +83,38 @@ export default function AppLayout() {
           onNotificationClick={handleNotificationClick}
         />
 
-        {/* 컨텐츠 영역 - 푸터 공간을 위해 하단 패딩 추가 */}
+        {/* 컨텐츠 영역 - AppLayout 크기에 맞게 반응형 */}
         <div
           style={{
             width: "100%",
-            height: "100%",
+            minWidth: "100%",
+            flex: 1,
+            minHeight: "0", // flex item이 컨테이너보다 작아질 수 있도록
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
-            overflowX: "visible",
-            paddingBottom: "50px", // 푸터 높이만큼 하단 패딩
+            overflowX: "hidden",
             boxSizing: "border-box",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          <Outlet />
+          <div
+            style={{
+              width: "100%",
+              minHeight: "100%",
+              flex: 1,
+            }}
+          >
+            <Outlet />
+          </div>
         </div>
 
-        {/* 푸터 - 화면 하단 고정 */}
-        <div
-          style={{
-            position: "fixed",
-            bottom: "0px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "400px",
-            height: "78px",
-            zIndex: 1000,
-          }}
-        >
-          <Footer
-            isHome={isHome}
-            activeTab={getActiveTab()}
-            onTabChange={handleTabChange}
-          />
-        </div>
+        {/* 푸터 - 자연스러운 하단 배치 */}
+        <Footer
+          isHome={isHome}
+          activeTab={getActiveTab()}
+          onTabChange={handleTabChange}
+        />
       </div>
     </div>
   );
