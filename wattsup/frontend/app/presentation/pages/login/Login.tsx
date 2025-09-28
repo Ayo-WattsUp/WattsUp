@@ -80,7 +80,7 @@ export default function Login() {
       <div
         style={{
           position: "fixed",
-          top: "60px",
+          top: "50px",
           left: "0",
           width: "100vw",
           display: "flex",
@@ -137,33 +137,20 @@ export default function Login() {
         실시간 전력 사용량을 언제든 확인할 수 있습니다. <br /> 효율적인 에너지
         관리를 시작해보세요.
       </div>
-      {/* 새로 연결하기 버튼 배경 */}
-      <div
-        style={{
-          width: "280px",
-          height: "50px",
-          left: "50%",
-          top: "660px",
-          position: "absolute",
-          transform: "translateX(-50%)",
-          background: "white",
-          borderRadius: "10px",
-          zIndex: 2,
-        }}
-      />
-      {/* 새로 연결하기 버튼 텍스트 */}
+      {/* 새로 연결하기 버튼 */}
       <button
         onClick={handleSmartThingsLogin}
         disabled={smartThingsLogin.isPending}
         style={{
           width: "280px",
-          height: "55px",
+          height: "50px",
           left: "50%",
-          top: "658px",
+          bottom: "100px",
           position: "absolute",
           transform: "translateX(-50%)",
-          background: "transparent",
+          background: "white",
           border: "none",
+          borderRadius: "10px",
           color: smartThingsLogin.isPending ? "#999" : "#477DF9",
           fontSize: "16px",
           fontFamily: "Paperlogy-5Medium, sans-serif",
@@ -212,7 +199,7 @@ export default function Login() {
           background: "transparent",
           border: "none",
           color: "rgba(255, 255, 255, 0.8)",
-          fontSize: "14px",
+          fontSize: "16px",
           fontFamily: "Paperlogy-4Regular, sans-serif",
           cursor: "pointer",
           zIndex: 3,
@@ -240,7 +227,7 @@ export default function Login() {
           }}
         >
           {/* 로그인/회원가입 폼 */}
-          <div
+          {/* <div
             style={{
               width: "280px",
               padding: "30px",
@@ -346,7 +333,7 @@ export default function Login() {
                 {isSignUp ? "회원가입" : "로그인"}
               </button>
             </div>
-          </div>
+          </div> */}
         </div>
       )}
     </div>
