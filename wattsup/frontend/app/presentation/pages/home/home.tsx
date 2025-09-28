@@ -1120,10 +1120,11 @@ export default function Home() {
         const currentEnergy = powerData.energy;
         const baselineEnergy = prevBaseline[deviceId];
 
-        // 기준값이 없는 경우
+        // 기준값이 없는 경우 - 기준값만 설정하고 요금 계산은 하지 않음
         if (baselineEnergy === undefined) {
           console.log(`📊 기기 ${eventData.deviceName} 기준값 설정: ${currentEnergy} Wh`);
           console.log(`🆕 새로운 기기이거나 전날 누적값이 없어서 현재값을 기준값으로 설정`);
+          console.log(`💰 기준값 설정이므로 요금 계산은 하지 않음 (0원에서 시작)`);
 
           const newBaseline = {
             ...prevBaseline,
