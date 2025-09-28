@@ -28,6 +28,7 @@ import type { PowerDeltaData } from "../../../features/home/domain/PowerDeltas";
 // 연결 API import
 import { connectionApi } from "../../../features/auth/infrastructure/api/connectionApi";
 import { useOAuthHandler } from "./hooks/useOAuthHandler";
+import { useCarouselEvents } from "./hooks/useCarouselEvents";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -611,9 +612,9 @@ export default function Home() {
     return deviceData;
   };
 
-  // 터치 이벤트 처리 - 모든 useState는 조건부 리턴 전에 호출되어야 함
-  const [touchStart, setTouchStart] = useState(0);
-  const [touchEnd, setTouchEnd] = useState(0);
+  // 캐러셀 터치 이벤트 훅 사용
+  const { handleTouchStart, handleTouchMove, handleTouchEnd } =
+    useCarouselEvents(setCurrentSlide, totalSlides);
 
   // OAuth 처리 훅 사용
   const { handleLocationIdConnection } = useOAuthHandler();
@@ -1475,32 +1476,6 @@ export default function Home() {
     },
   ];
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-
-  const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > 50;
-    const isRightSwipe = distance < -50;
-
-    if (isLeftSwipe) {
-      setCurrentSlide((prev) => (prev + 1) % totalSlides);
-    }
-    if (isRightSwipe) {
-      setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
-    }
-
-    // 터치 상태 초기화
-    setTouchStart(0);
-    setTouchEnd(0);
-  };
   return (
     <div style={{ padding: "10px 0" }}>
       {/* 사용자 정보 표시 */}
