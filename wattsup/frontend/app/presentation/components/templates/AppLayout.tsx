@@ -83,24 +83,39 @@ export default function AppLayout() {
           onNotificationClick={handleNotificationClick}
         />
 
-        {/* 컨텐츠 영역 - W: 360px, H: 640px */}
+        {/* 컨텐츠 영역 - 푸터 공간을 위해 하단 패딩 추가 */}
         <div
           style={{
             width: "100%",
-            height: "650px",
+            height: "100%",
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
             overflowX: "visible",
+            paddingBottom: "60px", // 푸터 높이만큼 하단 패딩
+            boxSizing: "border-box",
           }}
         >
           <Outlet />
         </div>
 
-        <Footer
-          isHome={isHome}
-          activeTab={getActiveTab()}
-          onTabChange={handleTabChange}
-        />
+        {/* 푸터 - 화면 하단 고정 */}
+        <div
+          style={{
+            position: "fixed",
+            bottom: "0px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "400px",
+            height: "60px",
+            zIndex: 1000,
+          }}
+        >
+          <Footer
+            isHome={isHome}
+            activeTab={getActiveTab()}
+            onTabChange={handleTabChange}
+          />
+        </div>
       </div>
     </div>
   );

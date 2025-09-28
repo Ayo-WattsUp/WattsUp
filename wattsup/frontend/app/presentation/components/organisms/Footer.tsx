@@ -56,7 +56,7 @@ export default function Footer({
           boxSizing: "border-box",
           position: "relative",
           zIndex: 1,
-          margin: isHome ? "0 20px" : "0",
+          margin: "0",
         }}
       >
         {/* 왼쪽 패턴 버튼 */}
