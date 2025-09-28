@@ -59,7 +59,7 @@ export default function Recommend() {
     isLoading: favoriteLoading,
     toggleFavorite,
     error: favoriteError,
-  } = useFavoriteToggle(2, productInfoResponse?.data?.imageUrl);
+  } = useFavoriteToggle(2, productInfoResponse?.result?.imageUrl);
 
   const handleBackClick = () => {
     window.history.back();
@@ -217,12 +217,12 @@ export default function Recommend() {
       )}
 
       {/* 제품 정보가 있을 때 표시 */}
-      {productInfoResponse?.data && !productLoading && (
+      {productInfoResponse?.result && !productLoading && (
         <>
           {/* 기기 사진 */}
           <AppliancesPhoto
-            imageUrl={productInfoResponse.data.imageUrl}
-            productName={productInfoResponse.data.productName}
+            imageUrl={productInfoResponse.result.imageUrl}
+            productName={productInfoResponse.result.productName}
           />
           {/* 통합 추천 카드 */}
           <div
@@ -304,14 +304,14 @@ export default function Recommend() {
             >
               <AppliancesModelText
                 product={{
-                  name: productInfoResponse.data.productName,
-                  brand: productInfoResponse.data.brand,
-                  price: productInfoResponse.data.price,
-                  powerWatts: productInfoResponse.data.powerWatts,
-                  category: productInfoResponse.data.category,
-                  releaseDate: productInfoResponse.data.releaseDate,
+                  name: productInfoResponse.result.productName,
+                  brand: productInfoResponse.result.brand,
+                  price: productInfoResponse.result.price,
+                  powerWatts: productInfoResponse.result.powerWatts,
+                  category: productInfoResponse.result.category,
+                  releaseDate: productInfoResponse.result.releaseDate,
                   specificationsJson:
-                    productInfoResponse.data.specificationsJson,
+                    productInfoResponse.result.specificationsJson,
                 }}
                 rationale=""
               />
