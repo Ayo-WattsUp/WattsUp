@@ -1073,22 +1073,27 @@ export default function Home() {
 
   // 이번달도 정수 금액으로 변환해 비교 차트에 전달
   const currentCostInt = useMemo(() => Math.round(monthlyCost), [monthlyCost]);
+  // 표시/절약 계산에 사용할 (이번달 + 예측) 정수 금액
+  const combinedCurrentCostInt = useMemo(
+    () => Math.round((monthlyCost > 0 ? monthlyCost : 0) + forecastExtraCost),
+    [monthlyCost, forecastExtraCost]
+  );
 
   // 임시 시연용: 지난달 금액에 12,000원 가산 표시
   const previousCostDisplay = useMemo(
-    () => previousCost + 10000,
+    () => previousCost + 12000,
     [previousCost]
   );
 
   // 절약/낭비 메시지: 지난달-이번달, 데이터 없으면 1,000원 고정
   const savingsMessage = useMemo(() => {
     const prev = previousCostDisplay || 0;
-    const curr = currentCostInt || 0;
+    const curr = combinedCurrentCostInt || 0;
     const noData = prev === 0 && curr === 0;
     const amount = noData ? 1000 : Math.abs(prev - curr);
     const isSaving = noData ? true : prev > curr;
     return `${amount.toLocaleString()}원 ${isSaving ? "절약" : "낭비"}`;
-  }, [previousCostDisplay, currentCostInt]);
+  }, [previousCostDisplay, combinedCurrentCostInt]);
 
   // 에러 상태 처리
   if (userError) {
@@ -1309,7 +1314,7 @@ export default function Home() {
                 }}
               >
                 {/* 비교 이미지 - API 데이터 사용 */}
-                {/* <img
+                <img
                   src={billingData.comparisonImage}
                   alt="절약 비교 이미지"
                   style={{
@@ -1317,7 +1322,7 @@ export default function Home() {
                     height: "100%",
                     objectFit: "contain",
                   }}
-                /> */}
+                />
 
                 {/* 절약/낭비 메시지 */}
                 <span

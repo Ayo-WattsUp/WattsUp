@@ -478,11 +478,11 @@ export const homeCardData = {
     const { amount } = this.getSavingsInfo();
 
     // 금액 대역별 이미지 매핑
-    if (amount >= 5000 && amount < 7000) {
+    if (amount >= 1000) {
       return "/images/bulgogi-burger-set.png"; // 불고기 버거 세트
     }
     // 추후 다른 대역 추가 가능
-    return "/images/default-comparison.png";
+    return "/images/bulgogi-burger-set.png"; // 기본 이미지도 불고기 버거 세트 사용
   },
 };
 
