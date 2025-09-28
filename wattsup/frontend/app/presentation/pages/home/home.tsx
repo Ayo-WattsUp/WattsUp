@@ -1026,7 +1026,7 @@ export default function Home() {
                             : billingData.monthlyExpectedBill
                       }
                       duration={800}
-                      formatNumber={(num) => num.toFixed(2)}
+                      formatNumber={(num) => Math.round(num).toString()}
                       style={{
                         fontFamily: "Paperlogy-7Bold, sans-serif",
                         fontSize: "48px",
