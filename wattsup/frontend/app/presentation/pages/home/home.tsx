@@ -974,6 +974,93 @@ export default function Home() {
     return Math.round(monthlyKwh * UNIT * 100) / 100;
   }, [monthlyKwh]);
 
+  // 지난달 비교를 위한 추가 데이터 창(지난달 1일 ~ 오늘) 불러오기
+  const prevWindowPowerDeltasRequest = useMemo(() => {
+    const today = new Date();
+    const koreaToday = new Date(
+      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+    );
+    const lastMonthFirst = new Date(
+      koreaToday.getFullYear(),
+      koreaToday.getMonth() - 1,
+      1
+    );
+    const diffDays =
+      Math.ceil(
+        (koreaToday.getTime() - lastMonthFirst.getTime()) /
+          (1000 * 60 * 60 * 24)
+      ) + 1;
+    return { days: Math.max(diffDays, 1) };
+  }, []);
+
+  const { data: prevWindowPowerDeltas } = usePowerDeltas(
+    prevWindowPowerDeltasRequest
+  );
+
+  // 지난달 1일 ~ (어제와 같은 일자)까지 누적 요금 계산
+  const { previousKwh, previousCost } = useMemo(() => {
+    if (!prevWindowPowerDeltas || prevWindowPowerDeltas.length === 0) {
+      return { previousKwh: 0, previousCost: 0 };
+    }
+
+    const today = new Date();
+    const koreaToday = new Date(
+      today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
+    );
+    // 이번달은 1일부터 어제까지가 기준이므로 어제의 일자를 사용
+    const yesterday = new Date(koreaToday);
+    yesterday.setDate(koreaToday.getDate() - 1);
+
+    const lastMonthFirst = new Date(
+      koreaToday.getFullYear(),
+      koreaToday.getMonth() - 1,
+      1
+    );
+    const lastMonthLast = new Date(
+      koreaToday.getFullYear(),
+      koreaToday.getMonth(),
+      0
+    );
+    const targetDay = Math.min(yesterday.getDate(), lastMonthLast.getDate());
+
+    const HOUSE_ID = "H019";
+    const TARGETS = ["ch02", "ch06", "ch11", "ch13"];
+    let sumKwh = 0;
+
+    prevWindowPowerDeltas.forEach((day: PowerDeltaData) => {
+      const d = new Date(day.timestamp);
+      const inPrevRange =
+        d >= lastMonthFirst &&
+        d <=
+          new Date(
+            lastMonthFirst.getFullYear(),
+            lastMonthFirst.getMonth(),
+            targetDay
+          );
+      if (!inPrevRange) return;
+
+      const house = day.houses?.find((h) => h.houseId === HOUSE_ID);
+      if (!house) return;
+      house.appliances.forEach((appliance) => {
+        if (!TARGETS.includes(appliance.deviceId)) return;
+        const dailyWh = appliance.power_delta.reduce(
+          (s, v) => s + Math.abs(v),
+          0
+        );
+        sumKwh += dailyWh / 1000;
+      });
+    });
+
+    const UNIT = 121.32;
+    return {
+      previousKwh: Math.round(sumKwh * 100) / 100,
+      previousCost: Math.round(sumKwh * UNIT),
+    };
+  }, [prevWindowPowerDeltas]);
+
+  // 이번달도 정수 금액으로 변환해 비교 차트에 전달
+  const currentCostInt = useMemo(() => Math.round(monthlyCost), [monthlyCost]);
+
   // 에러 상태 처리
   if (userError) {
     console.warn("User data loading failed, using mock data");
@@ -1237,8 +1324,8 @@ export default function Home() {
                 // 두 번째 카드: 사용 패턴 그래프
                 <div style={{ flex: 1, marginTop: "10px" }}>
                   <DailyComparisonChart
-                    currentMonth={dailyUsageData.currentMonth}
-                    previousMonth={dailyUsageData.previousMonth}
+                    currentMonth={[currentCostInt]}
+                    previousMonth={[previousCost]}
                   />
                 </div>
               ) : (
