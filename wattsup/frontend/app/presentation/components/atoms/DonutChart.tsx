@@ -19,9 +19,9 @@ export default function DonutChart({
 }: DonutChartProps) {
   const total = data.reduce((sum, item) => sum + item.usage, 0);
   const centerX = size / 2;
-  const centerY = size / 2;
-  const radius = size * 0.35;
-  const strokeWidth = size * 0.15;
+  const centerY = size / 2.1;
+  const radius = size * 0.38;
+  const strokeWidth = size * 0.14;
 
   let currentAngle = 0;
 
@@ -74,14 +74,15 @@ export default function DonutChart({
       })}
       {centerText && (
         <text
-          x={centerX}
-          y={centerY - 12}
+          x={centerX + 1}
+          y={centerY - 6}
           textAnchor="middle"
           dominantBaseline="middle"
           style={{
             fontFamily: "Paperlogy-7Bold, sans-serif",
-            fontSize: "48px",
+            fontSize: "46px",
             fill: "white",
+            letterSpacing: "2px",
           }}
         >
           {centerText}
@@ -90,12 +91,12 @@ export default function DonutChart({
       {centerUnit && (
         <text
           x={centerX}
-          y={centerY + 20}
+          y={centerY + 26}
           textAnchor="middle"
           dominantBaseline="middle"
           style={{
-            fontFamily: "Paperlogy-5Medium, sans-serif",
-            fontSize: "24px",
+            fontFamily: "Paperlogy-6SemiBold, sans-serif",
+            fontSize: "18px",
             fill: "white",
           }}
         >
