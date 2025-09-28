@@ -73,6 +73,8 @@ export default function Footer({
             padding: "0",
             color: activeTab === "pattern" ? "#0088FE" : "#6c757d",
             flex: "1",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <ChartColumn
@@ -109,6 +111,8 @@ export default function Footer({
             justifyContent: "center",
             boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
             margin: "0 20px",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <House
@@ -143,6 +147,8 @@ export default function Footer({
             padding: "0",
             color: activeTab === "profile" ? "#0088FE" : "#6c757d",
             flex: "1",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <UserRound
