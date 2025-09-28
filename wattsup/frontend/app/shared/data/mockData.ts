@@ -458,8 +458,8 @@ export const wishlistDeviceData = [
 
 // 홈 카드 데이터 (4인 가구 평균 사용량 200kWh/월 기준으로 재계산)
 export const homeCardData = {
-  monthlyExpectedBill: 42000, // 9월 예상 요금 (원) - 200kWh × 210원/kWh
-  previousMonthBill: 48000, // 8월 요금 (원) - 230kWh × 210원/kWh
+  monthlyExpectedBill: 8000, // 9월 예상 요금 (원) - 200kWh × 210원/kWh
+  previousMonthBill: 9000, // 8월 요금 (원) - 230kWh × 210원/kWh
   currency: "원",
   getSavingsInfo: function () {
     const difference = this.previousMonthBill - this.monthlyExpectedBill;
@@ -478,11 +478,11 @@ export const homeCardData = {
     const { amount } = this.getSavingsInfo();
 
     // 금액 대역별 이미지 매핑
-    if (amount >= 5000 && amount < 7000) {
+    if (amount >= 1000) {
       return "/images/bulgogi-burger-set.png"; // 불고기 버거 세트
     }
     // 추후 다른 대역 추가 가능
-    return "/images/default-comparison.png";
+    return "/images/bulgogi-burger-set.png"; // 기본 이미지도 불고기 버거 세트 사용
   },
 };
 
