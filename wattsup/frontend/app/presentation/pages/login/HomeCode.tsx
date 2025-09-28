@@ -176,18 +176,17 @@ export default function HomeCode() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "800px",
+        width: "100vw",
+        height: "100vh",
         position: "relative",
         overflow: "hidden",
-        margin: "0 auto",
       }}
     >
       {/* 메인 그라데이션 배경 */}
       <div
         style={{
-          width: "100%",
-          height: "100%",
+          width: "100vw",
+          height: "100vh",
           left: 0,
           top: 0,
           position: "absolute",
@@ -226,7 +225,8 @@ export default function HomeCode() {
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: "320px",
+          width: "min(450px, calc(100vw - 50px))",
+          minWidth: "300px",
           backgroundColor: "white",
           borderRadius: "16px",
           padding: "32px 24px",
@@ -318,7 +318,11 @@ export default function HomeCode() {
                 width: "40px",
                 height: "48px",
                 border: `2px solid ${
-                  isError ? "#ff4444" : code[index] ? "#477DF9" : "#e0e0e0"
+                  isError
+                    ? "#ff4444"
+                    : code[index]
+                      ? "rgb(28, 137, 255)"
+                      : "#e0e0e0"
                 }`,
                 borderRadius: "8px",
                 textAlign: "center",
@@ -346,7 +350,8 @@ export default function HomeCode() {
           style={{
             width: "100%",
             height: "48px",
-            backgroundColor: code.length === 6 ? "#477DF9" : "#e0e0e0",
+            backgroundColor:
+              code.length === 6 ? "rgb(28, 137, 255)" : "#e0e0e0",
             color: code.length === 6 ? "white" : "#999",
             border: "none",
             borderRadius: "12px",
