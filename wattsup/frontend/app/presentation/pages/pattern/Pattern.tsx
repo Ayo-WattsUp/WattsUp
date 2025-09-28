@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ToggleSwitch } from "../../components/atoms";
 import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
@@ -42,6 +42,7 @@ import {
   formatDateToDayOfWeek,
 } from "../../../shared/utils/patternUtils";
 import { useMonthlyDataConverter } from "../../../features/consumption/application/hooks/useMonthlyDataConverter";
+import { usePatternAnalysis } from "../../../features/consumption/application/hooks/usePatternAnalysis";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -133,87 +134,28 @@ export default function ConsumptionPattern() {
   // const { data: monthlyReportData, isLoading: monthlyLoading, error: monthlyError } = useConsumptionReport(monthlyDays); // 기간별 탭용
   // const { data: weeklyReportData, isLoading: weeklyLoading, error: weeklyError } = useConsumptionReport(7); // 기기별 탭용
 
-  // 전체 패턴 분석 데이터
-  const [patternAnalysis, setPatternAnalysis] = useState({
-    weeklyAverageHours: 0,
-    mostUsedDay: { day: "", usage: 0 },
-    mostUsedDevice: { deviceName: "", usage: 0 },
+  // 패턴 분석 훅 사용
+  const {
+    baseDate,
+    patternAnalysis,
+    devicePatternAnalysis,
+    stableHouseWeeklyHours,
+    stableDeviceWeeklyHours,
+    getApiDeviceByCategory,
+    calculateDevicePattern,
+  } = usePatternAnalysis({
+    selectedDeviceId,
+    weeklyAnalysis: weeklyAnalysis || undefined,
+    deviceWeeklyUsage: deviceWeeklyUsage || undefined,
+    houseWeeklyUsage: houseWeeklyUsage || undefined,
+    availableDevices,
+    appliances,
+    analyzeDevice,
   });
-
-  // 개별 기기 패턴 분석 데이터 (기기별로 저장)
-  const [devicePatternAnalysisMap, setDevicePatternAnalysisMap] = useState<
-    Map<
-      number,
-      {
-        weeklyAverageHours: number;
-        mostUsedDay: { day: string; usage: number };
-        efficiency: string;
-        peakTime: string;
-        chartData: { day: string; usage: number }[];
-        dateRange: string;
-      }
-    >
-  >(new Map());
 
   // 상세 시간 포매터는 유틸에서 import 사용
 
-  // 안정화된 주간 평균 시간 (기기별)
-  const stableDeviceWeeklyHours = useMemo(() => {
-    return (
-      deviceWeeklyUsage?.weeklyAverageHours ||
-      (selectedDeviceId
-        ? devicePatternAnalysisMap.get(selectedDeviceId)?.weeklyAverageHours ||
-          0
-        : 0)
-    );
-  }, [
-    deviceWeeklyUsage?.weeklyAverageHours,
-    selectedDeviceId,
-    devicePatternAnalysisMap,
-  ]);
-
-  // 안정화된 주간 평균 시간 (전체)
-  const stableHouseWeeklyHours = useMemo(() => {
-    return (
-      houseWeeklyUsage?.weeklyAverageHours || patternAnalysis.weeklyAverageHours
-    );
-  }, [
-    houseWeeklyUsage?.weeklyAverageHours,
-    patternAnalysis.weeklyAverageHours,
-  ]);
-
-  // 현재 선택된 기기의 패턴 분석 데이터 (API + Mock 혼합)
-  const devicePatternAnalysis = useMemo(() => {
-    const defaultData = {
-      weeklyAverageHours: 0,
-      mostUsedDay: { day: "", usage: 0 },
-      efficiency: "보통",
-      peakTime: deviceWeeklyUsage
-        ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
-        : "오후",
-      chartData: [] as { day: string; usage: number }[],
-      dateRange: "",
-    };
-
-    if (selectedDeviceId) {
-      const cached = devicePatternAnalysisMap.get(selectedDeviceId);
-      if (cached) {
-        // API 데이터가 있으면 우선 사용, 없으면 캐시된 mock 데이터 사용
-        return {
-          ...cached,
-          // 실제 API에서 피크타임 가져오기
-          peakTime: deviceWeeklyUsage
-            ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
-            : cached.peakTime,
-          // 주간 평균 시간은 실제 API 데이터 우선 사용
-          weeklyAverageHours:
-            deviceWeeklyUsage?.weeklyAverageHours || cached.weeklyAverageHours,
-        };
-      }
-    }
-
-    return defaultData;
-  }, [selectedDeviceId, devicePatternAnalysisMap, deviceWeeklyUsage]);
+  // 훅이 제공한 값 사용 (로컬 계산 제거)
 
   // 오늘 날짜 기준 전날 계산 (한국 시간)
   const getYesterday = () => {
@@ -232,7 +174,7 @@ export default function ConsumptionPattern() {
     return `${year}-${month}-${day}`;
   };
 
-  const [baseDate] = useState(getYesterday());
+  // baseDate 는 훅이 제공
 
   // 시간을 오전/오후 형식으로 변환하는 함수 (버튼용 - 간단)
   const formatHourToAmPmSimple = (hour: number): string => {
@@ -249,361 +191,14 @@ export default function ConsumptionPattern() {
   );
 
   // 내 기기 카테고리와 API 기기 이름을 매칭하는 함수
-  const getApiDeviceByCategory = (
-    category: string,
-    apiDevices: any[]
-  ): any | null => {
-    const categoryKeywords: { [key: string]: string[] } = {
-      AirConditioner: ["air conditioner", "airconditioner"],
-      Television: ["tv"],
-      Washer: ["washer"],
-      Dryer: ["dryer"],
-      Refrigerator: ["refrigerator"],
-    };
-
-    const keywords = categoryKeywords[category];
-    if (!keywords) return null;
-
-    return apiDevices.find((device) => {
-      const deviceName = device.name?.toLowerCase() || "";
-      return keywords.some((keyword) => deviceName.includes(keyword));
-    });
-  };
+  // 기존 getApiDeviceByCategory 정의 삭제됨 - 훅에서 제공
+  // 기존 calculateDevicePattern 정의 삭제됨 - 훅에서 제공
 
   // 개별 기기 패턴 계산
-  const calculateDevicePattern = useCallback(
-    (deviceId: number | null) => {
-      if (!deviceId) return;
-
-      const device = appliances.find((d) => d.deviceId === deviceId);
-      if (!device) return;
-
-      const category = device.category;
-
-      // 내 기기와 API 기기 매칭
-      const matchedApiDevice = getApiDeviceByCategory(
-        category,
-        availableDevices
-      );
-      if (!matchedApiDevice) {
-        console.warn(
-          `⚠️ ${category} 카테고리에 매칭되는 API 기기를 찾을 수 없습니다.`
-        );
-        return;
-      }
-
-      console.log(
-        `🔗 매칭된 기기: ${category} → ${matchedApiDevice.name} (${matchedApiDevice.deviceId})`
-      );
-
-      // 기기별 고유 캐시 키 생성 (실제 API deviceId 사용)
-      const cacheKey = `${category}_${matchedApiDevice.deviceId}`;
-
-      // 캐시 확인
-      if (PatternCacheManager.hasDevicePatternCache(cacheKey)) {
-        const cachedDevicePattern =
-          PatternCacheManager.getCachedDevicePattern(cacheKey);
-        if (cachedDevicePattern) {
-          console.log(`📱 ${category} 패턴: 캐시에서 로드`);
-          // Map에 기기별로 저장
-          setDevicePatternAnalysisMap((prev) => {
-            const newMap = new Map(prev);
-            newMap.set(deviceId, cachedDevicePattern);
-            return newMap;
-          });
-          return;
-        }
-      }
-
-      console.log(`🔄 ${category} 패턴: 새로 계산`);
-
-      // 실제 기기명을 mock 데이터의 기기명으로 매핑 - 기기별로 다른 데이터 사용
-      const getMockDeviceName = (category: string, deviceId: number) => {
-        const mockDevices = [
-          "삼성 무풍에어컨",
-          "LG 디오스 냉장고",
-          "삼성 세탁기",
-          "LG 스마트TV",
-        ];
-
-        switch (category.toLowerCase()) {
-          case "airconditioner":
-          case "air_conditioner":
-          case "에어컨":
-            return "삼성 무풍에어컨";
-          case "refrigerator":
-          case "냉장고":
-            return "LG 디오스 냉장고";
-          case "washing_machine":
-          case "washingmachine":
-          case "세탁기":
-            return "삼성 세탁기";
-          case "tv":
-          case "television":
-            return "LG 스마트TV";
-          case "dryer":
-          case "건조기":
-            // 건조기는 deviceId를 기반으로 다른 mock 데이터 사용
-            return mockDevices[deviceId % mockDevices.length];
-          default:
-            // 기타 기기들도 deviceId를 기반으로 분산
-            return mockDevices[deviceId % mockDevices.length];
-        }
-      };
-
-      const mockDeviceName = getMockDeviceName(category, deviceId);
-      const data = mockMonthlyReportData as MonthlyReportResponse;
-
-      const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
-        data,
-        mockDeviceName,
-        baseDate
-      );
-      const mostUsedDay = calculateSingleDeviceMostUsedDay(
-        data,
-        mockDeviceName,
-        baseDate
-      );
-      const efficiency = calculateDeviceEfficiency(
-        data,
-        mockDeviceName,
-        baseDate
-      );
-
-      // 차트 데이터 생성 (전주 월~일)
-      const { chartData, dateRange } = convertDeviceDataForChart(
-        data,
-        mockDeviceName,
-        baseDate
-      );
-
-      // 실제 API 데이터에서 피크타임 계산 - 전체 집 데이터 사용
-      const peakTime = weeklyAnalysis
-        ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-        : "오후";
-
-      const calculatedDevicePattern = {
-        weeklyAverageHours,
-        mostUsedDay,
-        efficiency,
-        peakTime,
-        chartData,
-        dateRange,
-      };
-
-      // Map에 기기별로 저장
-      setDevicePatternAnalysisMap((prev) => {
-        const newMap = new Map(prev);
-        newMap.set(deviceId, calculatedDevicePattern);
-        return newMap;
-      });
-
-      // 계산 결과 캐시에 저장
-      PatternCacheManager.saveDevicePattern(cacheKey, calculatedDevicePattern);
-    },
-    [appliances, baseDate, availableDevices, weeklyAnalysis]
-  );
-
-  useEffect(() => {
-    const fetchPatternData = async () => {
-      try {
-        // 캐시 확인
-        if (PatternCacheManager.hasOverallPatternCache()) {
-          const cachedPattern = PatternCacheManager.getCachedOverallPattern();
-          if (cachedPattern) {
-            console.log("📊 기간별 패턴: 캐시에서 로드");
-            setPatternAnalysis(cachedPattern);
-            return;
-          }
-        }
-
-        console.log("🔄 기간별 패턴: 새로 계산");
-
-        // 캐시에 없으면 API 호출 및 계산
-        // 실제 API 호출 코드 (현재는 주석 처리)
-        /*
-        const response = await fetch('https://j13a201a.p.ssafy.io/api/v1/reports/monthly', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        });
-        const data = await response.json();
-        */
-
-        // 목업 데이터 사용 (타입 캐스팅)
-        const data = mockMonthlyReportData as MonthlyReportResponse;
-
-        // 패턴 분석 계산
-        const weeklyAverageHours = calculateWeeklyAverageUsageHours(
-          data,
-          baseDate
-        );
-        const mostUsedDay = calculateMostUsedDayOfWeek(data, baseDate);
-        const mostUsedDevice = calculateMostUsedDevice(data, baseDate);
-
-        const calculatedPattern = {
-          weeklyAverageHours,
-          mostUsedDay,
-          mostUsedDevice,
-        };
-
-        setPatternAnalysis(calculatedPattern);
-
-        // 계산 결과 캐시에 저장
-        PatternCacheManager.saveOverallPattern(calculatedPattern);
-
-        // 🚀 모든 기기에 대한 개별 분석도 미리 계산하고 캐시에 저장
-        if (appliances.length > 0) {
-          console.log("🔄 모든 기기의 개별 패턴 미리 계산 시작");
-          appliances.forEach((device) => {
-            const category = device.category;
-            const cacheKey = `${category}_${device.deviceId}`;
-
-            // 기기별 고유 캐시 키로 확인
-            if (PatternCacheManager.hasDevicePatternCache(cacheKey)) {
-              return;
-            }
-
-            // 실제 기기명을 mock 데이터의 기기명으로 매핑 - 기기별로 다른 데이터 사용
-            const getMockDeviceName = (category: string, deviceId: number) => {
-              const mockDevices = [
-                "삼성 무풍에어컨",
-                "LG 디오스 냉장고",
-                "삼성 세탁기",
-                "LG 스마트TV",
-              ];
-
-              switch (category.toLowerCase()) {
-                case "airconditioner":
-                case "air_conditioner":
-                case "에어컨":
-                  return "삼성 무풍에어컨";
-                case "refrigerator":
-                case "냉장고":
-                  return "LG 디오스 냉장고";
-                case "washing_machine":
-                case "washingmachine":
-                case "세탁기":
-                  return "삼성 세탁기";
-                case "tv":
-                case "television":
-                  return "LG 스마트TV";
-                case "dryer":
-                case "건조기":
-                  // 건조기는 deviceId를 기반으로 다른 mock 데이터 사용
-                  return mockDevices[deviceId % mockDevices.length];
-                default:
-                  // 기타 기기들도 deviceId를 기반으로 분산
-                  return mockDevices[deviceId % mockDevices.length];
-              }
-            };
-
-            const mockDeviceName = getMockDeviceName(category, device.deviceId);
-
-            // 개별 기기 패턴 계산
-            const weeklyAverageHours = calculateSingleDeviceWeeklyAverageHours(
-              data,
-              mockDeviceName,
-              baseDate
-            );
-            const mostUsedDay = calculateSingleDeviceMostUsedDay(
-              data,
-              mockDeviceName,
-              baseDate
-            );
-            const efficiency = calculateDeviceEfficiency(
-              data,
-              mockDeviceName,
-              baseDate
-            );
-            const { chartData, dateRange } = convertDeviceDataForChart(
-              data,
-              mockDeviceName,
-              baseDate
-            );
-
-            const calculatedDevicePattern = {
-              weeklyAverageHours,
-              mostUsedDay,
-              efficiency,
-              peakTime: "오후", // 미리 계산 시에는 기본값 사용, 실제 사용 시 API 데이터로 업데이트
-              chartData,
-              dateRange,
-            };
-
-            // 기기별 고유 캐시 키로 저장
-            PatternCacheManager.saveDevicePattern(
-              cacheKey,
-              calculatedDevicePattern
-            );
-            console.log(
-              `💾 ${category} (deviceId: ${device.deviceId}) 패턴 캐시에 저장 완료`
-            );
-          });
-          console.log("✅ 모든 기기의 개별 패턴 캐시 저장 완료");
-        }
-      } catch (error) {
-        console.error("패턴 데이터 로딩 실패:", error);
-      }
-    };
-
-    fetchPatternData();
-  }, [baseDate]);
+  // 기존 calculateDevicePattern 정의 삭제됨 - 훅에서 제공
 
   // 모든 기기에 대해 패턴 계산 (캐시에서 로드) - 한 번만 실행
-  useEffect(() => {
-    if (appliances.length === 0 || availableDevices.length === 0) return;
-
-    let hasLoggedOnce = false;
-
-    appliances.forEach((device) => {
-      const category = device.category;
-
-      // API 기기와 매칭
-      const matchedApiDevice = getApiDeviceByCategory(
-        category,
-        availableDevices
-      );
-      if (!matchedApiDevice) {
-        if (!hasLoggedOnce) {
-          console.warn(
-            `⚠️ ${category} 카테고리에 매칭되는 API 기기를 찾을 수 없습니다.`
-          );
-        }
-        return;
-      }
-
-      const cacheKey = `${category}_${matchedApiDevice.deviceId}`;
-
-      // 이미 로드된 기기는 스킵
-      if (devicePatternAnalysisMap.has(device.deviceId)) {
-        return;
-      }
-
-      // 캐시에서 데이터 로드
-      if (PatternCacheManager.hasDevicePatternCache(cacheKey)) {
-        const cachedDevicePattern =
-          PatternCacheManager.getCachedDevicePattern(cacheKey);
-        if (cachedDevicePattern) {
-          if (!hasLoggedOnce) {
-            console.log(`📱 캐시에서 기기 패턴 일괄 로드 시작`);
-            hasLoggedOnce = true;
-          }
-          // Map에 기기별로 저장
-          setDevicePatternAnalysisMap((prev) => {
-            const newMap = new Map(prev);
-            newMap.set(device.deviceId, cachedDevicePattern);
-            return newMap;
-          });
-        }
-      } else {
-        // 캐시에 없으면 계산 (기간별 탭에서 미리 계산했으므로 거의 발생하지 않음)
-        calculateDevicePattern(device.deviceId);
-      }
-    });
-  }, [appliances.length, availableDevices.length]); // 길이만 감시하여 무한 루프 방지
+  // 훅(usePatternAnalysis)이 일괄 로드/계산을 담당하므로 이 블록은 제거합니다.
 
   // 기기 선택 변경 시 추가 분석 (중복 방지)
   useEffect(() => {
@@ -645,7 +240,14 @@ export default function ConsumptionPattern() {
 
     // 실제 API 기기로 분석 실행
     analyzeDevice(matchedApiDevice.deviceId);
-  }, [selectedDeviceId, availableDevices.length, appliances.length]); // 의존성 추가
+  }, [
+    selectedDeviceId,
+    availableDevices.length,
+    appliances.length,
+    getApiDeviceByCategory,
+    deviceWeeklyUsage,
+    analyzeDevice,
+  ]); // 의존성 추가
 
   // 기기별 탭으로 전환 시 선택된 기기 분석 강제 실행
   useEffect(() => {
@@ -672,7 +274,14 @@ export default function ConsumptionPattern() {
       );
       analyzeDevice(matchedApiDevice.deviceId);
     }
-  }, [viewMode]); // viewMode 변경 시 실행
+  }, [
+    viewMode,
+    selectedDeviceId,
+    availableDevices.length,
+    appliances.length,
+    getApiDeviceByCategory,
+    analyzeDevice,
+  ]); // viewMode 변경 시 실행
 
   // 새로고침 시 항상 기간별 탭으로 초기화
   useEffect(() => {
@@ -696,127 +305,7 @@ export default function ConsumptionPattern() {
     }
   }, [appliances, selectedDeviceId]);
 
-  // PowerDeltas 데이터를 월별 차트 데이터로 변환하는 함수 (누적 데이터 기준)
-  const convertPowerDeltasToMonthlyData = useCallback(
-    (data: any[], houseId: string = "H019") => {
-      console.log("🔄 PowerDeltas 데이터 변환 시작 (누적 데이터):", {
-        dataLength: data?.length,
-      });
-
-      if (!data || data.length === 0) {
-        console.log("❌ 데이터 없음, 빈 배열 반환");
-        return [];
-      }
-
-      const dailyData: {
-        day: number;
-        date: string;
-        actualUsage: number | null;
-        predictedUsage: number | null;
-        isToday: boolean;
-      }[] = [];
-      const targetDeviceIds = ["ch02", "ch06", "ch11", "ch13"]; // tv, 세탁기, 건조기, 에어컨
-
-      // 오늘 날짜 확인 (한국 시간)
-      const today = new Date();
-      const koreaToday = new Date(
-        today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
-      );
-      const todayDateString = koreaToday.toISOString().split("T")[0];
-      const todayDayOfMonth = koreaToday.getDate();
-
-      // 각 날짜의 데이터를 순회
-      data.forEach((day, dayIndex) => {
-        const date = new Date(day.timestamp);
-        const dayOfMonth = date.getDate();
-        const dateString = date.toISOString().split("T")[0];
-        const isToday = dateString === todayDateString;
-
-        // 오늘 이후의 데이터는 제외 (분석은 전날까지)
-        if (dayOfMonth > todayDayOfMonth) {
-          console.log(`⏭️ ${dayOfMonth}일 데이터 건너뛰기 (오늘 이후)`);
-          return;
-        }
-
-        console.log(`📅 Day ${dayIndex + 1} (${dayOfMonth}일):`, {
-          timestamp: day.timestamp,
-          housesCount: day.houses?.length,
-        });
-
-        // 우선 H019를 찾고, 없으면 첫 번째 house로 폴백 (mock 대응)
-        const house =
-          day.houses?.find((h: any) => h.houseId === houseId) ||
-          (day.houses && day.houses[0]);
-        if (house) {
-          console.log(`🏠 H019 집 발견, 기기 수: ${house.appliances?.length}`);
-
-          // 내 기기 목록에 매칭되는 기기들만 필터링 (deviceId 기준)
-          const myDevices = house.appliances.filter((appliance: any) => {
-            const isMatch = targetDeviceIds.includes(appliance.deviceId);
-            if (isMatch) {
-              console.log(
-                `✅ 매칭된 기기: ${appliance.name} (${appliance.deviceId})`
-              );
-            }
-            return isMatch;
-          });
-
-          console.log(`🔍 매칭된 기기 수: ${myDevices.length}`);
-
-          // 해당 날짜의 모든 기기 총 사용량 계산
-          let dailyTotalUsage = 0;
-          myDevices.forEach((appliance: any) => {
-            if (appliance.power_delta && appliance.power_delta.length === 24) {
-              const applianceTotal = appliance.power_delta.reduce(
-                (sum: number, val: number) => sum + Math.abs(val),
-                0
-              );
-              dailyTotalUsage += applianceTotal;
-              console.log(
-                `⚡ ${appliance.name} 일일 사용량: ${applianceTotal.toFixed(2)}`
-              );
-            } else {
-              console.log(`⚠️ ${appliance.name}: power_delta 데이터 없음`);
-            }
-          });
-
-          console.log(
-            `📊 ${dayOfMonth}일 총 사용량: ${dailyTotalUsage.toFixed(2)}`
-          );
-
-          dailyData.push({
-            day: dayOfMonth,
-            date: dateString,
-            actualUsage: Math.round(dailyTotalUsage * 100) / 100,
-            predictedUsage: null, // 예측 데이터는 없으므로 null
-            isToday: isToday,
-          });
-        } else {
-          console.log(`❌ H019 집 찾을 수 없음`);
-        }
-      });
-
-      // 날짜순으로 정렬
-      dailyData.sort((a, b) => a.day - b.day);
-
-      // 누적 데이터로 변환
-      let cumulativeUsage = 0;
-      const cumulativeData = dailyData.map((item) => {
-        if (item.actualUsage !== null) {
-          cumulativeUsage += item.actualUsage;
-          return {
-            ...item,
-            actualUsage: Math.round(cumulativeUsage * 100) / 100,
-          };
-        }
-        return item;
-      });
-
-      console.log("🎯 최종 누적 차트 데이터:", cumulativeData.slice(0, 5));
-      return cumulativeData;
-    },
-    []
-  );
+  // 로컬 변환 함수는 훅으로 이동됨
 
   // 예측 데이터를 포함한 월별 차트 데이터 생성 함수
   // 로컬 변환 함수는 훅으로 이동됨 (잔여 블록 제거)
@@ -831,7 +320,13 @@ export default function ConsumptionPattern() {
         monthlyPowerDeltasLoading,
         mockMonthlyReportData as MonthlyReportResponse
       ),
-    [monthlyPowerDeltasData, forecastData, baseDate, monthlyPowerDeltasLoading]
+    [
+      monthlyPowerDeltasData,
+      forecastData,
+      baseDate,
+      monthlyPowerDeltasLoading,
+      buildMonthlyData,
+    ]
   );
 
   const maxUsage = calculateMaxUsage(monthlyData);
