@@ -49,6 +49,15 @@ import { useDeviceSelectionManager } from "../../../features/consumption/applica
 import BackgroundHero from "../../components/organisms/BackgroundHero";
 import PeriodHourlyChartBlock from "../../components/organisms/PeriodHourlyChartBlock";
 import DeviceChartTotalBlock from "../../components/organisms/DeviceChartTotalBlock";
+import AppliancesButtonsBlock from "../../components/organisms/AppliancesButtonsBlock";
+import RecommendAlertContainer from "../../components/organisms/RecommendAlertContainer";
+import DeviceAnalysisHeader from "../../components/organisms/DeviceAnalysisHeader";
+import {
+  DeviceListEmpty,
+  DeviceAnalysisEmptyTitle,
+  DeviceAnalysisEmptyBody,
+} from "../../components/organisms/EmptyStateBlocks";
+import ToggleSwitchHeader from "../../components/organisms/ToggleSwitchHeader";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -215,25 +224,7 @@ export default function ConsumptionPattern() {
       }}
     >
       {/* 1. 토글 영역 - 60px 높이, 10px 패딩 */}
-      <div
-        style={{
-          width: "360px",
-          height: "60px",
-          padding: "10px",
-          boxSizing: "border-box",
-          backgroundColor: "transparent",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-end",
-        }}
-      >
-        <ToggleSwitch
-          leftLabel="기간별"
-          rightLabel="기기별"
-          activeOption={viewMode}
-          onToggle={setViewMode}
-        />
-      </div>
+      <ToggleSwitchHeader viewMode={viewMode} setViewMode={setViewMode} />
 
       {viewMode === "left" ? (
         <div
@@ -428,26 +419,12 @@ export default function ConsumptionPattern() {
       ) : (
         <>
           {/* 2. 기기 선택 버튼 영역 - 85px 높이, 10px 패딩 (고정) */}
-          <div
-            style={{
-              width: "360px",
-              height: "85px",
-              padding: "10px",
-              boxSizing: "border-box",
-              backgroundColor: "transparent",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <AppliancesButtons
-              devices={appliances}
-              selectedDeviceId={selectedDeviceId || undefined}
-              onDeviceSelect={setSelectedDeviceId}
-              loading={appliancesLoading}
-            />
-          </div>
+          <AppliancesButtonsBlock
+            devices={appliances}
+            selectedDeviceId={selectedDeviceId}
+            onDeviceSelect={setSelectedDeviceId}
+            loading={appliancesLoading}
+          />
 
           {/* 스크롤 가능한 컨텐츠 영역 */}
           <div
@@ -471,164 +448,19 @@ export default function ConsumptionPattern() {
               }
             `}</style>
             {/* TV 노후화 예상 알림 영역 */}
-            {(() => {
-              const category = selectedDevice?.category?.toLowerCase() || "";
-              return (
-                category.includes("tv") ||
-                category.includes("텔레비전") ||
-                category.includes("television")
-              );
-            })() && (
-              <div style={{ width: "360px", margin: "10px 0" }}>
-                <RecommendAlert
-                  text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
-                  buttonText="바로 보기"
-                  onButtonClick={() => {
-                    // TV의 경우 productId=2052로 하드코딩하여 추천 페이지로 이동
-                    window.location.href = `/recommend?productId=2052`;
-                  }}
-                />
-              </div>
-            )}
+            <RecommendAlertContainer
+              selectedDeviceCategory={selectedDevice?.category || null}
+            />
 
             {/* 3. 기기별 종합 분석 텍스트 영역 - 65px 높이, 10px 패딩 */}
-            <div
-              style={{
-                width: "360px",
-                height: "65px",
-                padding: "10px",
-                boxSizing: "border-box",
-                backgroundColor: "transparent",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-              }}
-            >
-              <div
-                style={{
-                  fontSize: "24px",
-                  fontFamily: "Paperlogy-6SemiBold",
-                  fontWeight: "600",
-                  color: "#333",
-                  textAlign: "left",
-                }}
-              >
-                기기별 종합 분석
-              </div>
-              {(() => {
-                // 기기별 탭에서 정확한 7일간 날짜 범위 계산
-                const today = new Date();
-                const endDate = new Date(today);
-                endDate.setDate(today.getDate() - 1); // 어제까지 (오늘 제외)
-
-                const startDate = new Date(today);
-                startDate.setDate(today.getDate() - 7); // 7일 전부터 (총 7일간)
-
-                const formatDate = (date: Date) => {
-                  const month = date.getMonth() + 1;
-                  const day = date.getDate();
-                  return `${month}.${day}`;
-                };
-
-                const dateRange = `${formatDate(startDate)} - ${formatDate(endDate)}`;
-
-                return (
-                  appliances.length > 0 && (
-                    <div
-                      style={{
-                        fontSize: "12px",
-                        color: "#6b7280",
-                        fontFamily: "Paperlogy-3Light",
-                        fontWeight: "300",
-                      }}
-                    >
-                      기준 {dateRange}
-                    </div>
-                  )
-                );
-              })()}
-            </div>
+            <DeviceAnalysisHeader hasDevices={appliances.length > 0} />
 
             {/* 기기가 없을 때와 있을 때 조건부 렌더링 */}
             {appliances.length === 0 ? (
               <>
-                {/* 기기별 종합 분석 - 빈 상태 */}
-                <div
-                  style={{
-                    width: "360px",
-                    height: "200px",
-                    padding: "10px",
-                    boxSizing: "border-box",
-                    backgroundColor: "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "18px",
-                      fontFamily: "Paperlogy-4Regular",
-                      fontWeight: "400",
-                      color: "#6b7280",
-                      textAlign: "center",
-                    }}
-                  >
-                    기기를 등록해주세요.
-                  </div>
-                </div>
-
-                {/* 개별 기기 분석 텍스트 영역 */}
-                <div
-                  style={{
-                    width: "360px",
-                    height: "65px",
-                    padding: "10px",
-                    boxSizing: "border-box",
-                    backgroundColor: "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "flex-start",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "24px",
-                      fontFamily: "Paperlogy-6SemiBold",
-                      fontWeight: "600",
-                      color: "#333",
-                      textAlign: "left",
-                    }}
-                  >
-                    개별 기기 분석
-                  </div>
-                </div>
-
-                {/* 개별 기기 분석 - 빈 상태 */}
-                <div
-                  style={{
-                    width: "360px",
-                    height: "200px",
-                    padding: "10px",
-                    boxSizing: "border-box",
-                    backgroundColor: "transparent",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: "18px",
-                      fontFamily: "Paperlogy-4Regular",
-                      fontWeight: "400",
-                      color: "#6b7280",
-                      textAlign: "center",
-                    }}
-                  >
-                    기기를 등록해주세요.
-                  </div>
-                </div>
+                <DeviceListEmpty />
+                <DeviceAnalysisEmptyTitle />
+                <DeviceAnalysisEmptyBody />
               </>
             ) : (
               <>
