@@ -24,7 +24,7 @@ export default function Header({
         style={{
           position: "absolute",
           top: "-20px",
-          left: isHome ? "0px" : "-20px",
+          left: "0px",
           width: "400px",
           height: "90px",
           backgroundColor: "white",
@@ -34,7 +34,7 @@ export default function Header({
       {/* 헤더 콘텐츠 */}
       <div
         style={{
-          width: isHome ? "360px" : "100%",
+          width: "100%",
           height: "100%",
           padding: "20px 10px 10px 10px",
           boxSizing: "border-box",
@@ -44,7 +44,7 @@ export default function Header({
           justifyContent: "space-between",
           position: "relative",
           zIndex: 1,
-          margin: isHome ? "0 20px" : "0",
+          margin: "0",
         }}
       >
         {/* 좌측 영역 */}

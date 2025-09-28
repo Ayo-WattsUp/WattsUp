@@ -67,11 +67,11 @@ export default function AppLayout() {
       {/* 전체 컨테이너 - 패딩 20px */}
       <div
         style={{
-          width: isHome ? "400px" : "360px",
+          width: "400px",
           height: "790px",
           position: "absolute",
-          top: "max(20px, env(safe-area-inset-top))",
-          left: isHome ? "0px" : "20px",
+          top: "max(10px, env(safe-area-inset-top))",
+          left: "0px",
           display: "flex",
           flexDirection: "column",
           overflow: "visible",

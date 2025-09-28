@@ -63,9 +63,9 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "180px",
-          padding: "10px",
+          padding: "10px 20px",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
@@ -92,10 +92,10 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "90px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          paddingLeft: "20px",
+          paddingRight: "20px",
           backgroundColor: "transparent",
           display: "flex",
         }}
@@ -121,10 +121,10 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "280px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          paddingLeft: "20px",
+          paddingRight: "20px",
           backgroundColor: "transparent",
           display: "flex",
           alignItems: "center",
@@ -162,10 +162,10 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "280px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          paddingLeft: "20px",
+          paddingRight: "20px",
           backgroundColor: "transparent",
           display: "flex",
           alignItems: "center",
@@ -177,9 +177,9 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "300px",
-          padding: "10px",
+          padding: "10px 20px",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
@@ -194,9 +194,9 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
 
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "300px",
-          padding: "10px",
+          padding: "10px 20px",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",

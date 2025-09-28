@@ -58,8 +58,8 @@ export default function DeviceAnalysisCards({
   return (
     <div
       style={{
-        width: "360px",
-        padding: "10px",
+        width: "100%",
+        padding: "10px 20px",
         boxSizing: "border-box",
         backgroundColor: "transparent",
         display: "flex",

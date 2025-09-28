@@ -37,7 +37,7 @@ export default function Footer({
         style={{
           position: "absolute",
           bottom: "-20px",
-          left: isHome ? "0px" : "-20px",
+          left: "0px",
           width: "400px",
           height: "80px",
           backgroundColor: "white",
@@ -47,7 +47,7 @@ export default function Footer({
       {/* 푸터 콘텐츠 */}
       <div
         style={{
-          width: isHome ? "360px" : "100%",
+          width: "100%",
           height: "100%",
           display: "flex",
           alignItems: "center",
