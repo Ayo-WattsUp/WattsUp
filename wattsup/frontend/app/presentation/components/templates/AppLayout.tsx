@@ -1,14 +1,25 @@
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useUserStore } from "../../stores/userStore";
+import { useNotificationStore } from "../../stores/notificationStore";
 import Header from "../organisms/Header";
 import Footer from "../organisms/Footer";
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, loadUser } = useUserStore();
+  const { getUnreadCount } = useNotificationStore();
+
+  // 컴포넌트 마운트 시 사용자 정보 로드
+  useEffect(() => {
+    if (!isAuthenticated) {
+      loadUser();
+    }
+  }, [isAuthenticated, loadUser]);
 
   const handleNotificationClick = () => {
-    console.log("Notification clicked");
-    // 알림 페이지로 이동하거나 알림 목록을 표시하는 로직
+    navigate("/notifications");
   };
 
   const handleTabChange = (tab: string) => {
@@ -17,11 +28,8 @@ export default function AppLayout() {
       case "home":
         navigate("/");
         break;
-      case "device":
-        navigate("/appliances");
-        break;
       case "pattern":
-        navigate("/consumption-pattern");
+        navigate("/pattern");
         break;
       case "profile":
         navigate("/user-info");
@@ -34,8 +42,7 @@ export default function AppLayout() {
   // 현재 경로에 따라 활성 탭 결정
   const getActiveTab = () => {
     if (location.pathname === "/") return "home";
-    if (location.pathname === "/appliances") return "device";
-    if (location.pathname === "/consumption-pattern") return "pattern";
+    if (location.pathname === "/pattern") return "pattern";
     if (location.pathname === "/user-info") return "profile";
     return "home";
   };
@@ -46,49 +53,63 @@ export default function AppLayout() {
   return (
     <div
       style={{
-        width: "360px",
-        height: "740px",
+        width: "100vw",
+        minWidth: "320px",
+        maxWidth: "100%",
+        height: "100vh",
+        minHeight: "100vh",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
           "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         position: "relative",
-        overflowY: "hidden",
-        overflowX: "visible",
+        overflow: "hidden",
       }}
     >
-      {/* 전체 컨테이너 - 패딩 20px */}
+      {/* 전체 컨테이너 */}
       <div
         style={{
-          width: isHome ? "360px" : "320px",
-          height: "700px",
-          position: "absolute",
-          top: "20px",
-          left: isHome ? "0px" : "20px",
+          width: "100%",
+          height: "100%",
           display: "flex",
           flexDirection: "column",
-          overflow: "visible",
+          boxSizing: "border-box",
+          overflow: "hidden",
         }}
       >
         <Header
           isHome={isHome}
-          notificationCount={5}
+          notificationCount={getUnreadCount()}
           onNotificationClick={handleNotificationClick}
         />
 
-        {/* 컨텐츠 영역 - W: 320px, H: 580px */}
+        {/* 컨텐츠 영역 - AppLayout 크기에 맞게 반응형 */}
         <div
           style={{
             width: "100%",
-            height: "580px",
+            minWidth: "100%",
+            flex: 1,
+            minHeight: "0", // flex item이 컨테이너보다 작아질 수 있도록
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
-            overflowX: "visible",
+            overflowX: "hidden",
+            boxSizing: "border-box",
+            display: "flex",
+            flexDirection: "column",
           }}
         >
-          <Outlet />
+          <div
+            style={{
+              width: "100%",
+              minHeight: "100%",
+              flex: 1,
+            }}
+          >
+            <Outlet />
+          </div>
         </div>
 
+        {/* 푸터 - 자연스러운 하단 배치 */}
         <Footer
           isHome={isHome}
           activeTab={getActiveTab()}

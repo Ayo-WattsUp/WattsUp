@@ -92,7 +92,7 @@ const Device = sequelize.define('Device', {
     releaseYear: {
         type: DataTypes.BIGINT,
         allowNull: true,
-        field: 'releaseYear'
+        field: 'release_year'
     },
 }, {
     timestamps: true,

@@ -4,13 +4,24 @@ interface StatButtonProps {
   backgroundColor: string;
 }
 
+interface UsageButtonsProps {
+  weeklyAverageHours?: number;
+  mostUsedDay?: string;
+  mostUsedDevice?: string;
+  isDeviceView?: boolean; // 기기별 뷰인지 구분
+  efficiency?: string;
+  peakTime?: string;
+}
+
 const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   <div
     style={{
       backgroundColor,
-      borderRadius: "16px",
-      padding: "16px 20px",
-      minWidth: "120px",
+      borderRadius: "12px",
+      padding: "0",
+      width: "min(110px, 22vw)",
+      height: "75px",
+      minWidth: "90px",
       flexShrink: 0,
       display: "flex",
       flexDirection: "column",
@@ -21,6 +32,16 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       border: "1px solid rgba(255, 255, 255, 0.2)",
       cursor: "pointer",
       transition: "transform 0.2s ease, box-shadow 0.2s ease",
+      // 브라우저 기본 효과 제거
+      outline: "none",
+      WebkitTapHighlightColor: "transparent",
+      WebkitUserSelect: "none",
+      MozUserSelect: "none",
+      msUserSelect: "none",
+      userSelect: "none",
+      WebkitAppearance: "none",
+      MozAppearance: "none",
+      appearance: "none",
     }}
     onMouseEnter={(e) => {
       e.currentTarget.style.transform = "translateY(-2px)";
@@ -30,26 +51,31 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       e.currentTarget.style.transform = "translateY(0)";
       e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.1)";
     }}
+    onFocus={(e) => (e.target.style.outline = "none")}
+    onMouseDown={(e) => e.preventDefault()}
   >
     <span
       style={{
-        fontSize: "12px",
+        fontSize: "min(14px, 3.2vw)",
+        fontFamily: "Paperlogy-3Light",
         color: "white",
-        fontWeight: "500",
+        fontWeight: "300",
         textAlign: "center",
         opacity: 0.9,
-        lineHeight: 1.2,
+        lineHeight: 1.1,
       }}
     >
       {label}
     </span>
     <span
       style={{
-        fontSize: "16px",
+        fontSize: "min(24px, 5.5vw)",
+        fontFamily: "Paperlogy-5Medium",
         color: "white",
-        fontWeight: "700",
+        fontWeight: "500",
         textAlign: "center",
         textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
+        whiteSpace: "nowrap",
       }}
     >
       {value}
@@ -57,80 +83,106 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   </div>
 );
 
-export default function UsageButtons() {
-  // Mock 데이터 - 실제로는 API에서 가져와야 함
-  const usageStats = [
-    {
-      label: "주간 사용 시간",
-      value: "234h",
-      backgroundColor: "#6366f1", // 인디고
-    },
-    {
-      label: "피크 데이",
-      value: "토요일",
-      backgroundColor: "#8b5cf6", // 보라
-    },
-    {
-      label: "주 이용 시간",
-      value: "오후",
-      backgroundColor: "#10b981", // 에메랄드
-    },
-    {
-      label: "최다 이용 기기",
-      value: "세탁기",
-      backgroundColor: "#06b6d4", // 시안
-    },
-  ];
+export default function UsageButtons({
+  weeklyAverageHours = 0,
+  mostUsedDay = "월",
+  mostUsedDevice = "기기",
+  isDeviceView = false,
+  efficiency = "보통",
+  peakTime = "오후",
+}: UsageButtonsProps) {
+  // 기기 이름을 카테고리로 변환
+  const getDeviceCategory = (deviceName: string) => {
+    if (deviceName.includes("세탁기")) return "세탁기";
+    if (deviceName.includes("TV") || deviceName.includes("스마트TV"))
+      return "TV";
+    if (deviceName.includes("에어컨")) return "에어컨";
+    if (deviceName.includes("냉장고")) return "냉장고";
+    // 기본값
+    return deviceName.replace(/삼성|LG/g, "").trim();
+  };
+
+  const usageStats = isDeviceView
+    ? [
+        {
+          label: "주간 평균 시간",
+          value: `${weeklyAverageHours}h`,
+          backgroundColor: "#097CFF", // 요청된 색상
+        },
+        {
+          label: "피크 데이",
+          value: `${mostUsedDay}요일`,
+          backgroundColor: "#44BAFF", // 요청된 색상
+        },
+        {
+          label: "효율성",
+          value: efficiency,
+          backgroundColor: "#1EEAC1", // 요청된 색상
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
+        },
+      ]
+    : [
+        {
+          label: "주간 평균 시간",
+          value: `${weeklyAverageHours}h`,
+          backgroundColor: "#097CFF", // 요청된 색상
+        },
+        {
+          label: "피크 데이",
+          value: `${mostUsedDay}요일`,
+          backgroundColor: "#44BAFF", // 요청된 색상
+        },
+        {
+          label: "최다 이용 기기",
+          value: getDeviceCategory(mostUsedDevice),
+          backgroundColor: "#1EEAC1", // 요청된 색상
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
+        },
+      ];
 
   return (
-    <div style={{ margin: "16px" }}>
-      {/* 사용량 통계 버튼들 - 가로 스크롤 */}
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          overflowX: "auto",
-          paddingBottom: "8px",
-          paddingTop: "4px",
-          // 스크롤 동작 개선
-          scrollBehavior: "smooth",
-          WebkitOverflowScrolling: "touch",
-        }}
-      >
-        {usageStats.map((stat, index) => (
-          <StatButton
-            key={index}
-            label={stat.label}
-            value={stat.value}
-            backgroundColor={stat.backgroundColor}
-          />
-        ))}
-      </div>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        gap: "8px",
+        alignItems: "center",
+        justifyContent: "space-between",
+        overflowX: "auto",
+        scrollbarWidth: "none", // Firefox
+        msOverflowStyle: "none", // IE/Edge
+      }}
+    >
+      {usageStats.map((stat, index) => (
+        <StatButton
+          key={index}
+          label={stat.label}
+          value={stat.value}
+          backgroundColor={stat.backgroundColor}
+        />
+      ))}
 
-      {/* 전역 스타일 */}
-      <style>{`
-        /* 스크롤바 스타일링 */
-        div[style*="overflowX"]::-webkit-scrollbar {
-          height: 4px;
-        }
-        div[style*="overflowX"]::-webkit-scrollbar-track {
-          background: transparent;
-          border-radius: 2px;
-        }
-        div[style*="overflowX"]::-webkit-scrollbar-thumb {
-          background-color: #cbd5e1;
-          border-radius: 2px;
-        }
-        div[style*="overflowX"]::-webkit-scrollbar-thumb:hover {
-          background-color: #94a3b8;
-        }
-
-        /* Firefox 스크롤바 */
-        div[style*="overflowX"] {
-          scrollbar-width: thin;
-          scrollbar-color: #cbd5e1 transparent;
-        }
-      `}</style>
+      {/* 커스텀 스크롤바 스타일 - 완전히 숨김 */}
+      <style>
+        {`
+          div::-webkit-scrollbar {
+            display: none;
+          }
+          div {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+        `}
+      </style>
     </div>
   );
 }

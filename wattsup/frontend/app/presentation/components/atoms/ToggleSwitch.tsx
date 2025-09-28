@@ -20,31 +20,45 @@ export default function ToggleSwitch({
         display: "inline-flex",
         backgroundColor: "#f1f5f9",
         borderRadius: "12px",
-        padding: "4px",
+        padding: "3px",
         position: "relative",
-        boxShadow: "inset 0 2px 4px rgba(0, 0, 0, 0.1)",
-        border: "1px solid #e2e8f0",
+        boxShadow: "inset 0 1px 1px rgba(0, 0, 0, 0.1)",
+        border: "1px solidrgb(2, 2, 3)",
       }}
     >
       {/* 왼쪽 옵션 */}
       <button
         onClick={() => onToggle("left")}
         style={{
-          padding: "8px 16px",
-          borderRadius: "8px",
-          fontSize: "14px",
-          fontWeight: "600",
+          padding: "6px 10px",
+          borderRadius: "7px",
+          fontSize: "16px",
+          fontFamily: "Paperlogy-6SemiBold",
+          fontWeight: "500",
           border: "none",
           cursor: "pointer",
-          transition: "all 0.2s ease",
-          backgroundColor: activeOption === "left" ? "#6366f1" : "transparent",
+          transition: "all 0.3s ease",
+          backgroundColor:
+            activeOption === "left" ? "rgb(28, 137, 255)" : "transparent",
           color: activeOption === "left" ? "white" : "#64748b",
           boxShadow:
             activeOption === "left"
-              ? "0 2px 4px rgba(99, 102, 241, 0.3)"
+              ? "0 1px 1px rgba(59, 130, 246, 0.3)"
               : "none",
           transform: activeOption === "left" ? "translateY(-1px)" : "none",
+          // 브라우저 기본 효과 제거
+          outline: "none",
+          WebkitTapHighlightColor: "transparent",
+          WebkitUserSelect: "none",
+          MozUserSelect: "none",
+          msUserSelect: "none",
+          userSelect: "none",
+          WebkitAppearance: "none",
+          MozAppearance: "none",
+          appearance: "none",
         }}
+        onFocus={(e) => (e.target.style.outline = "none")}
+        onMouseDown={(e) => e.preventDefault()}
         onMouseEnter={(e) => {
           if (activeOption !== "left") {
             e.currentTarget.style.backgroundColor = "#f8fafc";
@@ -62,7 +76,7 @@ export default function ToggleSwitch({
       </button>
 
       {/* 구분선 */}
-      <div
+      {/* <div
         style={{
           width: "1px",
           height: "24px",
@@ -70,27 +84,41 @@ export default function ToggleSwitch({
           margin: "auto 2px",
           opacity: 0.5,
         }}
-      />
+      /> */}
 
       {/* 오른쪽 옵션 */}
       <button
         onClick={() => onToggle("right")}
         style={{
-          padding: "8px 16px",
-          borderRadius: "8px",
-          fontSize: "14px",
-          fontWeight: "600",
+          padding: "6px 10px",
+          borderRadius: "7px",
+          fontSize: "16px",
+          fontFamily: "Paperlogy-6SemiBold",
+          fontWeight: "500",
           border: "none",
           cursor: "pointer",
-          transition: "all 0.2s ease",
-          backgroundColor: activeOption === "right" ? "#6366f1" : "transparent",
+          transition: "all 0.3s ease",
+          backgroundColor:
+            activeOption === "right" ? "rgb(28, 137, 255)" : "transparent",
           color: activeOption === "right" ? "white" : "#64748b",
           boxShadow:
             activeOption === "right"
-              ? "0 2px 4px rgba(99, 102, 241, 0.3)"
+              ? "0 1px 1px rgba(59, 130, 246, 0.3)"
               : "none",
           transform: activeOption === "right" ? "translateY(-1px)" : "none",
+          // 브라우저 기본 효과 제거
+          outline: "none",
+          WebkitTapHighlightColor: "transparent",
+          WebkitUserSelect: "none",
+          MozUserSelect: "none",
+          msUserSelect: "none",
+          userSelect: "none",
+          WebkitAppearance: "none",
+          MozAppearance: "none",
+          appearance: "none",
         }}
+        onFocus={(e) => (e.target.style.outline = "none")}
+        onMouseDown={(e) => e.preventDefault()}
         onMouseEnter={(e) => {
           if (activeOption !== "right") {
             e.currentTarget.style.backgroundColor = "#f8fafc";

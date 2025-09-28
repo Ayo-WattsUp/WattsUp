@@ -1,24 +1,91 @@
-import { TruckIcon, Star, UserRoundPen, Zap, FileDigit } from "lucide-react";
-import CardTitle from "../../components/atoms/CardTitle";
-import SettingItem from "../../components/molecules/SettingItem";
-import { useState } from "react";
-import { wishlistDeviceData } from "../../../shared/data/mockData";
+import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
+import {
+  useFavorites,
+  useRemoveFavorite,
+} from "../../../features/favorite/application/hooks/useFavorite";
+import { favoriteApi } from "../../../features/favorite/infrastructure/api/favoriteApi";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import UserInfoTemplate from "../../components/templates/UserInfoTemplate";
+import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
+import { appliancesApi } from "../../../features/appliances/infrastructure/api/appliancesApi";
+import { httpClient } from "../../../shared/infrastructure/api/httpClient";
+import { useUserStore } from "../../stores/userStore";
+import {
+  mockNotifications,
+  type NotificationItem,
+} from "../../../shared/data/mockData";
 
 export default function UserInfo() {
-  const [wishlist, setWishlist] = useState(wishlistDeviceData);
+  const queryClient = useQueryClient();
+  const { data: profileData, isLoading, error } = useCurrentProfile();
+  const { setUser, loadUser } = useUserStore();
+  // const updateProfileMutation = useUpdateProfile();
+
+  // 즐겨찾기 데이터 사용
+  const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
+  const removeFavoriteMutation = useRemoveFavorite();
+
+  // 디버깅용 로그
+  console.log("📋 UserInfo 즐겨찾기 데이터:", favoritesData);
+
+  // 컴포넌트 마운트 시 즐겨찾기 캐시 무효화
+  useEffect(() => {
+    console.log("🔄 UserInfo 마운트 - 즐겨찾기 캐시 무효화");
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
+  }, [queryClient]);
+
+  // 기기 데이터 사용
+  const {
+    appliances,
+    loading: appliancesLoading,
+    fetchAppliances,
+  } = useAppliances();
   const [expandedProfile, setExpandedProfile] = useState(false);
+  const [imageLoadError, setImageLoadError] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [householdMembers, setHouseholdMembers] = useState<number>(1);
+  const [uploading, setUploading] = useState(false);
   const [expandedDevice, setExpandedDevice] = useState(false);
   const [expandedCode, setExpandedCode] = useState(false);
-  const [codeIssued, setCodeIssued] = useState(false);
-  const [issuedCode, setIssuedCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
+  const [updatingDevices, setUpdatingDevices] = useState(false);
 
-  const handleRemoveFromWishlist = (id: number) => {
-    setWishlist(wishlist.filter(item => item.id !== id));
+  // 프로필 데이터가 로드되면 기존 값으로 초기화
+  useEffect(() => {
+    if (profileData?.data) {
+      setHouseholdMembers(profileData.data.householdMembers || 1);
+      setProfileName(profileData.data.houseName || ""); // 기존 프로필명 불러오기
+    }
+  }, [profileData]);
+
+  const navigate = useNavigate();
+
+  const handleRemoveFromFavorites = async (productId: number | undefined) => {
+    if (!productId) return;
+
+    try {
+      // productId로 favoriteId 찾아서 삭제
+      const favoriteInfo = await favoriteApi.findFavoriteByProductId(productId);
+      if (favoriteInfo.favoriteId) {
+        await removeFavoriteMutation.mutateAsync(favoriteInfo.favoriteId);
+      }
+    } catch (error) {
+      console.error("즐겨찾기 삭제 실패:", error);
+    }
   };
 
-  const handleProductClick = (name: string) => {
-    alert(`${name} 상세 페이지 준비중입니다.`);
+  const handleProductClick = (recId: number) => {
+    // recId가 2인 경우 추천 페이지로 이동, 나머지는 저장된 추천 상세 페이지로 이동
+    if (recId === 2) {
+      navigate(`/recommend?productId=2052`);
+    } else {
+      navigate(`/saved-recommendation?recId=${recId}`);
+    }
   };
 
   const handleProfileClick = () => {
@@ -26,8 +93,6 @@ export default function UserInfo() {
     setExpandedDevice(false); // 다른 영역 닫기
     if (expandedCode) {
       // 코드 영역 닫을 때 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
       setCodeInput("");
     }
     setExpandedCode(false); // 다른 영역 닫기
@@ -38,18 +103,19 @@ export default function UserInfo() {
     setExpandedProfile(false); // 다른 영역 닫기
     if (expandedCode) {
       // 코드 영역 닫을 때 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
       setCodeInput("");
     }
     setExpandedCode(false); // 다른 영역 닫기
+
+    // 기기 정보 수정이 열릴 때 기기 목록 새로고침
+    if (!expandedDevice) {
+      fetchAppliances();
+    }
   };
 
   const handleCodeClick = () => {
     if (expandedCode) {
-      // 닫을 때 코드 발급 상태 초기화
-      setCodeIssued(false);
-      setIssuedCode("");
+      // 닫을 때 코드 입력 상태 초기화
       setCodeInput("");
     }
     setExpandedCode(!expandedCode);
@@ -57,702 +123,311 @@ export default function UserInfo() {
     setExpandedDevice(false); // 다른 영역 닫기
   };
 
-  const handleCodeIssue = () => {
-    // 6자리 랜덤 코드 생성
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
-    setIssuedCode(newCode);
-    setCodeIssued(true);
-  };
-
   const handleCodeInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    if (value.length <= 6) {
-      setCodeInput(value);
+    // 영어, 숫자만 허용하고 6자리 제한
+    const filteredValue = value.replace(/[^A-Za-z0-9]/g, "");
+    if (filteredValue.length <= 6) {
+      setCodeInput(filteredValue.toUpperCase());
     }
   };
 
-  const handleAccountConnect = () => {
-    if (codeInput.length === 6) {
-      alert(`코드 ${codeInput}로 계정 연결을 시도합니다.`);
-      setCodeInput("");
-    } else {
+  const handleAccountConnect = async () => {
+    if (codeInput.length !== 6) {
       alert("6자리 코드를 입력해주세요.");
+      return;
+    }
+
+    try {
+      console.log("🔄 가족코드로 연결 로그인 시도:", codeInput);
+
+      // 계정 연결 시 LocalStorage 초기화
+      localStorage.clear();
+      console.log("🧹 LocalStorage 초기화 완료");
+
+      // 요청 전 쿠키 상태 확인
+      console.log("📋 요청 전 쿠키 상태:", document.cookie);
+
+      // 가족코드로 로그인 API 호출
+      const response = await httpClient.post(
+        "/api/v1/auth/connection-login",
+        {
+          connectionCode: codeInput,
+        },
+        {
+          withCredentials: true,
+        }
+      );
+
+      console.log("✅ API 응답:", response.data);
+      console.log("🍪 응답 후 쿠키 상태:", document.cookie);
+
+      if (response.data.success && response.data.data.cookieSet) {
+        console.log("🎉 가족계정 연결 성공!");
+
+        // 쿠키 설정 완료 후 사용자 정보 로드 시도
+        console.log("👤 사용자 정보 로드 시도...");
+
+        try {
+          // 사용자 정보 로드 시도
+          await loadUser();
+          console.log("✅ 사용자 정보 로드 성공!");
+        } catch (userError) {
+          console.warn(
+            "⚠️ 사용자 정보 로드 실패, 하지만 로그인은 성공:",
+            userError
+          );
+          // 사용자 정보 로드에 실패해도 로그인은 성공했으므로 계속 진행
+        }
+
+        console.log("🏠 홈으로 이동...");
+        navigate("/");
+      } else {
+        console.error("❌ 로그인 실패:", response.data);
+        alert("올바른 코드를 입력해주세요.");
+      }
+    } catch (error: unknown) {
+      console.error("❌ 코드 검증 실패:", error);
+      alert("네트워크 연결을 다시 시도해주세요.");
+    } finally {
+      setCodeInput("");
     }
   };
+
+  const handleLogout = () => {
+    // 공용 스토어 로그아웃 로직 사용 (모달 포함, 상태 초기화/리다이렉트 내부 처리)
+    useUserStore.getState().logout();
+  };
+
+  const handleDeviceYearUpdate = async (
+    updatedDevices: { deviceId: number; releaseYear: string }[]
+  ) => {
+    try {
+      setUpdatingDevices(true);
+
+      // 모든 기기를 병렬로 업데이트
+      const updatePromises = updatedDevices.map((device) =>
+        appliancesApi.updateDeviceYear(device.deviceId, device.releaseYear)
+      );
+
+      const results = await Promise.all(updatePromises);
+
+      // 실패한 업데이트가 있는지 확인
+      const failedUpdates = results.filter((result) => !result.success);
+
+      if (failedUpdates.length > 0) {
+        alert(
+          `일부 기기 업데이트에 실패했습니다. (${failedUpdates.length}개 실패)`
+        );
+      } else {
+        alert(
+          `${updatedDevices.length}개 기기의 구매연도가 성공적으로 업데이트되었습니다.`
+        );
+        // 기기 목록 새로고침
+        fetchAppliances();
+        setExpandedDevice(false);
+      }
+    } catch (error) {
+      console.error("기기 연도 업데이트 오류:", error);
+      alert("기기 연도 업데이트 중 오류가 발생했습니다.");
+    } finally {
+      setUpdatingDevices(false);
+    }
+  };
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // 이미지 파일 타입 검사
+      if (!file.type.startsWith("image/")) {
+        alert("이미지 파일만 선택해주세요.");
+        return;
+      }
+
+      // 파일 크기 검사 (5MB 제한)
+      if (file.size > 5 * 1024 * 1024) {
+        alert("파일 크기는 5MB 이하로 선택해주세요.");
+        return;
+      }
+
+      // 파일을 읽어서 미리보기 URL 생성
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setSelectedImage(e.target?.result as string);
+        setSelectedImageFile(file);
+        setImageLoadError(false);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const uploadImageToS3 = async (file: File): Promise<string> => {
+    // 환경변수 값 확인 및 디버깅
+    const region = import.meta.env.VITE_AWS_REGION || "ap-northeast-2";
+    const accessKeyId = import.meta.env.VITE_AWS_ACCESS_KEY_ID;
+    const secretAccessKey = import.meta.env.VITE_AWS_SECRET_ACCESS_KEY;
+    const bucketName = import.meta.env.VITE_S3_BUCKET_NAME || "ssafywattsup";
+
+    console.log("🔧 S3 설정 확인:");
+    console.log("Region:", region);
+    console.log("AccessKey 존재:", !!accessKeyId);
+    console.log("SecretKey 존재:", !!secretAccessKey);
+    console.log("Bucket:", bucketName);
+
+    const s3Client = new S3Client({
+      region: region,
+      credentials: {
+        accessKeyId: accessKeyId,
+        secretAccessKey: secretAccessKey,
+      },
+    });
+
+    const fileName = `profile-images/${Date.now()}-${file.name}`;
+
+    try {
+      // File을 ArrayBuffer로 변환
+      const arrayBuffer = await file.arrayBuffer();
+
+      const command = new PutObjectCommand({
+        Bucket: bucketName,
+        Key: fileName,
+        Body: new Uint8Array(arrayBuffer),
+        ContentType: file.type,
+      });
+
+      await s3Client.send(command);
+
+      // S3 URL 반환
+      return `https://${bucketName}.s3.ap-northeast-2.amazonaws.com/${fileName}`;
+    } catch (error) {
+      console.error("S3 업로드 오류:", error);
+      throw new Error("이미지 업로드에 실패했습니다.");
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      setUploading(true);
+
+      // 프로필명 유효성 검사
+      const finalProfileName = profileName || profileData?.data.houseName || "";
+      if (finalProfileName.length < 1 || finalProfileName.length > 30) {
+        alert("프로필명은 1글자 이상 30글자 이하로 입력해주세요.");
+        setUploading(false);
+        return;
+      }
+
+      let profileImageUrl = profileData?.data.profileImageUrl || "";
+
+      // 새로운 이미지가 선택되었다면 S3에 업로드
+      if (selectedImageFile) {
+        try {
+          profileImageUrl = await uploadImageToS3(selectedImageFile);
+          console.log("🎯 S3 업로드 성공:", profileImageUrl);
+        } catch (uploadError) {
+          console.error("S3 업로드 실패:", uploadError);
+          alert("이미지 업로드에 실패했습니다. 프로필명만 저장됩니다.");
+        }
+      }
+
+      // 서버가 기대하는 형식으로 데이터 준비 (빈 값 제거)
+      const updateData: Record<string, string | number> = {};
+
+      // 값이 있을 때만 포함
+      if (profileName || profileData?.data.houseName) {
+        updateData.nickname = (profileName ||
+          profileData?.data.houseName) as string;
+      }
+
+      if (profileImageUrl) {
+        updateData.profileImgUrl = profileImageUrl;
+      }
+
+      // email 업데이트 제거 (서버에서 허용하지 않을 수 있음)
+      // if (profileData?.data.email) {
+      //   updateData.email = profileData.data.email;
+      // }
+
+      // 가족수 포함
+      updateData.householdMembers = householdMembers;
+
+      // 임시로 fetch 사용해서 에러 메시지 확인
+      const response = await fetch(
+        "https://j13a201a.p.ssafy.io/api/v1/users/me",
+        {
+          method: "POST",
+          credentials: "include", // 쿠키 포함 설정 추가
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
+
+      const responseText = await response.text();
+      console.log("🔍 서버 응답:", response.status, responseText);
+
+      if (!response.ok) {
+        throw new Error(`서버 에러 ${response.status}: ${responseText}`);
+      }
+
+      alert("프로필 정보가 저장되었습니다.");
+      setExpandedProfile(false);
+      setSelectedImage(null);
+      setSelectedImageFile(null);
+      setProfileName("");
+
+      // 페이지 새로고침 대신 데이터 갱신 (필요시 useCurrentProfile을 useQuery로 변경하여 invalidateQueries 사용)
+      window.location.reload();
+    } catch (error) {
+      console.error("프로필 저장 오류:", error);
+      alert("프로필 저장 중 오류가 발생했습니다.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
-    <div>
-      {/* 프로필 카드 영역 */}
-      <div
-        style={{
-          height: "210px",
-          padding: "10px",
-          backgroundColor: "black",
-        }}
-      >
-        {/* 프로필 카드 내용 추가 예정 */}
-      </div>
-
-      {/* 찜한 기기 제목 영역 */}
-      <div
-        style={{
-          height: "50px",
-          padding: "10px",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <CardTitle
-          icon={<TruckIcon size={22} color="black" />}
-          title="찜한 기기"
-          textColor="black"
-        />
-      </div>
-
-      {/* 찜한 기기 목록 영역 */}
-      <div
-        style={{
-          display: "flex",
-          gap: "10px",
-          width: "100%",
-          paddingRight: "10px",
-          alignItems: "center",
-          height: "110px",
-          overflowX: "auto",
-          overflowY: "visible",
-        }}
-      >
-          {wishlist.map((item) => (
-            <div
-              key={item.id}
-              style={{
-                position: "relative",
-                flexShrink: 0,
-                width: "90px",
-                height: "90px",
-              }}
-            >
-              {/* 제품 이미지 영역 */}
-              <div
-                onClick={() => handleProductClick(item.name)}
-                style={{
-                  width: "90px",
-                  height: "90px",
-                  backgroundColor: "#f5f5f5",
-                  border: "1px solid #e0e0e0",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "12px",
-                  color: "#666",
-                  textAlign: "center",
-                  padding: "5px",
-                  boxSizing: "border-box",
-                }}
-              >
-                {item.name}
-              </div>
-              
-              {/* 노란 별 아이콘 */}
-              <button
-                onClick={() => handleRemoveFromWishlist(item.id)}
-                style={{
-                  position: "absolute",
-                  top: "5px",
-                  right: "5px",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: "0",
-                }}
-              >
-                <Star size={16} fill="#FFD700" color="#FFD700" />
-              </button>
-            </div>
-          ))}
-      </div>
-
-      {/* 추가 영역 1 */}
-      <div
-        style={{
-          height: expandedProfile ? "500px" : "65px",
-          marginTop: "10px",
-          marginBottom: "10px",
-          padding: "10px",
-          boxSizing: "border-box",
-          transition: "height 0.3s ease",
-          overflow: "hidden",
-        }}
-      >
-        <SettingItem
-          icon={<UserRoundPen size={24} color="black" />}
-          text="프로필 정보 수정"
-          onClick={handleProfileClick}
-          isExpanded={expandedProfile}
-        />
-        {expandedProfile && (
-          <div style={{ marginTop: "20px", color: "black" }}>
-            {/* 프로필명과 가족 수 */}
-            <div style={{ display: "flex", gap: "20px", marginBottom: "20px" }}>
-              <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  프로필 명
-                </div>
-                <input
-                  type="text"
-                  placeholder="프로필명 입력"
-                  style={{
-                    width: "130px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                />
-              </div>
-              <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  가족 수
-                </div>
-                <select
-                  style={{
-                    width: "130px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                >
-                  <option>1명</option>
-                  <option>2명</option>
-                  <option>3명</option>
-                  <option>4명</option>
-                  <option>5명</option>
-                  <option>6명 이상</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 주거 면적과 주거 형태 */}
-            <div style={{ display: "flex", gap: "20px", marginBottom: "20px" }}>
-              <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  주거 면적
-                </div>
-                <select
-                  style={{
-                    width: "130px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                >
-                  <option>20평 미만</option>
-                  <option>20-30평</option>
-                  <option>30-40평</option>
-                  <option>40-50평</option>
-                  <option>50평 이상</option>
-                </select>
-              </div>
-              <div>
-                <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                  주거 형태
-                </div>
-                <select
-                  style={{
-                    width: "130px",
-                    height: "40px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 10px",
-                    fontSize: "16px",
-                    fontFamily: "Paperlogy-4Regular, sans-serif",
-                  }}
-                >
-                  <option>아파트</option>
-                  <option>단독주택</option>
-                  <option>빌라</option>
-                  <option>원룸</option>
-                </select>
-              </div>
-            </div>
-
-            {/* 요금제 종류 */}
-            <div style={{ marginBottom: "30px" }}>
-              <div style={{ marginBottom: "10px", fontSize: "18px", fontFamily: "Paperlogy-6SemiBold, sans-serif" }}>
-                요금제 종류
-              </div>
-              <select
-                style={{
-                  width: "280px",
-                  height: "40px",
-                  borderRadius: "10px",
-                  border: "1px solid #D3D3D3",
-                  padding: "0 10px",
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-4Regular, sans-serif",
-                }}
-              >
-                <option>주택용(저압)</option>
-                <option>주택용(고압)</option>
-                <option>일반용</option>
-                <option>산업용</option>
-              </select>
-            </div>
-
-            {/* 버튼 영역 */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
-              <button
-                style={{
-                  width: "130px",
-                  height: "40px",
-                  backgroundColor: "white",
-                  border: "1px solid #4A89FF",
-                  borderRadius: "10px",
-                  color: "#4A89FF",
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
-                  cursor: "pointer",
-                }}
-                onClick={() => setExpandedProfile(false)}
-              >
-                취소
-              </button>
-              <button
-                style={{
-                  width: "130px",
-                  height: "40px",
-                  backgroundColor: "#1466FF",
-                  border: "none",
-                  borderRadius: "10px",
-                  color: "white",
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
-                  cursor: "pointer",
-                }}
-                onClick={() => {
-                  alert("프로필 정보가 저장되었습니다.");
-                  setExpandedProfile(false);
-                }}
-              >
-                저장
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 구분선 1 */}
-      <div
-        style={{
-          height: "1px",
-          backgroundColor: "#e0e0e0",
-          margin: "0 20px",
-        }}
-      />
-
-      {/* 추가 영역 2 */}
-      <div
-        style={{
-          height: expandedDevice ? "750px" : "65px",
-          marginTop: "10px",
-          marginBottom: "10px",
-          padding: "10px",
-          boxSizing: "border-box",
-          transition: "height 0.3s ease",
-          overflow: "hidden",
-        }}
-      >
-        <SettingItem
-          icon={<Zap size={24} color="black" />}
-          text="기기 정보 수정"
-          onClick={handleDeviceClick}
-          isExpanded={expandedDevice}
-        />
-        {expandedDevice && (
-          <div style={{ marginTop: "20px", color: "black" }}>
-            {/* 기기 목록 */}
-            {[1, 2, 3].map((index) => (
-              <div 
-                key={index}
-                style={{
-                  backgroundColor: "#F9FAFB",
-                  borderRadius: "20px",
-                  padding: "15px",
-                  marginBottom: "15px",
-                }}
-              >
-                {/* 기기 정보 상단 */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "15px" }}>
-                  <div style={{ display: "flex", alignItems: "center" }}>
-                    {/* 기기 아이콘 */}
-                    <div
-                      style={{
-                        width: "60px",
-                        height: "60px",
-                        backgroundColor: "#E0EAFC",
-                        borderRadius: "10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginRight: "15px",
-                      }}
-                    >
-                      <span style={{ fontSize: "24px" }}>📱</span>
-                    </div>
-
-                    {/* 기기명 */}
-                    <div style={{ fontSize: "18px", fontFamily: "Paperlogy-5Medium, sans-serif" }}>
-                      기기명
-                    </div>
-                  </div>
-
-                  {/* 구매 년월 */}
-                  <div style={{ fontSize: "14px", color: "#595959", fontFamily: "Paperlogy-4Regular, sans-serif" }}>
-                    구매 년월
-                  </div>
-                </div>
-
-                {/* 입력 필드들 */}
-                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                  {/* 년도 입력 */}
-                  <select
-                    style={{
-                      width: "100px",
-                      height: "40px",
-                      backgroundColor: "#F3F3F5",
-                      border: "none",
-                      borderRadius: "10px",
-                      padding: "0 10px",
-                      fontSize: "16px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      color: "#8A8A8A",
-                    }}
-                  >
-                    <option>2020</option>
-                    <option>2021</option>
-                    <option>2022</option>
-                    <option>2023</option>
-                    <option>2024</option>
-                  </select>
-
-                  {/* 년 텍스트 */}
-                  <div style={{
-                    fontSize: "16px",
-                    color: "#595959",
-                    fontFamily: "Paperlogy-5Medium, sans-serif",
-                    margin: "0 5px"
-                  }}>
-                    년
-                  </div>
-
-                  {/* 월 선택 */}
-                  <select
-                    style={{
-                      width: "130px",
-                      height: "40px",
-                      backgroundColor: "#F3F3F5",
-                      border: "none",
-                      borderRadius: "10px",
-                      padding: "0 10px",
-                      fontSize: "16px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                    }}
-                  >
-                    <option>알 수 없음</option>
-                    <option>1월</option>
-                    <option>2월</option>
-                    <option>3월</option>
-                    <option>4월</option>
-                    <option>5월</option>
-                    <option>6월</option>
-                    <option>7월</option>
-                    <option>8월</option>
-                    <option>9월</option>
-                    <option>10월</option>
-                    <option>11월</option>
-                    <option>12월</option>
-                  </select>
-                </div>
-              </div>
-            ))}
-
-            {/* 버튼 영역 */}
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center", marginTop: "20px" }}>
-              <button
-                style={{
-                  width: "130px",
-                  height: "40px",
-                  backgroundColor: "white",
-                  border: "1px solid #4A89FF",
-                  borderRadius: "10px",
-                  color: "#4A89FF",
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
-                  cursor: "pointer",
-                }}
-                onClick={() => setExpandedDevice(false)}
-              >
-                취소
-              </button>
-              <button
-                style={{
-                  width: "130px",
-                  height: "40px",
-                  backgroundColor: "#1466FF",
-                  border: "none",
-                  borderRadius: "10px",
-                  color: "white",
-                  fontSize: "16px",
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
-                  cursor: "pointer",
-                }}
-                onClick={() => {
-                  alert("기기 정보가 저장되었습니다.");
-                  setExpandedDevice(false);
-                }}
-              >
-                저장
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 구분선 2 */}
-      <div
-        style={{
-          height: "1px",
-          backgroundColor: "#e0e0e0",
-          margin: "0 20px",
-        }}
-      />
-
-      {/* 추가 영역 3 */}
-      <div
-        style={{
-          height: expandedCode ? (codeIssued ? "350px" : "450px") : "65px",
-          marginTop: "10px",
-          padding: "10px",
-          boxSizing: "border-box",
-          marginBottom: "30px",
-          transition: "height 0.3s ease",
-          overflow: "hidden",
-        }}
-      >
-        <SettingItem
-          icon={<FileDigit size={24} color="black" />}
-          text="코드 발급 및 입력"
-          onClick={handleCodeClick}
-          isExpanded={expandedCode}
-        />
-        {expandedCode && (
-          <div 
-            style={{ 
-              marginTop: "20px", 
-              display: "flex",
-              flexDirection: "column",
-              gap: "20px",
-            }}
-          >
-            {/* 설명 텍스트 */}
-            <div
-              style={{
-                textAlign: "center",
-                fontSize: "16px",
-                fontFamily: "Paperlogy-4Regular, sans-serif",
-                color: "#5C5C5C",
-                lineHeight: "1.4",
-              }}
-            >
-              다른 기기에서 같은 계정으로<br />연결 할 수 있습니다
-            </div>
-
-            {/* 연결 코드 발급 버튼 또는 코드 발급 후 표시 영역 */}
-            {!codeIssued ? (
-              <>
-                {/* 연결 코드 발급 버튼 */}
-                <button
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    backgroundColor: "white",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                  }}
-                  onClick={handleCodeIssue}
-                >
-                  <span 
-                    style={{ 
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif", 
-                      fontSize: "20px", 
-                      color: "black" 
-                    }}
-                  >
-                    연결 코드 발급
-                  </span>
-                </button>
-
-                {/* 구분선 */}
-                <div 
-                  style={{ 
-                    height: "1px", 
-                    backgroundColor: "#D3D3D3", 
-                    margin: "10px 0" 
-                  }}
-                />
-              </>
-            ) : (
-              <>
-                {/* 코드 발급 후 표시 영역 */}
-                <div
-                  style={{
-                    width: "100%",
-                    height: "120px",
-                    borderRadius: "10px",
-                    background: "linear-gradient(180deg, #F1F5FE 0%, #F2F5FE 7%, #F3F5FE 18%, #F4F5FE 35%, #F6F5FE 52%, #F8F6FE 72%)",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {/* 발급된 코드 */}
-                  <div
-                    style={{
-                      fontSize: "32px",
-                      fontFamily: "Paperlogy-5Medium, sans-serif",
-                      color: "#4960F2",
-                      letterSpacing: "4px",
-                      marginBottom: "10px",
-                    }}
-                  >
-                    {issuedCode.split('').join(' ')}
-                  </div>
-                  
-                  {/* 만료 시간 */}
-                  <div
-                    style={{
-                      fontSize: "14px",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      color: "#6B6B6B",
-                    }}
-                  >
-                    만료: 오후 XX:XX
-                  </div>
-                </div>
-
-                {/* 새 코드, 복사 버튼 */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "10px",
-                    marginTop: "10px",
-                  }}
-                >
-                  <button
-                    style={{
-                      flex: 1,
-                      height: "45px",
-                      backgroundColor: "white",
-                      borderRadius: "10px",
-                      border: "1px solid #D3D3D3",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      fontSize: "18px",
-                      color: "black",
-                      cursor: "pointer",
-                    }}
-                    onClick={handleCodeIssue}
-                  >
-                    새 코드
-                  </button>
-                  <button
-                    style={{
-                      flex: 1,
-                      height: "45px",
-                      backgroundColor: "white",
-                      borderRadius: "10px",
-                      border: "1px solid #D3D3D3",
-                      fontFamily: "Paperlogy-4Regular, sans-serif",
-                      fontSize: "18px",
-                      color: "black",
-                      cursor: "pointer",
-                    }}
-                    onClick={() => {
-                      navigator.clipboard.writeText(issuedCode);
-                      alert("코드가 복사되었습니다.");
-                    }}
-                  >
-                    복사
-                  </button>
-                </div>
-              </>
-            )}
-
-            {/* 코드가 발급되지 않았을 때만 6자리 코드 입력 영역 표시 */}
-            {!codeIssued && (
-              <>
-                {/* 6자리 코드 입력 필드 */}
-                <input
-                  type="number"
-                  placeholder="6자리 코드 입력"
-                  value={codeInput}
-                  onChange={handleCodeInputChange}
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    padding: "0 20px",
-                    fontSize: "20px",
-                    fontFamily: "Paperlogy-5Medium, sans-serif",
-                    boxSizing: "border-box",
-                    textAlign: "center",
-                  }}
-                />
-
-                {/* 계정 연결하기 버튼 */}
-                <button
-                  style={{
-                    width: "100%",
-                    height: "62px",
-                    backgroundColor: "white",
-                    borderRadius: "10px",
-                    border: "1px solid #D3D3D3",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                  }}
-                  onClick={handleAccountConnect}
-                >
-                  <span 
-                    style={{ 
-                      fontFamily: "Paperlogy-6SemiBold, sans-serif", 
-                      fontSize: "20px", 
-                      color: "black" 
-                    }}
-                  >
-                    계정 연결하기
-                  </span>
-                </button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    <UserInfoTemplate
+      // Profile Card Props
+      profileData={profileData?.data}
+      profileLoading={isLoading}
+      profileError={error}
+      onImageError={() => setImageLoadError(true)}
+      // Favorites Section Props
+      favoritesData={favoritesData}
+      favoritesLoading={favoritesLoading}
+      onRemoveFavorite={handleRemoveFromFavorites}
+      onProductClick={handleProductClick}
+      isRemovingFavorite={removeFavoriteMutation.isPending}
+      // Profile Edit Section Props
+      profileEditExpanded={expandedProfile}
+      onProfileEditToggle={handleProfileClick}
+      selectedImage={selectedImage}
+      profileName={profileName}
+      householdMembers={householdMembers}
+      onImageChange={handleImageChange}
+      onNameChange={setProfileName}
+      onMembersChange={setHouseholdMembers}
+      onProfileSave={handleSaveProfile}
+      onProfileCancel={() => setExpandedProfile(false)}
+      profileUploading={uploading}
+      imageLoadError={imageLoadError}
+      // Device Edit Section Props
+      deviceEditExpanded={expandedDevice}
+      onDeviceEditToggle={handleDeviceClick}
+      devices={appliances}
+      devicesLoading={appliancesLoading}
+      onDeviceSave={handleDeviceYearUpdate}
+      onDeviceCancel={() => setExpandedDevice(false)}
+      devicesUpdating={updatingDevices}
+      // Code Input Section Props
+      codeInputExpanded={expandedCode}
+      onCodeInputToggle={handleCodeClick}
+      codeInput={codeInput}
+      onCodeChange={setCodeInput}
+      onCodeConnect={handleAccountConnect}
+      onLogout={handleLogout}
+    />
   );
 }

@@ -17,7 +17,7 @@ const smartthingsRouter = require('./routes/smartthings');
 const weatherRouter = require('./routes/weather');
 const { initializeWeatherScheduler } = require('./schedulers/weatherScheduler');
 const dailyAggregationRouter = require('./routes/dailyAggregation');
-
+const authRouter = require('./routes/auth');
 
 const port = process.env.PORT || 8080;
 const server = express();
@@ -72,6 +72,7 @@ server.use(function (req, res, next) {
 server.use('/smart', smartthingsRouter);
 server.use('/smart/weather', weatherRouter);
 server.use('/smart/daily', dailyAggregationRouter);
+server.use('/smart/auth', authRouter);
 
 // 서버 시작 함수
 async function startServer() {

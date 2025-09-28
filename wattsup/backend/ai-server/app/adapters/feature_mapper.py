@@ -59,7 +59,7 @@ _add_synonyms("microwave", "microwave", "전자레인지", "전자렌지", "레�
 _add_synonyms("air fryer", "air fryer", "에어프라이어")
 _add_synonyms("dryer", "dryer", "clothes dryer", "의류건조기", "건조기")
 _add_synonyms("dishwasher", "dishwasher", "식기세척기", "세척기")
-_add_synonyms("air conditioner", "air conditioner", "ac", "에어컨")
+_add_synonyms("air conditioner", "air conditioner", "ac", "에어컨", "aircon")
 _add_synonyms("electric blanket", "electric blanket", "electric mat", "전기장판", "전기담요", "담요")
 _add_synonyms("water mat", "water mat", "hot-water mat", "온수매트")
 _add_synonyms("induction", "induction", "electric range", "전기레인지", "인덕션")

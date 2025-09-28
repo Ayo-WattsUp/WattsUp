@@ -238,12 +238,21 @@ router.get("/", async (req, res) => {
     }
 });
 
+let globalFrontendUrl;
 
-
-// Login Endpoint
+// Login Endpoint - 프론트엔드 URL을 받아서 세션에 저장
 router.get('/signup', (req, res) => {
     const state = crypto.randomBytes(16).toString('hex');
+    
+    // 프론트엔드에서 전달한 URL 받기 (쿼리 파라미터로)
+    const frontendUrl = req.query.frontendUrl || process.env.FRONTEND_URL || 'https://j13a201a.p.ssafy.io';
+    
+    // 세션에 프론트엔드 URL과 state 저장
     req.session.oauth_state = state;
+    req.session.frontend_url = frontendUrl;
+    globalFrontendUrl = frontendUrl;
+    
+    console.log(`🚀 [OAuth] 프론트엔드 URL 저장: ${frontendUrl}`);
 
     const authorizationUrl = new URL('https://api.smartthings.com/oauth/authorize');
     authorizationUrl.searchParams.append('client_id', clientId);
@@ -256,7 +265,7 @@ router.get('/signup', (req, res) => {
     res.redirect(authorizationUrl.toString());
 });
 
-// OAuth Callback Endpoint
+// OAuth Callback Endpoint - 세션에서 프론트엔드 URL 가져오기
 router.get("/oauth/callback", async (req, res, next) => {
     try {
         // 1. OAuth 콜백 처리 및 컨텍스트 가져오기
@@ -271,8 +280,8 @@ router.get("/oauth/callback", async (req, res, next) => {
         if (user) {
             // -- 기존 사용자 --
             console.log(`기존 사용자를 찾았습니다 (locationId: ${locationId}). 토큰을 업데이트합니다.`);
-            user.authToken = authToken;
-            user.refreshToken = refreshToken;
+            user.stAccessToken = authToken;
+            user.stRefreshToken = refreshToken;
             await user.save();
         } else {
             // -- 신규 사용자 --
@@ -333,14 +342,24 @@ router.get("/oauth/callback", async (req, res, next) => {
 
         console.log("기기 구독이 설정되었습니다.");
 
-        // 5. 쿠키에 토큰 정보 저장 및 프론트엔드로 리다이렉트
+        // 5. 세션에서 프론트엔드 URL 가져오기
+        const frontendUrl = globalFrontendUrl || 'https://j13a201a.p.ssafy.io';
+        console.log(`🌐 [OAuth] 프론트엔드 URL: ${frontendUrl}`);
+
+        // 6. 쿠키 설정 (프론트엔드 URL에 따른 동적 설정)
+        const isLocalhost = frontendUrl.includes('localhost');
+        
         const cookieOptions = {
-            domain: '.p.ssafy.io', // 서브도메인에서도 접근 가능
             httpOnly: false, // JavaScript에서 접근 가능하도록 설정
-            secure: true, // HTTPS에서만 전송
+            secure: !isLocalhost, // localhost가 아닐 때만 HTTPS 요구
             sameSite: 'lax', // CSRF 공격 방지
             maxAge: 24 * 60 * 60 * 1000, // 24시간
         };
+
+        // 배포 환경에서만 domain 설정
+        if (!isLocalhost) {
+            cookieOptions.domain = '.p.ssafy.io'; // 서브도메인에서도 접근 가능
+        }
 
         const refreshTokenOptions = {
             ...cookieOptions,
@@ -348,26 +367,41 @@ router.get("/oauth/callback", async (req, res, next) => {
             maxAge: 30 * 24 * 60 * 60 * 1000, // 30일
         };
 
-        // 쿠키 설정
-        res.cookie('accessToken', authToken, cookieOptions);
-        res.cookie('locationId', locationId, cookieOptions);
-        res.cookie('refreshToken', refreshToken, refreshTokenOptions);
-        res.cookie('installedAppId', installedAppId, cookieOptions);
+        // ⚠️ 로컬 프론트엔드 + 배포 서버 조합의 경우 쿠키 설정 불가능
+        if (isLocalhost) {
+            console.warn(`⚠️ [OAuth] 로컬 프론트엔드 감지. 쿠키 대신 URL 파라미터로 토큰 전달합니다.`);
+            
+            // URL 파라미터로 토큰 전달 (보안상 권장하지 않지만 개발 환경에서만 사용)
+            const params = new URLSearchParams({
+                auth: 'success',
+                setup: 'complete',
+                accessToken: authToken,
+                locationId: locationId,
+                installedAppId: installedAppId
+            });
+            
+            res.redirect(`${frontendUrl}/?${params.toString()}`);
+        } else {
+            // 일반적인 쿠키 설정
+            res.cookie('accessToken', authToken, cookieOptions);
+            res.cookie('locationId', locationId, cookieOptions);
+            res.cookie('refreshToken', refreshToken, refreshTokenOptions);
+            res.cookie('installedAppId', installedAppId, cookieOptions);
+            res.cookie('connectionCode', connectionCode, cookieOptions);
 
-        console.log(`🍪 토큰 정보를 쿠키에 저장했습니다. 프론트엔드로 리다이렉트합니다.`);
-
-        // 프론트엔드로 리다이렉트 (성공 플래그와 함께)
-        res.redirect(`https://j13a201a.p.ssafy.io/?auth=success&setup=complete`);
+            console.log(`🍪 토큰 정보를 쿠키에 저장했습니다. 프론트엔드로 리다이렉트합니다.`);
+            res.redirect(`${frontendUrl}/?auth=success&setup=complete`);
+        }
 
     } catch (error) {
         console.error("OAuth 콜백 오류:", error);
         
         // 에러 발생 시 프론트엔드로 에러 정보와 함께 리다이렉트
+        const frontendUrl = req.session.frontend_url || process.env.FRONTEND_URL || 'https://j13a201a.p.ssafy.io';
         const errorMessage = encodeURIComponent(error.message || '인증 처리 중 오류가 발생했습니다.');
-        res.redirect(`https://j13a201a.p.ssafy.io/?auth=error&message=${errorMessage}`);
+        res.redirect(`${frontendUrl}/?auth=error&message=${errorMessage}`);
     }
 });
-
 
 // SSE Event Stream Endpoint
 //클라이언트가 서버로부터 실시간 알림이나 데이터를 받아볼 수 있는 "구독 채널" 역할

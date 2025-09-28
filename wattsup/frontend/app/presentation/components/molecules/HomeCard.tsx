@@ -8,10 +8,10 @@ export default function HomeCard({ children }: HomeCardProps) {
   return (
     <div
       style={{
-        width: "360px",
-        height: "270px",
-        backgroundColor: "black",
-        padding: "10px 40px",
+        width: "100%",
+        height: "300px",
+        backgroundColor: "rgb(2, 9, 80)",
+        padding: "10px",
         boxSizing: "border-box",
         marginTop: "-10px",
       }}

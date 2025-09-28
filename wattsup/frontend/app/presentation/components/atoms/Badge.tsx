@@ -4,6 +4,7 @@ interface BadgeProps {
   icon: string;
   color: "gold" | "silver" | "bronze" | "green" | "blue" | "purple";
   className?: string;
+  mostUsedDevice?: string; // 최다 이용 기기 추가
 }
 
 const colorStyles = {
@@ -40,71 +41,146 @@ const colorStyles = {
 };
 
 export default function Badge({
-  title,
-  description,
-  icon,
+  // title,
+  // description,
+  // icon,
   color,
   className = "",
+  mostUsedDevice,
 }: BadgeProps) {
   const style = colorStyles[color];
 
+  // style이 undefined인 경우 기본값 설정
+  if (!style) {
+    console.error(
+      `Invalid color: ${color}. Available colors:`,
+      Object.keys(colorStyles)
+    );
+    return null;
+  }
+
+  // 최다 이용 기기에 따른 동적 텍스트 생성
+  const getDeviceText = (device: string) => {
+    switch (device) {
+      case "건조기":
+        return "습기 헌터";
+      case "세탁기":
+        return "버블 마스터";
+      case "TV":
+        return "드라마 덕후";
+      case "에어컨":
+        return "북극으로";
+      default:
+        return "파워유저";
+    }
+  };
+
+  // 최다 이용 기기에 따른 동적 이미지 생성
+  const getDeviceImage = (device: string) => {
+    switch (device) {
+      case "에어컨":
+        return "/images/polarbear.png";
+      case "건조기":
+        return "/images/dry.png";
+      case "세탁기":
+        return "/images/clothes.png";
+      case "TV":
+        return "/images/popcorn.png";
+      default:
+        return "/images/popcorn.png"; // 기본값
+    }
+  };
+
+  const deviceText = mostUsedDevice
+    ? getDeviceText(mostUsedDevice)
+    : "파워유저";
+  const deviceImage = mostUsedDevice
+    ? getDeviceImage(mostUsedDevice)
+    : "/images/popcorn.png";
+
   return (
     <div
-      className={`rounded-xl p-4 ${className}`}
+      className={`rounded-xl ${className}`}
       style={{
-        background: style.background,
-        border: style.border,
-        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+        background: "rgb(5, 23, 60)", // 흰색 배경으로 변경
+        border: "2px solid #e5e7eb",
+        borderRadius: "8px",
+        boxShadow: "0 4px 4px rgba(0, 0, 0, 0.1)",
         position: "relative",
         overflow: "hidden",
+        height: "160px", // 높이 증가
+        padding: "10px",
+        display: "flex",
+        alignItems: "center",
       }}
     >
-      {/* 배경 패턴 */}
+      {/* 좌측 이미지 영역 */}
       <div
         style={{
-          position: "absolute",
-          top: -10,
-          right: -10,
-          fontSize: "60px",
-          opacity: 0.1,
-          transform: "rotate(15deg)",
+          width: "45%", // 이미지 영역 크기 조정
+          height: "100%",
+          backgroundColor: "transparent", // 배경색 제거
+          borderRadius: "8px",
+          marginRight: "10px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          position: "relative",
         }}
       >
-        {icon}
+        <img
+          src={deviceImage}
+          alt={deviceText}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            // 특정 기기들의 이미지 크기 조정
+            ...(deviceText === "습기 헌터" || deviceText === "북극으로"
+              ? {
+                  width: "120%",
+                  height: "120%",
+                }
+              : {}),
+          }}
+        />
       </div>
 
-      {/* 컨텐츠 */}
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <div
-          style={{
-            fontSize: "24px",
-            marginBottom: "4px",
-          }}
-        >
-          {icon}
-        </div>
+      {/* 우측 텍스트 영역 */}
+      <div
+        style={{
+          width: "55%", // 텍스트 영역 크기 조정
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "flex-end",
+        }}
+      >
         <h3
           style={{
-            fontSize: "18px",
-            fontWeight: "700",
-            color: "white",
+            fontSize: "24px",
+            fontFamily: "Paperlogy-4Regular",
+            fontWeight: "400",
+            color: "rgb(218, 230, 255)", // 남색으로 변경
             margin: 0,
-            marginBottom: "4px",
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.3)",
+            marginBottom: "8px",
+            textAlign: "right",
           }}
         >
-          {title}
+          우리집은
         </h3>
         <p
           style={{
-            fontSize: "14px",
-            color: "rgba(255, 255, 255, 0.9)",
+            fontSize: "40px",
+            fontFamily: "Paperlogy-7Bold",
+            fontWeight: "700",
+            color: "rgb(255, 255, 255)", // 남색으로 변경
             margin: 0,
-            lineHeight: 1.4,
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
+            lineHeight: 1,
+            textAlign: "right",
           }}
         >
-          {description}
+          {deviceText}
         </p>
       </div>
     </div>

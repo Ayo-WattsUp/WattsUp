@@ -1,22 +1,18 @@
 interface TitleTextProps {
   text: string;
   className?: string;
+  variant?: "default" | "compact";
 }
 
-export default function TitleText({ text, className = "" }: TitleTextProps) {
+export default function TitleText({ 
+  text, 
+  className = "", 
+  variant = "default" 
+}: TitleTextProps) {
+  const baseClass = variant === "compact" ? "title-text-compact" : "title-text";
+  
   return (
-    <h2
-      className={className}
-      style={{
-        fontSize: "24px",
-        fontWeight: "700",
-        color: "#333",
-        margin: "24px 16px 16px 16px",
-        textAlign: "left",
-        fontFamily:
-          "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-      }}
-    >
+    <h2 className={`${baseClass} ${className}`}>
       {text}
     </h2>
   );

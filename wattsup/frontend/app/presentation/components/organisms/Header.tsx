@@ -15,7 +15,7 @@ export default function Header({
     <div
       style={{
         width: "100%",
-        height: "60px",
+        height: "70px",
         position: "relative",
       }}
     >
@@ -24,9 +24,9 @@ export default function Header({
         style={{
           position: "absolute",
           top: "-20px",
-          left: isHome ? "0px" : "-20px",
-          width: "360px",
-          height: "80px",
+          left: "0px",
+          width: "100%",
+          height: "90px",
           backgroundColor: "white",
           boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
         }}
@@ -34,9 +34,9 @@ export default function Header({
       {/* 헤더 콘텐츠 */}
       <div
         style={{
-          width: isHome ? "320px" : "100%",
+          width: "100%",
           height: "100%",
-          padding: "10px",
+          padding: "20px 16px 10px 16px",
           boxSizing: "border-box",
           display: "flex",
           flexDirection: "row",
@@ -44,19 +44,27 @@ export default function Header({
           justifyContent: "space-between",
           position: "relative",
           zIndex: 1,
-          margin: isHome ? "0 20px" : "0",
+          margin: "0",
         }}
       >
         {/* 좌측 영역 */}
-        <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
-          {/* 사용자 아이콘 - 22x22 영역 */}
-          <div style={{
-            width: "22px",
-            height: "22px",
+        <div
+          style={{
             display: "flex",
+            flexDirection: "row",
             alignItems: "center",
-            justifyContent: "center",
-          }}>
+          }}
+        >
+          {/* 사용자 아이콘 - 22x22 영역 */}
+          <div
+            style={{
+              width: "22px",
+              height: "22px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <CircleUserRound size={22} strokeWidth={1.5} color="#6c757d" />
           </div>
 
@@ -64,7 +72,13 @@ export default function Header({
           <div style={{ width: "10px" }} />
 
           {/* 우리집 텍스트 */}
-          <span style={{ fontFamily: "Paperlogy-5Medium, sans-serif", fontSize: "20px", color: "#374151" }}>
+          <span
+            style={{
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontSize: "20px",
+              color: "#374151",
+            }}
+          >
             우리집
           </span>
 

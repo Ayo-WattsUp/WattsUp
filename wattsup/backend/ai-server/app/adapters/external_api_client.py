@@ -34,19 +34,21 @@ class BusinessAPIClient:
     ):
         # ✅ URL 우선순위 정리: 인자 > settings.business_server_url > settings.st_server_url
         self.base_url = (
-            (base_url or getattr(settings, "business_server_url", None) or getattr(settings, "st_server_url", ""))
-            .rstrip("/")
-        )
+            (base_url or getattr(settings, "st_server_url", None) or getattr(settings, "st_server_url", ""))
+            
+        ).rstrip("/")
         self.api_key = api_key or getattr(settings, "business_server_api_key", None)
         self.timeout = aiohttp.ClientTimeout(total=60)
 
         self.ops_url_tpl = (
-            getattr(settings, "smart_ops_endpoint", None)
-            or f"{self.base_url}/smart/daily/operations/{{date}}"
+            # getattr(settings, "smart_ops_endpoint", None)
+            # or 
+            f"https://j13a201a.p.ssafy.io/smart/daily/operations/{{date}}"
         )
         self.deltas_url_tpl = (
-            getattr(settings, "smart_power_deltas_endpoint", None)
-            or f"{self.base_url}/smart/daily/power-deltas/{{date}}"
+            # getattr(settings, "smart_power_deltas_endpoint", None)
+            # or 
+            f"https://j13a201a.p.ssafy.io/smart/daily/power-deltas/{{date}}"
         )
 
         self._power_cache: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
@@ -81,7 +83,7 @@ class BusinessAPIClient:
                         logger.warning(f"[BusinessAPIClient] operations 조회 실패: {resp.status} {text[:300]}")
                         return []
                     raw = await resp.json()
-                    print(raw)
+                    # print(raw)
         except aiohttp.ClientError as e:
             logger.warning(f"[BusinessAPIClient] operations 연결 오류: {e}")
             return []
@@ -161,7 +163,7 @@ class BusinessAPIClient:
                         self._power_cache[day] = {}
                         return
                     raw = await resp.json()
-                    print(raw)
+                    
         except aiohttp.ClientError as e:
             logger.warning(f"[BusinessAPIClient] power-deltas 연결 오류: {e}")
             self._power_cache[day] = {}

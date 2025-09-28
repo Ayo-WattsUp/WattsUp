@@ -17,30 +17,30 @@ const CATEGORY_MAP = {
 const TV_AVERAGE_POWER = 150;
 
 // --- 전날 데이터 집계 및 저장 함수 ---
-async function aggregateAndSaveDailyData() {
+async function aggregateAndSaveDailyData(daysAgo = 1) { // daysAgo 파라미터 추가 (기본값: 1)
     try {
-        console.log("📊 [DailyAggregation] 전날 데이터 집계 시작");
+        console.log(`📊 [DailyAggregation] ${daysAgo}일 전 데이터 집계 시작`);
         
-        // 1. 전날 날짜 계산 (한국시간 기준으로 정확히 계산)
+        // 1. 집계 대상 날짜 계산 (한국시간 기준으로 정확히 계산)
         const now = new Date();
         
         // 현재 UTC 시간에서 한국시간(+9시간)으로 변환
         const nowKST = new Date(now.getTime() + (9 * 60 * 60 * 1000));
         
-        // 전날 날짜 계산 (한국시간 기준)
-        const yesterdayKST = new Date(nowKST.getTime() - (24 * 60 * 60 * 1000));
+        // 'daysAgo'일 전 날짜 계산 (한국시간 기준)
+        const targetDateKST = new Date(nowKST.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
         
-        // 전날의 UTC 자정을 저장용 timestamp로 사용
+        // 집계 대상 날짜의 UTC 자정을 저장용 timestamp로 사용
         const targetDate = new Date(Date.UTC(
-            yesterdayKST.getUTCFullYear(),
-            yesterdayKST.getUTCMonth(),
-            yesterdayKST.getUTCDate(),
+            targetDateKST.getUTCFullYear(),
+            targetDateKST.getUTCMonth(),
+            targetDateKST.getUTCDate(),
             0, 0, 0, 0
         ));
         
         console.log(`📅 [DailyAggregation] 현재 시간 (UTC): ${now.toISOString()}`);
         console.log(`📅 [DailyAggregation] 현재 시간 (KST): ${nowKST.toISOString().replace('T', ' ').replace('.000Z', ' KST')}`);
-        console.log(`📅 [DailyAggregation] 집계 대상 날짜: ${yesterdayKST.toISOString().split('T')[0]} (KST 기준)`);
+        console.log(`📅 [DailyAggregation] 집계 대상 날짜: ${targetDateKST.toISOString().split('T')[0]} (KST 기준)`);
         console.log(`📅 [DailyAggregation] 저장될 timestamp (UTC): ${targetDate.toISOString()}`);
         
         // 2. 날씨 데이터 조회
@@ -77,7 +77,7 @@ async function aggregateAndSaveDailyData() {
         // 6. MongoDB에 저장
         await saveDailyData(operationData, powerDeltaData);
         
-        console.log("✅ [DailyAggregation] 전날 데이터 집계 완료");
+        console.log(`✅ [DailyAggregation] ${daysAgo}일 전 데이터 집계 완료`);
         
         return {
             success: true,
