@@ -2,6 +2,10 @@ import { parseDateTime } from "../../../../shared/utils/dateUtils";
 import { UserRole, type User } from "../../domain/User";
 import { userApi } from "../../infrastructure/api/userApi";
 import { UserMapper } from "../mappers/UserMapper";
+import {
+  getJWTFromCookie,
+  deleteCookie,
+} from "../../../../shared/utils/cookieUtils";
 
 export class UserService {
   // 싱글톤 인스턴스
@@ -24,6 +28,20 @@ export class UserService {
       // LocalStorage 초기화
       localStorage.clear();
       console.log("🧹 LocalStorage 초기화 완료");
+
+      // 쿠키 삭제 (클라이언트 측 정리)
+      try {
+        deleteCookie("WATTSUP_AUTH");
+        deleteCookie("accessToken");
+        deleteCookie("refreshToken");
+        deleteCookie("access_token");
+        deleteCookie("refresh_token");
+        // 추가적으로 만료 강제 (도메인/속성 차이 대비)
+        document.cookie =
+          "WATTSUP_AUTH=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+      } catch (e) {
+        console.warn("쿠키 삭제 중 경고:", e);
+      }
 
       await userApi.logout();
     } catch (error) {
@@ -96,54 +114,22 @@ export class UserService {
     try {
       console.log("🔍 사용자 정보 조회 시작...");
 
-      // 로컬 개발 환경에서 Mock 데이터 사용 (임시)
-      if (import.meta.env.DEV) {
-        console.log("💻 개발 환경: Mock 데이터 사용");
-        const mockUser: User = {
-          id: 1,
-          oauthUserId: null,
-          organizationId: null,
-          role: null,
-          name: "테스트 사용자",
-          email: "test@example.com",
-          phoneNumber: null,
-          profileImageUrl: null,
-          address: null,
-          fcmToken: null,
-          createdAt: new Date(),
-          updatedAt: null,
-          needsAdditionalInfo: false,
-        };
-        console.log("✅ Mock 사용자 데이터:", mockUser);
-        return mockUser;
-      }
-
       const response = await userApi.getCurrentUser();
       console.log("✅ 사용자 정보 조회 성공:", response);
       console.log("📋 응답 구조 상세 분석:", {
         responseType: typeof response,
         responseKeys: Object.keys(response),
-        hasResult: !!response.result,
-        resultType: typeof response.result,
-        resultKeys: response.result
-          ? Object.keys(response.result)
-          : "undefined",
+        hasResult: !!(response as any).result,
+        hasData: !!(response as any).data,
         fullResponse: JSON.stringify(response, null, 2),
       });
 
-      // 다양한 응답 구조 처리
-      let userData;
-
-      if (response.result) {
-        console.log("📋 response.result 사용:", response.result);
-        userData = response.result;
-      } else if (response.result) {
-        console.log("�� response.result 사용:", response.result);
-        userData = response.result;
-      } else {
-        console.error("❌ 응답 구조 오류: result가 없습니다");
+      // 다양한 응답 구조 처리 (result 우선, 없으면 data 사용)
+      const userData: any = (response as any).result ?? (response as any).data;
+      if (!userData) {
+        console.error("❌ 응답 구조 오류: result/data가 없습니다");
         console.error("❌ 전체 응답:", response);
-        throw new Error("Invalid API response: missing data and result");
+        throw new Error("Invalid API response: missing data or result");
       }
 
       console.log("�� 최종 사용자 데이터:", userData);

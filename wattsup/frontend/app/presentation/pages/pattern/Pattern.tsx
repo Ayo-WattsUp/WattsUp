@@ -1369,8 +1369,8 @@ export default function ConsumptionPattern() {
                   text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
                   buttonText="바로 보기"
                   onButtonClick={() => {
-                    // TV의 경우 deviceId=54로 하드코딩하여 추천 페이지로 이동
-                    window.location.href = `/recommend?deviceId=54`;
+                    // TV의 경우 productId=2052로 하드코딩하여 추천 페이지로 이동
+                    window.location.href = `/recommend?productId=2052`;
                   }}
                 />
               </div>

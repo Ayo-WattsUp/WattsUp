@@ -19,6 +19,20 @@ export default function FavoriteItem({
   onClick,
   isRemoving = false,
 }: FavoriteItemProps) {
+  // recId가 2인 경우 이미지를 강제로 교체
+  const imageUrl =
+    item.recId === 2
+      ? "https://img.danawa.com/prod_img/500000/980/702/img/93702980_1.jpg"
+      : item.productImageUrl;
+
+  // 디버깅용 로그
+  console.log("🖼️ FavoriteItem 렌더링:", {
+    recId: item.recId,
+    originalImageUrl: item.productImageUrl,
+    finalImageUrl: imageUrl,
+    isRecId2: item.recId === 2,
+  });
+
   return (
     <div
       style={{
@@ -41,9 +55,7 @@ export default function FavoriteItem({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundImage: item.productImageUrl
-            ? `url(${item.productImageUrl})`
-            : "none",
+          backgroundImage: imageUrl ? `url(${imageUrl})` : "none",
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -51,7 +63,7 @@ export default function FavoriteItem({
           overflow: "hidden",
         }}
       >
-        {!item.productImageUrl && (
+        {!imageUrl && (
           <div
             style={{
               fontSize: "12px",

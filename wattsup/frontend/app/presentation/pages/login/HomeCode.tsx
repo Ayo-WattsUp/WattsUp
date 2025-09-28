@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Clipboard } from "lucide-react";
 import { httpClient } from "../../../shared/infrastructure/api/httpClient";
+import { setCookie } from "../../../shared/utils/cookieUtils";
 import { useUserStore } from "../../stores/userStore";
 
 export default function HomeCode() {
@@ -130,23 +131,32 @@ export default function HomeCode() {
       if (response.data.success && response.data.data.cookieSet) {
         console.log("🎉 가족계정 연결 성공!");
 
-        // 쿠키 설정 완료 후 사용자 정보 로드 시도
+        // 서버가 토큰을 직접 응답으로 줄 수 있으므로 즉시 저장 시도
+        const issuedToken: string | undefined = response.data.data.token;
+        if (issuedToken) {
+          try {
+            // 개발 환경 호환을 위해 localStorage와 쿠키에 모두 저장
+            localStorage.setItem("jwt_token", issuedToken);
+            setCookie("WATTSUP_AUTH", issuedToken);
+            console.log("🔐 토큰 저장 완료 (localStorage & cookie)");
+          } catch (e) {
+            console.warn("토큰 저장 중 경고:", e);
+          }
+        }
+
+        // 쿠키/토큰 설정 후 사용자 정보 로드 시도
         console.log("👤 사용자 정보 로드 시도...");
 
         try {
-          // 사용자 정보 로드 시도
           await loadUser();
           console.log("✅ 사용자 정보 로드 성공!");
+          console.log("🏠 홈으로 이동...");
+          navigate("/", { replace: true });
         } catch (userError) {
-          console.warn(
-            "⚠️ 사용자 정보 로드 실패, 하지만 로그인은 성공:",
-            userError
-          );
-          // 사용자 정보 로드에 실패해도 로그인은 성공했으므로 계속 진행
+          console.error("❌ 사용자 정보 로드 실패:", userError);
+          setIsError(true);
+          return;
         }
-
-        console.log("🏠 홈으로 이동...");
-        navigate("/");
       } else {
         console.error("❌ 로그인 실패:", response.data);
         setIsError(true);
@@ -166,18 +176,17 @@ export default function HomeCode() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "800px",
+        width: "100vw",
+        height: "100vh",
         position: "relative",
         overflow: "hidden",
-        margin: "0 auto",
       }}
     >
       {/* 메인 그라데이션 배경 */}
       <div
         style={{
-          width: "100%",
-          height: "100%",
+          width: "100vw",
+          height: "100vh",
           left: 0,
           top: 0,
           position: "absolute",
@@ -216,7 +225,8 @@ export default function HomeCode() {
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: "320px",
+          width: "min(450px, calc(100vw - 50px))",
+          minWidth: "300px",
           backgroundColor: "white",
           borderRadius: "16px",
           padding: "32px 24px",
@@ -308,7 +318,11 @@ export default function HomeCode() {
                 width: "40px",
                 height: "48px",
                 border: `2px solid ${
-                  isError ? "#ff4444" : code[index] ? "#477DF9" : "#e0e0e0"
+                  isError
+                    ? "#ff4444"
+                    : code[index]
+                      ? "rgb(28, 137, 255)"
+                      : "#e0e0e0"
                 }`,
                 borderRadius: "8px",
                 textAlign: "center",
@@ -336,7 +350,8 @@ export default function HomeCode() {
           style={{
             width: "100%",
             height: "48px",
-            backgroundColor: code.length === 6 ? "#477DF9" : "#e0e0e0",
+            backgroundColor:
+              code.length === 6 ? "rgb(28, 137, 255)" : "#e0e0e0",
             color: code.length === 6 ? "white" : "#999",
             border: "none",
             borderRadius: "12px",

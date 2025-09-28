@@ -37,13 +37,19 @@ export const useAddFavorite = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (recId: number) => favoriteApi.addFavorite(recId),
-    onSuccess: (_, productId) => {
+    mutationFn: ({
+      recId,
+      productImageUrl,
+    }: {
+      recId: number;
+      productImageUrl?: string;
+    }) => favoriteApi.addFavorite(recId, productImageUrl),
+    onSuccess: (_, { recId }) => {
       // 즐겨찾기 목록 쿼리 무효화
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
       // 특정 제품의 즐겨찾기 확인 쿼리 무효화
       queryClient.invalidateQueries({
-        queryKey: ["favorite", "check", productId],
+        queryKey: ["favorite", "check", recId],
       });
     },
     onError: (error) => {
@@ -96,9 +102,9 @@ export const useRemoveFavoriteByRecId = () => {
 /**
  * 즐겨찾기 토글 훅 (통합 관리)
  */
-export const useFavoriteToggle = (recId: number) => {
+export const useFavoriteToggle = (recId: number, productImageUrl?: string) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(true); // 초기값을 true로 설정 (recId 2는 이미 즐겨찾기됨)
 
   const { data: favoriteCheck } = useFavoriteCheck(recId);
   const addFavoriteMutation = useAddFavorite();
@@ -121,8 +127,8 @@ export const useFavoriteToggle = (recId: number) => {
         await removeFavoriteByRecIdMutation.mutateAsync(recId);
         setIsFavorite(false);
       } else {
-        // 즐겨찾기 추가
-        await addFavoriteMutation.mutateAsync(recId);
+        // 즐겨찾기 추가 (이미지 URL 포함)
+        await addFavoriteMutation.mutateAsync({ recId, productImageUrl });
         setIsFavorite(true);
       }
     } catch (error) {
@@ -134,6 +140,7 @@ export const useFavoriteToggle = (recId: number) => {
     isFavorite,
     isLoading,
     recId,
+    productImageUrl,
     addFavoriteMutation,
     removeFavoriteByRecIdMutation,
   ]);
