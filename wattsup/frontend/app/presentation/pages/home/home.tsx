@@ -22,7 +22,7 @@ import {
   useApplianceUsage,
 } from "../../../features/consumption/application/hooks/useUserTitle";
 // 예상 요금 API 훅 import
-import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
+// import { useBillingForecast } from "../../../features/home/application/hooks/useBillingForecast";
 import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
 import type { PowerDeltaData } from "../../../features/home/domain/PowerDeltas";
 // 연결 API import
@@ -919,8 +919,9 @@ export default function Home() {
   const { data: userTitle } = useUserTitle();
   const { data: applianceUsage } = useApplianceUsage("monthly");
 
-  // 예상 요금 조회 - 기본 deviceId를 1로 설정 (실제로는 사용자의 첫 번째 기기 ID를 사용)
-  const { data: billingForecast, error: billingError } = useBillingForecast(1);
+  // 기존 billing forecast 사용 제거
+  const billingForecast: any = null;
+  const billingError: any = null;
 
   // 월별 days 계산 (당월 1일 ~ 오늘)
   const monthlyPowerDeltasRequest = useMemo(() => {
@@ -973,6 +974,46 @@ export default function Home() {
     const UNIT = 121.32;
     return Math.round(monthlyKwh * UNIT * 100) / 100;
   }, [monthlyKwh]);
+
+  // AI 예측량 기반 추가 요금 (H019 고정)
+  const [forecastExtraCost, setForecastExtraCost] = useState(0);
+
+  useEffect(() => {
+    const fetchForecast = async () => {
+      try {
+        const res = await fetch(
+          "https://j13a201a.p.ssafy.io/api/v1/forecasts?houseId=H019",
+          { credentials: "include" }
+        );
+        if (!res.ok) throw new Error("forecast api failed");
+        const json = await res.json();
+        if (!json?.success || !Array.isArray(json?.data)) {
+          setForecastExtraCost(0);
+          return;
+        }
+        // 대상 채널만 합산 (tv ch02, washer ch06, dryer ch11, air conditioner ch13)
+        const ALLOWED = new Set(["ch02", "ch06", "ch11", "ch13"]);
+        const totalWh = json.data.reduce((acc: number, item: any) => {
+          if (!ALLOWED.has(item?.device_id)) return acc;
+          if (item?.days && typeof item.days === "object") {
+            const sum = Object.values(item.days).reduce(
+              (s: number, v: any) => s + Number(v || 0),
+              0
+            );
+            return acc + sum;
+          }
+          return acc;
+        }, 0);
+        const totalKwh = totalWh / 1000;
+        const UNIT = 121.32;
+        setForecastExtraCost(Math.round(totalKwh * UNIT));
+      } catch (e) {
+        console.warn("forecast fetch error", e);
+        setForecastExtraCost(0);
+      }
+    };
+    fetchForecast();
+  }, []);
 
   // 지난달 비교: N2일(지난달 전체 + 이번달 어제까지)과 N1일(이번달 어제까지) 차이로 계산
   const { n1Days, n2Days } = useMemo(() => {
@@ -1054,12 +1095,10 @@ export default function Home() {
     console.warn("User data loading failed, using mock data");
   }
 
-  if (billingError) {
-    console.warn("Billing forecast loading failed, using mock data");
-  }
+  // billing forecast는 사용하지 않음
 
-  // 예상 요금 데이터 - API 데이터가 있으면 사용, 없으면 Mock 데이터 사용
-  const billingData = billingForecast?.data || {
+  // 예상 요금 데이터 - currency 등만 목업에서 사용
+  const billingData = {
     monthlyExpectedBill: homeCardData.monthlyExpectedBill,
     previousMonthBill: homeCardData.previousMonthBill,
     currency: homeCardData.currency,
@@ -1230,7 +1269,7 @@ export default function Home() {
                     <CountingNumber
                       value={
                         monthlyCost > 0
-                          ? monthlyCost
+                          ? monthlyCost + forecastExtraCost
                           : realTimePrice > 0
                             ? realTimePrice
                             : billingData.monthlyExpectedBill
