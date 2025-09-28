@@ -1496,7 +1496,7 @@ export default function Home() {
                   <CardTitle
                     icon={cardData[currentSlide].icon}
                     title={
-                      realTimePrice > 0
+                      Object.keys(devicePowerData).length > 0 || Object.keys(deviceEnergyBaseline).length > 0 || realTimePrice > 0
                         ? "실시간 누적 요금"
                         : cardData[currentSlide].title
                     }
