@@ -19,8 +19,9 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       backgroundColor,
       borderRadius: "12px",
       padding: "0",
-      width: "110px",
+      width: "min(110px, 22vw)",
       height: "75px",
+      minWidth: "90px",
       flexShrink: 0,
       display: "flex",
       flexDirection: "column",
@@ -55,7 +56,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
   >
     <span
       style={{
-        fontSize: "14px",
+        fontSize: "min(14px, 3.2vw)",
         fontFamily: "Paperlogy-3Light",
         color: "white",
         fontWeight: "300",
@@ -68,7 +69,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
     </span>
     <span
       style={{
-        fontSize: "24px",
+        fontSize: "min(24px, 5.5vw)",
         fontFamily: "Paperlogy-5Medium",
         color: "white",
         fontWeight: "500",
@@ -170,22 +171,15 @@ export default function UsageButtons({
         />
       ))}
 
-      {/* 커스텀 스크롤바 스타일 (Webkit 기반 브라우저) */}
+      {/* 커스텀 스크롤바 스타일 - 완전히 숨김 */}
       <style>
         {`
           div::-webkit-scrollbar {
-            height: 6px;
+            display: none;
           }
-          div::-webkit-scrollbar-track {
-            background: #E3F2FD;
-            border-radius: 3px;
-          }
-          div::-webkit-scrollbar-thumb {
-            background: #BBDEFB;
-            border-radius: 3px;
-          }
-          div::-webkit-scrollbar-thumb:hover {
-            background: #90CAF9;
+          div {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
           }
         `}
       </style>

@@ -1,7 +1,7 @@
 import AppliancesButtons from "../../components/molecules/AppliancesButtons";
 
 interface AppliancesButtonsBlockProps {
-  devices: any[];
+  devices: unknown[];
   selectedDeviceId?: number | null;
   onDeviceSelect: (id: number | null) => void;
   loading: boolean;
@@ -16,9 +16,11 @@ export default function AppliancesButtonsBlock({
   return (
     <div
       style={{
-        width: "360px",
+        width: "100%",
+        maxWidth: "450px",
         height: "85px",
         padding: "10px",
+        margin: "0 auto",
         boxSizing: "border-box",
         backgroundColor: "transparent",
         display: "flex",
@@ -28,7 +30,13 @@ export default function AppliancesButtonsBlock({
       }}
     >
       <AppliancesButtons
-        devices={devices}
+        devices={
+          devices as Array<{
+            deviceId: number;
+            deviceName: string;
+            category: string;
+          }>
+        }
         selectedDeviceId={selectedDeviceId || undefined}
         onDeviceSelect={onDeviceSelect}
         loading={loading}

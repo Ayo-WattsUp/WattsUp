@@ -24,7 +24,7 @@ export default function BackgroundHero({
       style={{
         width: "100%",
         maxWidth: "450px",
-        height: "340px",
+        height: "280px",
         margin: "10px auto 0px auto",
         padding: "0px 10px 5px 10px",
         boxSizing: "border-box",
@@ -70,35 +70,34 @@ export default function BackgroundHero({
           }}
         />
 
-        {/* 제목 - 상단 유지 */}
+        {/* 제목 - 왼쪽 위 */}
         <div
           style={{
             position: "absolute",
-            top: "15px",
+            top: "20px",
             left: "20px",
-            fontSize: "18px",
-            fontFamily: "Paperlogy-5Medium",
-            fontWeight: 500,
+            fontSize: "20px",
+            fontFamily: "Paperlogy-4Regular",
+            fontWeight: 400,
             color: "#ffffff",
             zIndex: 2,
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.7)",
+            textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
           }}
         >
-          주 이용 시간대
+          주간 최다
         </div>
 
-        {/* 중앙 시간 텍스트 - 하단으로 이동 */}
+        {/* 시간 텍스트 - 왼쪽 위 */}
         <div
           style={{
             position: "absolute",
-            bottom: "20px", // 하단에서 20px 위
-            left: "50%",
-            transform: "translateX(-50%)", // X축만 중앙 정렬
-            fontSize: "36px", // 32px → 36px로 조금 더 크게
+            top: "45px",
+            left: "20px",
+            fontSize: "36px",
             fontFamily: "Paperlogy-6SemiBold",
             fontWeight: 600,
             color: "#ffffff",
-            textAlign: "center",
+            textAlign: "left",
             zIndex: 2,
             textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
           }}

@@ -128,9 +128,10 @@ export default function HourlyChart({
           alignItems: "center",
           justifyContent: "space-between",
           marginBottom: "20px",
+          padding: "5px",
         }}
       >
-        <div>
+        <div style={{ padding: "5px" }}>
           <h3
             style={{
               fontSize: "20px",
@@ -157,7 +158,14 @@ export default function HourlyChart({
         </div>
 
         {/* 범례 */}
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
+            padding: "5px",
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div
               style={{

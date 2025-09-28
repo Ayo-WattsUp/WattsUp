@@ -19,7 +19,7 @@ interface PeriodBasedViewProps {
   formatDateToDayOfWeek: (dateString: string) => string;
   formatHourToAmPmDetailed: (hour: number) => string;
   getBackgroundImage: (hour: number) => string;
-  monthlyData: any[];
+  monthlyData: unknown[];
   maxUsage: number;
   currentMonthName: string;
   currentMonthInfo: { today: string | number };
@@ -91,12 +91,15 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         </div>
       </div>
 
+      {/* 주간 평균 시간 / 피크 데이 카드들 - 반응형으로 수정 */}
       <div
         style={{
           width: "100%",
+          maxWidth: "450px",
           height: "90px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          padding: "0 10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
         }}
@@ -132,7 +135,7 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         style={{
           width: "100%",
           maxWidth: "450px",
-          height: "260px",
+          height: "280px",
           padding: "10px",
           margin: "0 auto",
           boxSizing: "border-box",
@@ -150,7 +153,7 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         style={{
           width: "100%",
           maxWidth: "450px",
-          height: "260px",
+          height: "280px",
           padding: "5px 10px 5px 10px",
           margin: "0 auto",
           boxSizing: "border-box",
@@ -161,8 +164,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         }}
       >
         <WeeklyCalendarBlock
-          baseDate={baseDate}
           weeklyAnalysis={weeklyAnalysis}
+          patternMostUsedDay={patternMostUsedDay}
           formatDateToDayOfWeek={formatDateToDayOfWeek}
         />
       </div>
@@ -172,7 +175,7 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         style={{
           width: "100%",
           maxWidth: "450px",
-          height: "360px",
+          height: "280px",
           padding: "10px",
           margin: "0 auto",
           boxSizing: "border-box",

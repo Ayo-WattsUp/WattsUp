@@ -387,23 +387,21 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
           boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
         }}
       >
-        {/* 좌측 상단 텍스트 */}
+        {/* 좌측 하단 텍스트 (제목) */}
         <div
           style={{
             position: "absolute",
-            top: "10px",
-            left: "10px",
+            bottom: "56px",
+            left: "11px",
             fontSize: "20px",
             fontFamily: "Paperlogy-4Regular",
             fontWeight: "400",
             color: "#ffffff",
-            backgroundColor: "#000000",
-            padding: "5px 8px",
-            borderRadius: "4px",
-            zIndex: 10,
+            zIndex: 100,
+            textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
           }}
         >
-          주간 평균 시간
+          주간 평균
         </div>
 
         {/* 햄스터 챗바퀴 애니메이션 영역 */}
@@ -1440,20 +1438,19 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
           </div>
         </div>
 
-        {/* 하단 중앙 시간 표시 */}
+        {/* 좌측 하단 시간 표시 */}
         <div
           style={{
             position: "absolute",
-            bottom: "20px",
-            right: 10,
+            bottom: "12px",
+            left: "10px",
             fontSize: "36px",
             fontFamily: "Paperlogy-6SemiBold",
             fontWeight: "600",
-            color: "#ffffff", // 흰색 텍스트
-            textAlign: "center",
-            zIndex: 100, // z-index 올려서 다른 요소들 위에 표시
-            textShadow:
-              "2px 2px 0 #000000, -2px -2px 0 #000000, 2px -2px 0 #000000, -2px 2px 0 #000000, 0 2px 0 #000000, 0 -2px 0 #000000, 2px 0 0 #000000, -2px 0 0 #000000", // 텍스트 외곽선 효과
+            color: "#ffffff",
+            textAlign: "left",
+            zIndex: 100,
+            textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
           }}
         >
           {currentTime.toFixed(1)}시간

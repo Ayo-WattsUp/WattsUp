@@ -116,6 +116,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                 height: "280px",
                 paddingLeft: "20px",
                 paddingRight: "20px",
+                paddingBottom: "5px",
                 backgroundColor: "transparent",
                 display: "flex",
                 alignItems: "center",
@@ -135,6 +136,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                   overflow: "hidden",
                 }}
               >
+                {/* 배경 이미지 */}
                 <img
                   src={`/images/${(() => {
                     const peakHour =
@@ -144,40 +146,61 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                       ? getBackgroundImage(peakHour)
                       : "afternoon.png";
                   })()}`}
-                  alt="주 이용 시간대"
+                  alt="주간 최다"
                   style={{
                     width: "100%",
                     height: "100%",
                     objectFit: "cover",
-                    borderRadius: "8px",
+                    borderRadius: "10px",
                   }}
                 />
+
+                {/* 하단 오버레이 */}
                 <div
                   style={{
                     position: "absolute",
-                    top: "10px",
-                    left: "10px",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: "50%",
+                    background:
+                      "linear-gradient(to top, rgba(12, 12, 12, 0.4) 0%, rgba(0, 0, 0, 0) 100%)",
+                    borderRadius: "0 0 8px 8px",
+                    zIndex: 1,
+                  }}
+                />
+
+                {/* 제목 텍스트 - 왼쪽 위 */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "18px",
+                    left: "20px",
                     fontSize: "20px",
                     fontFamily: "Paperlogy-4Regular",
                     fontWeight: 400,
-                    color: "#fff",
+                    color: "#ffffff",
+                    textAlign: "left",
+                    zIndex: 2,
+                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
                   }}
                 >
-                  주 이용 시간
+                  주간 최다
                 </div>
+
+                {/* 시간 텍스트 - 왼쪽 위 */}
                 <div
                   style={{
                     position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%,-50%)",
+                    top: "42px",
+                    left: "20px",
                     fontSize: "36px",
                     fontFamily: "Paperlogy-6SemiBold",
                     fontWeight: 600,
-                    color: "#fff",
-                    textAlign: "center",
-                    textShadow:
-                      "0.5px 0.5px 0 #000,-0.5px -0.5px 0 #000,0.5px -0.5px 0 #000,-0.5px 0.5px 0 #000,0 0.5px 0 #000,0 -0.5px 0 #000,0.5px 0 0 #000,-0.5px 0 0 #000",
+                    color: "#ffffff",
+                    textAlign: "left",
+                    zIndex: 2,
+                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
                   }}
                 >
                   {deviceWeeklyUsage
