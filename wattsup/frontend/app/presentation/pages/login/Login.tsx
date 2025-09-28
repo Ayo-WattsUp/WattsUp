@@ -80,10 +80,12 @@ export default function Login() {
       {/* 와츠업 로고 (배경에 배치) */}
       <div
         style={{
-          position: "absolute",
-          top: "100px",
-          left: "50%",
-          transform: "translateX(-50%)",
+          position: "fixed",
+          top: "60px",
+          left: "0",
+          width: "100vw",
+          display: "flex",
+          justifyContent: "center",
           zIndex: 1,
         }}
       >
@@ -91,8 +93,8 @@ export default function Login() {
           src={wattsLogo}
           alt="와츠업 로고"
           style={{
-            width: "400px !important",
-            maxWidth: "400px",
+            width: "100vw",
+            maxWidth: "none",
             height: "auto",
             opacity: 1,
             // filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.2))",
@@ -133,8 +135,8 @@ export default function Login() {
           zIndex: 2,
         }}
       >
-        실시간 전력 사용량을 언제든 확인할 수 있습니다. <br/> 효율적인 에너지 관리를
-        시작해보세요.
+        실시간 전력 사용량을 언제든 확인할 수 있습니다. <br /> 효율적인 에너지
+        관리를 시작해보세요.
       </div>
       {/* 새로 연결하기 버튼 배경 */}
       <div

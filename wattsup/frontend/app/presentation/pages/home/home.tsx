@@ -1993,25 +1993,36 @@ export default function Home() {
               backgroundSize: "cover",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",
+              borderRadius: "10px",
               padding: "5px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              overflow: "hidden",
             }}
           >
-            <DeviceLoader />
+            {/* <DeviceLoader /> */}
           </div>
         ) : (
-          <LayoutGrid
-            deviceData={getDynamicDeviceData()}
-            costData={{
-              totalEnergyKwh: realTimePrice / 120, // 역계산으로 kWh 구하기
-              estimatedCost: realTimePrice,
-              deviceCount:
-                Object.keys(devicePowerData).length +
-                (tvPowerData.energy > 0 ? 1 : 0),
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              borderRadius: "10px",
+              overflow: "hidden",
             }}
-          />
+          >
+            <LayoutGrid
+              deviceData={getDynamicDeviceData()}
+              costData={{
+                totalEnergyKwh: realTimePrice / 120, // 역계산으로 kWh 구하기
+                estimatedCost: realTimePrice,
+                deviceCount:
+                  Object.keys(devicePowerData).length +
+                  (tvPowerData.energy > 0 ? 1 : 0),
+              }}
+            />
+          </div>
         )}
       </div>
     </div>

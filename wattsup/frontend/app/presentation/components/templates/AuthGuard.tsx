@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useUserStore } from "../../stores/userStore";
 
@@ -22,9 +22,12 @@ export const AuthGuard = ({
   const navigate = useNavigate();
   const location = useLocation();
 
+  const attemptedRef = useRef(false);
+
   useEffect(() => {
-    // 사용자 정보가 없으면 로드 시도
-    if (!isAuthenticated && !isLoading) {
+    // 사용자 정보 로드는 화면 마운트당 1회만 시도
+    if (!isAuthenticated && !isLoading && !attemptedRef.current) {
+      attemptedRef.current = true;
       loadUser();
     }
   }, [isAuthenticated, isLoading, loadUser]);
