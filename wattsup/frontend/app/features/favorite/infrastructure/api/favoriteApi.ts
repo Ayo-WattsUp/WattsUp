@@ -80,14 +80,18 @@ export const favoriteApi = {
   },
 
   /**
-   * 즐겨찾기 추가 API
+   * 즐겨찾기 추가 API (이미지 정보 포함)
    * POST /api/v1/favorites
    */
-  async addFavorite(recId: number): Promise<FavoriteCreateResponseDto> {
-    console.log("➕ 즐겨찾기 추가 (실제 API):", recId);
+  async addFavorite(
+    recId: number,
+    productImageUrl?: string
+  ): Promise<FavoriteCreateResponseDto> {
+    console.log("➕ 즐겨찾기 추가 (실제 API):", recId, productImageUrl);
 
     const requestBody = {
       recId: recId,
+      productImageUrl: productImageUrl, // 이미지 URL 추가
     };
 
     try {

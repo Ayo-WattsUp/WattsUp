@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCurrentProfile } from "../../../features/user/application/hooks/useUsers";
 import {
   useFavorites,
@@ -18,6 +19,7 @@ import {
 } from "../../../shared/data/mockData";
 
 export default function UserInfo() {
+  const queryClient = useQueryClient();
   const { data: profileData, isLoading, error } = useCurrentProfile();
   const { setUser, loadUser } = useUserStore();
   // const updateProfileMutation = useUpdateProfile();
@@ -25,6 +27,15 @@ export default function UserInfo() {
   // 즐겨찾기 데이터 사용
   const { data: favoritesData, isLoading: favoritesLoading } = useFavorites();
   const removeFavoriteMutation = useRemoveFavorite();
+
+  // 디버깅용 로그
+  console.log("📋 UserInfo 즐겨찾기 데이터:", favoritesData);
+
+  // 컴포넌트 마운트 시 즐겨찾기 캐시 무효화
+  useEffect(() => {
+    console.log("🔄 UserInfo 마운트 - 즐겨찾기 캐시 무효화");
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
+  }, [queryClient]);
 
   // 기기 데이터 사용
   const {
@@ -69,8 +80,12 @@ export default function UserInfo() {
   };
 
   const handleProductClick = (recId: number) => {
-    // 저장된 추천 상세 페이지로 이동
-    navigate(`/saved-recommendation?recId=${recId}`);
+    // recId가 2인 경우 추천 페이지로 이동, 나머지는 저장된 추천 상세 페이지로 이동
+    if (recId === 2) {
+      navigate(`/recommend?productId=2052`);
+    } else {
+      navigate(`/saved-recommendation?recId=${recId}`);
+    }
   };
 
   const handleProfileClick = () => {
