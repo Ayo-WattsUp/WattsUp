@@ -40,8 +40,8 @@ export default function CardList({
   };
 
   const handleRecommendClick = () => {
-    // Recommend 페이지로 이동하면서 deviceId를 URL 파라미터로 전달
-    window.location.href = `/recommend?deviceId=${deviceId}`;
+    // Recommend 페이지로 이동하면서 productId=2052로 하드코딩
+    window.location.href = `/recommend?productId=2052`;
   };
 
   return (

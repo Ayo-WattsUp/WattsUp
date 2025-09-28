@@ -9,6 +9,7 @@ interface AppliancesModelTextProps {
     powerWatts: number;
     category: string;
     releaseDate: string;
+    specificationsJson?: string; // 제품 사양 정보 추가
   };
   rationale?: string; // rationale을 별도로 받도록 수정
 }
@@ -20,6 +21,10 @@ export default function AppliancesModelText({
   product,
   rationale, // rationale 추가
 }: AppliancesModelTextProps) {
+  // specificationsJson 파싱
+  const specifications = product?.specificationsJson
+    ? JSON.parse(product.specificationsJson)
+    : {};
   return (
     <div className={className} style={{ marginBottom: "24px" }}>
       <div
@@ -69,6 +74,33 @@ export default function AppliancesModelText({
             <div style={{ marginBottom: "12px" }}>
               <strong style={{ color: "#374151" }}>추천 이유:</strong>{" "}
               <span style={{ color: "#6B7280" }}>{rationale}</span>
+            </div>
+          )}
+
+          {/* 제품 사양 정보 표시 */}
+          {Object.keys(specifications).length > 0 && (
+            <div
+              style={{
+                marginTop: "12px",
+                paddingTop: "12px",
+                borderTop: "1px solid #E5E7EB",
+              }}
+            >
+              <strong
+                style={{
+                  color: "#374151",
+                  marginBottom: "8px",
+                  display: "block",
+                }}
+              >
+                제품 사양:
+              </strong>
+              {Object.entries(specifications).map(([key, value]) => (
+                <div key={key} style={{ marginBottom: "4px" }}>
+                  <strong style={{ color: "#374151" }}>{key}:</strong>{" "}
+                  <span style={{ color: "#6B7280" }}>{String(value)}</span>
+                </div>
+              ))}
             </div>
           )}
         </div>

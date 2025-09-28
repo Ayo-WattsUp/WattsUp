@@ -387,7 +387,16 @@ export default function Notifications() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            notification.button?.onClick();
+                            // onClick이 함수인지 확인 후 실행
+                            if (
+                              typeof notification.button?.onClick === "function"
+                            ) {
+                              notification.button.onClick();
+                            } else {
+                              // 함수가 아닌 경우 기본 동작 (추천 페이지로 이동)
+                              window.location.href =
+                                "/recommend?productId=2052";
+                            }
                           }}
                           style={{
                             backgroundColor: "#4A89FF",
