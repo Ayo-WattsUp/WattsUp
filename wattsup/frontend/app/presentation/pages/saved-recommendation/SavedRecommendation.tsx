@@ -47,12 +47,12 @@ export default function SavedRecommendation() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "800px",
-        margin: "0 auto",
+        width: "100%",
         minHeight: "100vh",
+        margin: "0 auto",
         backgroundColor: "#f8f9fa",
         padding: "16px",
+        boxSizing: "border-box",
       }}
     >
       {/* 헤더 */}
