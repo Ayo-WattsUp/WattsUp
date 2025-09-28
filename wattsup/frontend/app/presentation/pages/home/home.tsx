@@ -1096,11 +1096,18 @@ export default function Home() {
   // 사용자 정보 표시 (제거됨)
   const userInfo = null;
 
+  // 현재 월 계산
+  const currentMonth = useMemo(() => {
+    const today = new Date();
+    const month = today.getMonth() + 1; // 0-based이므로 +1
+    return `${month}월 예상 요금`;
+  }, []);
+
   const cardData = [
     {
       id: 1,
       icon: <PiggyBank size={22} color="white" />,
-      title: "9월 예상 요금",
+      title: currentMonth,
       content: "첫 번째 카드 내용",
     },
     {
@@ -1253,7 +1260,7 @@ export default function Home() {
                 }}
               >
                 {/* 비교 이미지 - API 데이터 사용 */}
-                <img
+                {/* <img
                   src={billingData.comparisonImage}
                   alt="절약 비교 이미지"
                   style={{
@@ -1261,7 +1268,7 @@ export default function Home() {
                     height: "100%",
                     objectFit: "contain",
                   }}
-                />
+                /> */}
 
                 {/* 절약/낭비 메시지 - API 데이터 사용 */}
                 <span
