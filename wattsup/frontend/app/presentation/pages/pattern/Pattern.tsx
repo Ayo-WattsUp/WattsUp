@@ -40,6 +40,7 @@ import { useMonthlyDataConverter } from "../../../features/consumption/applicati
 import { usePatternAnalysis } from "../../../features/consumption/application/hooks/usePatternAnalysis";
 import { usePatternUIState } from "../../../features/consumption/application/hooks/usePatternUIState";
 import { useConsumptionDataFetcher } from "../../../features/consumption/application/hooks/useConsumptionDataFetcher";
+import { useDeviceSelectionManager } from "../../../features/consumption/application/hooks/useDeviceSelectionManager";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -81,13 +82,7 @@ export default function ConsumptionPattern() {
       appliances: appliances ?? [],
     });
 
-  // 선택된 기기 정보 가져오기
-  const selectedDevice = useMemo(
-    () => appliances.find((d) => d.deviceId === selectedDeviceId) || null,
-    [appliances, selectedDeviceId]
-  );
-
-  // 패턴 분석 훅 사용
+  // 패턴 분석 훅 사용 (getApiDeviceByCategory를 먼저 확보)
   const {
     baseDate,
     patternAnalysis,
@@ -104,6 +99,17 @@ export default function ConsumptionPattern() {
     availableDevices,
     appliances,
     analyzeDevice,
+  });
+
+  // 선택 기기 분석 트리거/매칭 관리 분리
+  const { selectedDevice, matchedApiDevice } = useDeviceSelectionManager({
+    selectedDeviceId,
+    appliances,
+    availableDevices,
+    getApiDeviceByCategory,
+    deviceWeeklyUsage: deviceWeeklyUsage || undefined,
+    analyzeDevice,
+    viewMode,
   });
 
   // 상세 시간 포매터는 유틸에서 import 사용
