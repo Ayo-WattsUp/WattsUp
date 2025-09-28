@@ -44,6 +44,9 @@ import { usePatternAnalysis } from "../../../features/consumption/application/ho
 import { usePatternUIState } from "../../../features/consumption/application/hooks/usePatternUIState";
 import { useConsumptionDataFetcher } from "../../../features/consumption/application/hooks/useConsumptionDataFetcher";
 import { useDeviceSelectionManager } from "../../../features/consumption/application/hooks/useDeviceSelectionManager";
+import BackgroundHero from "../../components/organisms/BackgroundHero";
+import PeriodHourlyChartBlock from "../../components/organisms/PeriodHourlyChartBlock";
+import DeviceChartTotalBlock from "../../components/organisms/DeviceChartTotalBlock";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -339,57 +342,19 @@ export default function ConsumptionPattern() {
                 overflow: "hidden",
               }}
             >
-              {/* 배경 이미지 */}
-              <img
-                src={`/images/${
+              <BackgroundHero
+                imageName={
                   weeklyAnalysis?.primaryUsageHour !== undefined
                     ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
                     : "afternoon.png"
-                }`}
-                alt="주 이용 시간대"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  borderRadius: "8px",
-                }}
+                }
+                title="주 이용 시간"
+                centerText={
+                  weeklyAnalysis
+                    ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
+                    : "오후 3시"
+                }
               />
-
-              {/* 좌측 상단 텍스트 */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "10px",
-                  left: "10px",
-                  fontSize: "20px",
-                  fontFamily: "Paperlogy-4Regular",
-                  fontWeight: "400",
-                  color: "#ffffff",
-                }}
-              >
-                주 이용 시간
-              </div>
-
-              {/* 정중앙 텍스트 */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  fontSize: "36px",
-                  fontFamily: "Paperlogy-6SemiBold",
-                  fontWeight: "600",
-                  color: "#ffffff",
-                  textAlign: "center",
-                  textShadow:
-                    "0.5px 0.5px 0 #000000, -0.5px -0.5px 0 #000000, 0.5px -0.5px 0 #000000, -0.5px 0.5px 0 #000000, 0 0.5px 0 #000000, 0 -0.5px 0 #000000, 0.5px 0 0 #000000, -0.5px 0 0 #000000",
-                }}
-              >
-                {weeklyAnalysis
-                  ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-                  : "오후 3시"}
-              </div>
             </div>
           </div>
 
@@ -479,32 +444,13 @@ export default function ConsumptionPattern() {
                 overflow: "hidden",
               }}
             >
-              <HourlyChart
+              <PeriodHourlyChartBlock
                 data={monthlyData}
                 maxUsage={maxUsage}
                 monthName={`${currentMonthName} 분석`}
                 today={currentMonthInfo.today}
+                forecastLoading={forecastLoading}
               />
-              {/* 예측 데이터 로딩 상태 표시 */}
-              {forecastLoading && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    backgroundColor: "rgba(255, 255, 255, 0.9)",
-                    padding: "8px 16px",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                    color: "#666",
-                    fontFamily: "Paperlogy-4Regular",
-                    zIndex: 10,
-                  }}
-                >
-                  🔮 예측 데이터 로딩 중...
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -862,36 +808,26 @@ export default function ConsumptionPattern() {
                     display: "flex",
                   }}
                 >
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      borderRadius: "8px",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <ChartTotal
-                      chartData={(() => {
-                        if (selectedDevice && availableDevices.length > 0) {
-                          const matchedApiDevice = getApiDeviceByCategory(
-                            selectedDevice.category,
-                            availableDevices
-                          );
-                          if (matchedApiDevice) {
-                            return generateDeviceChartData(
-                              matchedApiDevice.deviceId
-                            ).chartData;
-                          }
-                        }
-                        return (
-                          deviceWeeklyUsage?.chartData ||
-                          devicePatternAnalysis.chartData
+                  <DeviceChartTotalBlock
+                    selectedDeviceName={selectedDevice?.deviceName || "기기"}
+                    chartData={(() => {
+                      if (selectedDevice && availableDevices.length > 0) {
+                        const matchedApiDevice = getApiDeviceByCategory(
+                          selectedDevice.category,
+                          availableDevices
                         );
-                      })()}
-                      deviceName={selectedDevice?.deviceName || "기기"}
-                    />
-                  </div>
+                        if (matchedApiDevice) {
+                          return generateDeviceChartData(
+                            matchedApiDevice.deviceId
+                          ).chartData;
+                        }
+                      }
+                      return (
+                        deviceWeeklyUsage?.chartData ||
+                        devicePatternAnalysis.chartData
+                      );
+                    })()}
+                  />
                 </div>
               </>
             )}
