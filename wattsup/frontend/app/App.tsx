@@ -94,10 +94,7 @@ function App() {
           >
             <Route index element={<Home />} />
             <Route path="appliances" element={<Appliances />} />
-            <Route
-              path="consumption-pattern"
-              element={<ConsumptionPattern />}
-            />
+            <Route path="pattern" element={<ConsumptionPattern />} />
             <Route path="user-info" element={<UserInfo />} />
           </Route>
         </Routes>
