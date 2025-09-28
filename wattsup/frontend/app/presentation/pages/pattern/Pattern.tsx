@@ -1107,7 +1107,15 @@ export default function ConsumptionPattern() {
               marginBottom: "10px",
             }}
           >
-            <div style={{ width: "100%", height: "100%" }}>
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                borderRadius: "8px",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                overflow: "hidden",
+              }}
+            >
               <UsageTitle
                 baseDate={baseDate}
                 mostUsedDevice={weeklyAnalysis?.mostUsedDevice.name}
@@ -1172,6 +1180,9 @@ export default function ConsumptionPattern() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                borderRadius: "8px",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                overflow: "hidden",
               }}
             >
               {/* 배경 이미지 */}
@@ -1185,7 +1196,8 @@ export default function ConsumptionPattern() {
                 style={{
                   width: "100%",
                   height: "100%",
-                  objectFit: "contain",
+                  objectFit: "cover",
+                  borderRadius: "8px",
                 }}
               />
 
@@ -1240,8 +1252,18 @@ export default function ConsumptionPattern() {
               justifyContent: "center",
             }}
           >
-            <div style={{ width: "100%", height: "100%" }}>
-              <HamsterWheel averageHours={stableHouseWeeklyHours} />
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                borderRadius: "8px",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                overflow: "hidden",
+              }}
+            >
+              <div style={{ borderRadius: "8px", overflow: "hidden", width: "100%", height: "100%" }}>
+                <HamsterWheel averageHours={stableHouseWeeklyHours} />
+              </div>
             </div>
           </div>
 
@@ -1256,7 +1278,15 @@ export default function ConsumptionPattern() {
               display: "flex",
             }}
           >
-            <div style={{ width: "100%", height: "100%" }}>
+            <div
+              style={{
+                width: "100%",
+                height: "100%",
+                borderRadius: "8px",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                overflow: "hidden",
+              }}
+            >
               <WeeklyCalendar
                 peakDay={
                   weeklyAnalysis?.peakDay.date
@@ -1279,7 +1309,14 @@ export default function ConsumptionPattern() {
             }}
           >
             <div
-              style={{ width: "100%", height: "100%", position: "relative" }}
+              style={{
+                width: "100%",
+                height: "100%",
+                position: "relative",
+                borderRadius: "8px",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                overflow: "hidden",
+              }}
             >
               <HourlyChart
                 data={monthlyData}
@@ -1582,6 +1619,9 @@ export default function ConsumptionPattern() {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
+                      borderRadius: "8px",
+                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                      overflow: "hidden",
                     }}
                   >
                     {/* 배경 이미지 */}
@@ -1598,7 +1638,8 @@ export default function ConsumptionPattern() {
                       style={{
                         width: "100%",
                         height: "100%",
-                        objectFit: "contain",
+                        objectFit: "cover",
+                        borderRadius: "8px",
                       }}
                     />
 
@@ -1657,7 +1698,15 @@ export default function ConsumptionPattern() {
                     justifyContent: "center",
                   }}
                 >
-                  <div style={{ width: "100%", height: "100%" }}>
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      borderRadius: "8px",
+                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                      overflow: "hidden",
+                    }}
+                  >
                     <HamsterWheel averageHours={stableDeviceWeeklyHours} />
                   </div>
                 </div>
@@ -1673,26 +1722,36 @@ export default function ConsumptionPattern() {
                     display: "flex",
                   }}
                 >
-                  <ChartTotal
-                    chartData={(() => {
-                      if (selectedDevice && availableDevices.length > 0) {
-                        const matchedApiDevice = getApiDeviceByCategory(
-                          selectedDevice.category,
-                          availableDevices
-                        );
-                        if (matchedApiDevice) {
-                          return generateDeviceChartData(
-                            matchedApiDevice.deviceId
-                          ).chartData;
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      borderRadius: "8px",
+                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <ChartTotal
+                      chartData={(() => {
+                        if (selectedDevice && availableDevices.length > 0) {
+                          const matchedApiDevice = getApiDeviceByCategory(
+                            selectedDevice.category,
+                            availableDevices
+                          );
+                          if (matchedApiDevice) {
+                            return generateDeviceChartData(
+                              matchedApiDevice.deviceId
+                            ).chartData;
+                          }
                         }
-                      }
-                      return (
-                        deviceWeeklyUsage?.chartData ||
-                        devicePatternAnalysis.chartData
-                      );
-                    })()}
-                    deviceName={selectedDevice?.deviceName || "기기"}
-                  />
+                        return (
+                          deviceWeeklyUsage?.chartData ||
+                          devicePatternAnalysis.chartData
+                        );
+                      })()}
+                      deviceName={selectedDevice?.deviceName || "기기"}
+                    />
+                  </div>
                 </div>
               </>
             )}
