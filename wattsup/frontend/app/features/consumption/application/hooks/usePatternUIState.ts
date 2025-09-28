@@ -49,4 +49,3 @@ export function usePatternUIState(
   };
 }
 
-export type UsePatternUIStateReturn = ReturnType<typeof usePatternUIState>;
