@@ -459,7 +459,7 @@ export const wishlistDeviceData = [
 // 홈 카드 데이터 (4인 가구 평균 사용량 200kWh/월 기준으로 재계산)
 export const homeCardData = {
   monthlyExpectedBill: 8000, // 9월 예상 요금 (원) - 200kWh × 210원/kWh
-  previousMonthBill: 48000, // 8월 요금 (원) - 230kWh × 210원/kWh
+  previousMonthBill: 9000, // 8월 요금 (원) - 230kWh × 210원/kWh
   currency: "원",
   getSavingsInfo: function () {
     const difference = this.previousMonthBill - this.monthlyExpectedBill;
