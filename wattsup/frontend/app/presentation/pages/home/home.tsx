@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
@@ -36,14 +36,8 @@ export default function Home() {
   // 알림 store 사용
   const { addNotification, clearAllNotifications } = useNotificationStore();
 
-  // 테스트를 위해 기존 알림 키들 초기화 (개발용)
-  useEffect(() => {
-    // localStorage에서 기존 알림 키들 제거
-    localStorage.removeItem("deviceYearNotificationAdded");
-    localStorage.removeItem("deviceAgingNotificationAdded");
-    localStorage.removeItem("notification-storage"); // Zustand persist 데이터 초기화
-    console.log("🧹 기존 알림 키들 초기화 완료");
-  }, []);
+  // 알림 중복 방지를 위한 상태
+  const [notificationsInitialized, setNotificationsInitialized] = useState(false);
 
   // 사용자 기기 목록 상태
   const [userDevices, setUserDevices] = useState<any[]>(() => {
@@ -111,6 +105,45 @@ export default function Home() {
     return {};
   });
 
+  // 기기별 마지막 누적값 영구 저장 (날짜 변경시에도 유지됨)
+  const [deviceLastCumulativeEnergy, setDeviceLastCumulativeEnergy] = useState<
+    Record<string, number>
+  >(() => {
+    const saved = localStorage.getItem("deviceLastCumulativeEnergy");
+    return saved ? JSON.parse(saved) : {};
+  });
+
+  // 기기별 에너지 기준값(baseline) 저장 상태 - 차이값 계산용
+  const [deviceEnergyBaseline, setDeviceEnergyBaseline] = useState<
+    Record<string, number>
+  >(() => {
+    const saved = localStorage.getItem("deviceEnergyBaseline");
+    const lastCumulativeSaved = localStorage.getItem("deviceLastCumulativeEnergy");
+    const today = new Date().toDateString();
+
+    if (saved) {
+      const data = JSON.parse(saved);
+      // 저장된 데이터가 오늘 날짜가 아니면, 어제 마지막값을 오늘 기준값으로 설정
+      if (data.date !== today) {
+        const lastCumulative = lastCumulativeSaved ? JSON.parse(lastCumulativeSaved) : {};
+
+        console.log("📅 날짜 변경 감지 - 어제 마지막값을 오늘 기준값으로 설정");
+        console.log("📊 어제 마지막 누적값:", lastCumulative);
+
+        const resetData = { data: lastCumulative, date: today };
+        localStorage.setItem("deviceEnergyBaseline", JSON.stringify(resetData));
+        return lastCumulative;
+      }
+      return data.data || {};
+    }
+
+    // 초기 데이터 생성시에도 마지막 누적값 확인
+    const lastCumulative = lastCumulativeSaved ? JSON.parse(lastCumulativeSaved) : {};
+    const initialData = { data: lastCumulative, date: today };
+    localStorage.setItem("deviceEnergyBaseline", JSON.stringify(initialData));
+    return lastCumulative;
+  });
+
   // TV 전력 계산을 위한 상태
   interface TvPowerData {
     energy: number;
@@ -158,7 +191,12 @@ export default function Home() {
   const checkAndAddDeviceYearNotification = (devices: any[]) => {
     // 이미 알림을 추가했는지 확인
     const notificationKey = "deviceYearNotificationAdded";
-    if (localStorage.getItem(notificationKey)) {
+    const isAlreadyAdded = localStorage.getItem(notificationKey);
+
+    console.log("🔍 구매 연도 알림 체크:", { isAlreadyAdded, devicesCount: devices.length });
+
+    if (isAlreadyAdded) {
+      console.log("⏭️ 구매 연도 알림 이미 추가됨, 스킵");
       return; // 이미 추가했으면 스킵
     }
 
@@ -169,6 +207,8 @@ export default function Home() {
         .map((device) => device.deviceName)
         .join(", ");
 
+      console.log("📢 구매 연도 알림 추가:", deviceNames);
+
       // 새로운 알림 스토어 형식으로 알림 추가
       addNotification({
         type: "warning",
@@ -178,6 +218,9 @@ export default function Home() {
 
       // 알림 추가 완료 표시
       localStorage.setItem(notificationKey, "true");
+      console.log("✅ 구매 연도 알림 추가 완료");
+    } else {
+      console.log("❌ 구매 연도가 없는 기기 없음");
     }
   };
 
@@ -185,7 +228,11 @@ export default function Home() {
   const checkDeviceAging = (devices: any[]) => {
     // 이미 노후화 알림을 추가했는지 확인
     const notificationKey = "deviceAgingNotificationAdded";
-    if (localStorage.getItem(notificationKey)) {
+    const isAlreadyAdded = localStorage.getItem(notificationKey);
+
+    console.log("🔍 기기 노후화 알림 체크:", { isAlreadyAdded, devicesCount: devices.length });
+
+    if (isAlreadyAdded) {
       console.log("⏭️ TV 노후화 알림 이미 추가됨, 스킵");
       return; // 이미 추가했으면 스킵
     }
@@ -236,6 +283,8 @@ export default function Home() {
         .map((device) => device.deviceName)
         .join(", ");
 
+      console.log("📢 TV 노후화 알림 추가:", deviceNames);
+
       // 새로운 알림 스토어 형식으로 알림 추가
       addNotification({
         type: "warning",
@@ -254,6 +303,7 @@ export default function Home() {
 
       // 알림 추가 완료 표시
       localStorage.setItem(notificationKey, "true");
+      console.log("✅ TV 노후화 알림 추가 완료");
     } else {
       console.log("❌ 노후화 대상 TV 기기 없음");
     }
@@ -320,7 +370,16 @@ export default function Home() {
 
         if (savedDevices && JSON.parse(savedDevices).length > 0) {
           console.log("📱 저장된 기기 목록 사용, API 호출 건너뛰기");
+          const devices = JSON.parse(savedDevices);
+          setUserDevices(devices);
           setIsLoadingDevices(false);
+
+          // 이미 초기화된 적이 없다면 알림 체크 (한 번만)
+          if (!notificationsInitialized) {
+            checkAndAddDeviceYearNotification(devices);
+            checkDeviceAging(devices);
+            setNotificationsInitialized(true);
+          }
           return;
         }
 
@@ -349,11 +408,16 @@ export default function Home() {
         // localStorage에 기기 목록 저장
         localStorage.setItem("userDevices", JSON.stringify(devices));
 
-        // 구매 연도가 없는 기기가 있는지 확인하고 알림 추가 (한 번만)
-        checkAndAddDeviceYearNotification(devices);
+        // 알림 초기화 상태가 아니라면 알림 체크 (한 번만)
+        if (!notificationsInitialized) {
+          // 구매 연도가 없는 기기가 있는지 확인하고 알림 추가
+          checkAndAddDeviceYearNotification(devices);
 
-        // 노후화된 기기가 있는지 확인하고 알림 추가 (한 번만)
-        checkDeviceAging(devices);
+          // 노후화된 기기가 있는지 확인하고 알림 추가
+          checkDeviceAging(devices);
+
+          setNotificationsInitialized(true);
+        }
 
         // 기존 상태 확인 후 새로운 기기만 false로 초기화
         const savedStates = localStorage.getItem("deviceStates");
@@ -732,187 +796,565 @@ export default function Home() {
   const [sseRetryCount, setSseRetryCount] = useState(0);
   const maxRetries = 3;
 
-  // SSE 연결을 위한 useEffect
+  // SSE 연결 상태 관리
+  const [sseConnectionStatus, setSseConnectionStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected');
+  const [lastSSEEventTime, setLastSSEEventTime] = useState<number>(Date.now());
+
+  // EventSource 인스턴스를 저장할 ref
+  const eventSourceRef = useRef<EventSource | null>(null);
+
+  // Shared Worker 인스턴스를 저장할 ref
+  const sharedWorkerRef = useRef<SharedWorker | null>(null);
+  const workerPortRef = useRef<MessagePort | null>(null);
+
+  // localStorage storage 이벤트를 통한 탭 간 데이터 동기화
   useEffect(() => {
-    const initializeSSE = async () => {
-      const cookies = document.cookie.split(";").reduce(
-        (acc, cookie) => {
-          const [key, value] = cookie.trim().split("=");
-          acc[key] = value;
-          return acc;
-        },
-        {} as Record<string, string>
-      );
-
-      let locationId = cookies["locationId"];
-
-      // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
-      if (!locationId) {
+    const handleStorageChange = (e: StorageEvent) => {
+      // 다른 탭에서 실시간 요금이 업데이트된 경우
+      if (e.key === "realTimePrice" && e.newValue) {
         try {
-          const { default: axios } = await import("axios");
-          const userHttpClient = axios.create({
-            baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
-            timeout: 10000,
-            headers: {
-              "Content-Type": "application/json",
-            },
-            withCredentials: true,
-          });
+          const data = JSON.parse(e.newValue);
+          const today = new Date().toDateString();
 
-          const userResponse = await userHttpClient.get("/api/v1/users/me");
-          locationId = userResponse.data.data?.locationId;
-
-          if (!locationId) {
-            console.warn("사용자 정보에서도 locationId를 찾을 수 없습니다.");
-            return;
+          // 오늘 날짜 데이터만 동기화
+          if (data.date === today) {
+            console.log(`💰 다른 탭에서 실시간 요금 업데이트됨: ${data.price}원`);
+            setRealTimePrice(data.price);
           }
         } catch (error) {
-          console.error("사용자 정보 조회 실패:", error);
-          return;
+          console.error("❌ 실시간 요금 동기화 오류:", error);
         }
       }
 
-      // EventSource 인스턴스 생성
-      const sseUrl = `/smart/events?locationId=${locationId}`;
-      console.log("🔗 SSE 연결 시도:", sseUrl);
-      console.log("🏠 현재 환경:", import.meta.env.DEV ? "개발(로컬)" : "배포");
-
-      const eventSource = new EventSource(sseUrl);
-
-      // 연결 성공 시 호출
-      eventSource.onopen = () => {
-        console.log("✅ SSE 연결 성공!");
-        setSseRetryCount(0); // 재연결 카운트 초기화
-      };
-
-      // 메시지 수신 시 호출
-      eventSource.onmessage = (event) => {
-        console.log("📨 SSE 메시지 수신:", event.data);
+      // 다른 탭에서 기기 상태가 변경된 경우
+      if (e.key === "deviceStates" && e.newValue) {
         try {
-          const eventData = JSON.parse(event.data);
+          const newStates = JSON.parse(e.newValue);
+          console.log("🔄 다른 탭에서 기기 상태 업데이트됨:", newStates);
+          setDeviceStates(newStates);
+        } catch (error) {
+          console.error("❌ 기기 상태 동기화 오류:", error);
+        }
+      }
 
-          // 기기 상태 업데이트 처리 - switch 타입 메시지 처리
-          if (eventData.type === "switch" && eventData.eventData?.stDeviceId) {
-            const deviceId = eventData.eventData.stDeviceId;
-            const isOn = eventData.value === "on";
+      // 다른 탭에서 전력 데이터가 업데이트된 경우
+      if (e.key === "devicePowerData" && e.newValue) {
+        try {
+          const data = JSON.parse(e.newValue);
+          const today = new Date().toDateString();
 
-            console.log(
-              `🔄 기기 상태 변경: ${eventData.deviceName} (${deviceId}) → ${isOn ? "ON" : "OFF"}`
-            );
+          // 오늘 날짜 데이터만 동기화
+          if (data.date === today) {
+            console.log("⚡ 다른 탭에서 전력 데이터 업데이트됨");
+            setDevicePowerData(data.data || {});
+          }
+        } catch (error) {
+          console.error("❌ 전력 데이터 동기화 오류:", error);
+        }
+      }
 
-            setDeviceStates((prev) => {
-              const newStates = {
-                ...prev,
-                [deviceId]: isOn,
-              };
-              // localStorage에 상태 저장
-              localStorage.setItem("deviceStates", JSON.stringify(newStates));
-              return newStates;
-            });
+      // 다른 탭에서 기준값이 업데이트된 경우
+      if (e.key === "deviceEnergyBaseline" && e.newValue) {
+        try {
+          const data = JSON.parse(e.newValue);
+          const today = new Date().toDateString();
 
-            // TV인 경우 전력 타이머 제어
-            const tvDevice = getTvDevice();
-            if (tvDevice && deviceId === tvDevice.stDeviceId) {
-              controlTvPowerTimer(isOn);
-              console.log(`📺 TV 전력 타이머 ${isOn ? "시작" : "정지"}`);
+          // 오늘 날짜 데이터만 동기화
+          if (data.date === today) {
+            console.log("📊 다른 탭에서 에너지 기준값 업데이트됨");
+            setDeviceEnergyBaseline(data.data || {});
+          }
+        } catch (error) {
+          console.error("❌ 에너지 기준값 동기화 오류:", error);
+        }
+      }
+
+      // 다른 탭에서 마지막 누적값이 업데이트된 경우
+      if (e.key === "deviceLastCumulativeEnergy" && e.newValue) {
+        try {
+          const newData = JSON.parse(e.newValue);
+          console.log("📈 다른 탭에서 마지막 누적값 업데이트됨");
+          setDeviceLastCumulativeEnergy(newData);
+        } catch (error) {
+          console.error("❌ 마지막 누적값 동기화 오류:", error);
+        }
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+    };
+  }, []);
+
+  // Page Visibility API를 이용한 탭 활성화 상태 감지 (수정됨)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        console.log("🙈 탭이 비활성화됨 - 다른 탭에서 SSE 연결 유지");
+        setLastSSEEventTime(Date.now()); // 탭 비활성화 시점 기록
+      } else {
+        console.log("👀 탭이 활성화됨 - localStorage에서 최신 데이터 동기화");
+
+        // localStorage에서 최신 데이터 불러와서 동기화
+        try {
+          const today = new Date().toDateString();
+
+          // 실시간 요금 동기화
+          const realTimePriceData = localStorage.getItem("realTimePrice");
+          if (realTimePriceData) {
+            const data = JSON.parse(realTimePriceData);
+            if (data.date === today) {
+              setRealTimePrice(data.price || 0);
             }
           }
 
-          // 전력 소비 보고서 처리 - powerConsumptionReport 타입 메시지 처리
-          if (
-            eventData.type === "powerConsumptionReport" &&
-            eventData.eventData?.stDeviceId
-          ) {
-            const deviceId = eventData.eventData.stDeviceId;
-            const powerData = eventData.powerData;
-
-            console.log(
-              `⚡ 전력 데이터 업데이트: ${eventData.deviceName} (${deviceId})`
-            );
-            console.log(
-              `   에너지: ${powerData.energy} Wh, 전력: ${powerData.power} W`
-            );
-
-            setDevicePowerData((prev) => {
-              const newData = {
-                ...prev,
-                [deviceId]: {
-                  energy: powerData.energy,
-                  power: powerData.power,
-                  deviceName: eventData.deviceName,
-                  lastUpdated: eventData.timestamp,
-                },
-              };
-
-              // localStorage에 날짜와 함께 저장
-              const today = new Date().toDateString();
-              localStorage.setItem(
-                "devicePowerData",
-                JSON.stringify({
-                  data: newData,
-                  date: today,
-                })
-              );
-
-              return newData;
-            });
+          // 기기 상태 동기화
+          const deviceStatesData = localStorage.getItem("deviceStates");
+          if (deviceStatesData) {
+            setDeviceStates(JSON.parse(deviceStatesData));
           }
 
-          // 실시간 전력량/금액 업데이트 처리 (5분 단위)
-          if (eventData.type === "power_usage_update") {
-            console.log(`💰 실시간 요금 업데이트: ${eventData.currentPrice}원`);
-            setRealTimePrice(eventData.currentPrice);
+          // 전력 데이터 동기화
+          const powerData = localStorage.getItem("devicePowerData");
+          if (powerData) {
+            const data = JSON.parse(powerData);
+            if (data.date === today) {
+              setDevicePowerData(data.data || {});
+            }
+          }
 
-            // localStorage에 날짜와 함께 저장
+          console.log("✅ 탭 활성화 시 데이터 동기화 완료");
+        } catch (error) {
+          console.error("❌ 탭 활성화 시 데이터 동기화 오류:", error);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [lastSSEEventTime, sseConnectionStatus]);
+
+  // Shared Worker를 이용한 SSE 연결 관리
+  useEffect(() => {
+    const initializeSharedWorker = async () => {
+      // Shared Worker 지원 여부 확인
+      if (typeof SharedWorker === 'undefined') {
+        console.warn('⚠️ Shared Worker를 지원하지 않는 브라우저입니다. 일반 SSE를 사용합니다.');
+        initializeDirectSSE();
+        return;
+      }
+
+      try {
+        console.log('🔗 Shared Worker를 통한 SSE 연결 시작');
+
+        // Shared Worker 인스턴스 생성
+        const worker = new SharedWorker('/sse-worker.js');
+        sharedWorkerRef.current = worker;
+        workerPortRef.current = worker.port;
+
+        // Worker와의 메시지 핸들링
+        worker.port.onmessage = (e) => {
+          const { type, status, data, timestamp } = e.data;
+
+          switch (type) {
+            case 'connection_status':
+              console.log(`🔗 Shared Worker 연결 상태: ${status}`);
+              setSseConnectionStatus(status as 'disconnected' | 'connecting' | 'connected');
+              if (status === 'connected') {
+                setLastSSEEventTime(Date.now());
+              }
+              break;
+
+            case 'sse_event':
+              console.log('📨 Shared Worker에서 SSE 이벤트 수신:', data);
+              setLastSSEEventTime(timestamp);
+              handleSSEEvent(data);
+              break;
+
+            case 'pong':
+              // Worker가 살아있음을 확인
+              setLastSSEEventTime(timestamp);
+              break;
+
+            default:
+              console.log('알 수 없는 Worker 메시지:', e.data);
+          }
+        };
+
+        worker.port.addEventListener('messageerror', (error: MessageEvent) => {
+          console.error('❌ Shared Worker 에러:', error);
+          setSseConnectionStatus('disconnected');
+        });
+
+        // Worker 시작
+        worker.port.start();
+
+        // LocationId 가져오기
+        const cookies = document.cookie.split(";").reduce(
+          (acc, cookie) => {
+            const [key, value] = cookie.trim().split("=");
+            acc[key] = value;
+            return acc;
+          },
+          {} as Record<string, string>
+        );
+
+        let locationId = cookies["locationId"];
+
+        // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
+        if (!locationId) {
+          try {
+            const { default: axios } = await import("axios");
+            const userHttpClient = axios.create({
+              baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
+              timeout: 10000,
+              headers: {
+                "Content-Type": "application/json",
+              },
+              withCredentials: true,
+            });
+
+            const userResponse = await userHttpClient.get("/api/v1/users/me");
+            locationId = userResponse.data.data?.locationId;
+
+            if (!locationId) {
+              console.warn("사용자 정보에서도 locationId를 찾을 수 없습니다.");
+              return;
+            }
+          } catch (error) {
+            console.error("사용자 정보 조회 실패:", error);
+            return;
+          }
+        }
+
+        // Worker에 locationId 전송하여 SSE 연결 시작
+        worker.port.postMessage({
+          type: 'init',
+          data: { locationId }
+        });
+
+        console.log('✅ Shared Worker 초기화 완료');
+
+      } catch (error) {
+        console.error('❌ Shared Worker 초기화 실패:', error);
+        console.log('🔄 일반 SSE 연결로 폴백');
+        initializeDirectSSE();
+      }
+    };
+
+    initializeSharedWorker();
+
+    // 정리 함수
+    return () => {
+      if (workerPortRef.current) {
+        workerPortRef.current.close();
+        workerPortRef.current = null;
+      }
+      if (sharedWorkerRef.current) {
+        sharedWorkerRef.current = null;
+      }
+    };
+  }, []);
+
+  // SSE 이벤트 처리 함수 분리
+  const handleSSEEvent = (eventData: any) => {
+    // 기기 상태 업데이트 처리
+    if (eventData.type === "switch" && eventData.eventData?.stDeviceId) {
+      const deviceId = eventData.eventData.stDeviceId;
+      const isOn = eventData.value === "on";
+
+      console.log(
+        `🔄 기기 상태 변경: ${eventData.deviceName} (${deviceId}) → ${isOn ? "ON" : "OFF"}`
+      );
+
+      setDeviceStates((prev) => {
+        const newStates = {
+          ...prev,
+          [deviceId]: isOn,
+        };
+        localStorage.setItem("deviceStates", JSON.stringify(newStates));
+        return newStates;
+      });
+
+      // TV인 경우 전력 타이머 제어
+      const tvDevice = getTvDevice();
+      if (tvDevice && deviceId === tvDevice.stDeviceId) {
+        controlTvPowerTimer(isOn);
+        console.log(`📺 TV 전력 타이머 ${isOn ? "시작" : "정지"}`);
+      }
+    }
+
+    // 전력 소비 보고서 처리
+    if (
+      eventData.type === "powerConsumptionReport" &&
+      eventData.eventData?.stDeviceId
+    ) {
+      const deviceId = eventData.eventData.stDeviceId;
+      const powerData = eventData.powerData;
+
+      console.log(
+        `⚡ 전력 데이터 업데이트: ${eventData.deviceName} (${deviceId})`
+      );
+      console.log(
+        `   에너지: ${powerData.energy} Wh, 전력: ${powerData.power} W`
+      );
+
+      // 마지막 누적값 저장
+      setDeviceLastCumulativeEnergy((prev) => {
+        const newCumulative = {
+          ...prev,
+          [deviceId]: powerData.energy,
+        };
+        localStorage.setItem(
+          "deviceLastCumulativeEnergy",
+          JSON.stringify(newCumulative)
+        );
+        return newCumulative;
+      });
+
+      // 차이값 계산 및 실시간 요금 업데이트
+      setDeviceEnergyBaseline((prevBaseline) => {
+        const currentEnergy = powerData.energy;
+        const baselineEnergy = prevBaseline[deviceId];
+
+        // 기준값이 없는 경우 - 기준값만 설정하고 요금 계산은 하지 않음
+        if (baselineEnergy === undefined) {
+          console.log(`📊 기기 ${eventData.deviceName} 기준값 설정: ${currentEnergy} Wh`);
+          console.log(`🆕 새로운 기기이거나 전날 누적값이 없어서 현재값을 기준값으로 설정`);
+          console.log(`💰 기준값 설정이므로 요금 계산은 하지 않음 (0원에서 시작)`);
+
+          const newBaseline = {
+            ...prevBaseline,
+            [deviceId]: currentEnergy,
+          };
+
+          const today = new Date().toDateString();
+          localStorage.setItem(
+            "deviceEnergyBaseline",
+            JSON.stringify({
+              data: newBaseline,
+              date: today,
+            })
+          );
+
+          return newBaseline;
+        }
+
+        // 차이값 계산
+        const energyDiff = currentEnergy - baselineEnergy;
+
+        if (energyDiff > 0) {
+          console.log(`📈 기기 ${eventData.deviceName} 에너지 증가: ${energyDiff} Wh`);
+          console.log(`📊 기준값: ${baselineEnergy} Wh → 현재값: ${currentEnergy} Wh`);
+
+          const UNIT_PRICE = 120;
+          const energyDiffKwh = energyDiff / 1000;
+          const costDiff = energyDiffKwh * UNIT_PRICE;
+
+          console.log(`💰 추가 요금: ${costDiff.toFixed(2)}원`);
+
+          // 실시간 요금에 추가
+          setRealTimePrice((prevPrice: number) => {
+            const newPrice = prevPrice + costDiff;
+            console.log(`💳 실시간 요금 업데이트: ${prevPrice.toFixed(2)}원 → ${newPrice.toFixed(2)}원`);
+
             const today = new Date().toDateString();
             localStorage.setItem(
               "realTimePrice",
               JSON.stringify({
-                price: eventData.currentPrice,
+                price: newPrice,
                 date: today,
               })
             );
-          }
-        } catch (error) {
-          console.error("❌ SSE 이벤트 파싱 오류:", error);
-        }
-      };
 
-      // 에러 발생 시 호출
-      eventSource.onerror = (error) => {
-        console.error("❌ SSE 연결 에러:", error);
-        console.log("🔗 SSE 연결 상태:", eventSource.readyState);
+            return newPrice;
+          });
 
-        if (import.meta.env.DEV) {
-          console.log(
-            "💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다."
+          // 기준값을 현재값으로 업데이트
+          const newBaseline = {
+            ...prevBaseline,
+            [deviceId]: currentEnergy,
+          };
+
+          const today = new Date().toDateString();
+          localStorage.setItem(
+            "deviceEnergyBaseline",
+            JSON.stringify({
+              data: newBaseline,
+              date: today,
+            })
           );
-          console.log("🚀 실제 테스트는 배포 환경에서 해주세요!");
-        } else if (sseRetryCount < maxRetries) {
-          console.log(
-            `🔄 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`
-          );
-          setSseRetryCount((prev) => prev + 1);
 
-          // 3초 후 재연결 시도
-          setTimeout(() => {
-            initializeSSE();
-          }, 3000);
-        } else {
-          console.log("❌ SSE 재연결 최대 시도 횟수 초과");
+          return newBaseline;
+        } else if (energyDiff < 0) {
+          // 에너지 값이 감소한 경우
+          console.log(`⚠️ 기기 ${eventData.deviceName} 에너지 값 감소 감지: ${energyDiff} Wh`);
+          console.log(`🔄 기준값을 현재값으로 재설정: ${baselineEnergy} → ${currentEnergy}`);
+
+          const newBaseline = {
+            ...prevBaseline,
+            [deviceId]: currentEnergy,
+          };
+
+          const today = new Date().toDateString();
+          localStorage.setItem(
+            "deviceEnergyBaseline",
+            JSON.stringify({
+              data: newBaseline,
+              date: today,
+            })
+          );
+
+          return newBaseline;
         }
 
-        eventSource.close();
-      };
+        return prevBaseline;
+      });
 
-      // 컴포넌트 언마운트 시 연결 종료
-      return () => {
-        eventSource.close();
-      };
+      setDevicePowerData((prev) => {
+        const newData = {
+          ...prev,
+          [deviceId]: {
+            energy: powerData.energy,
+            power: powerData.power,
+            deviceName: eventData.deviceName,
+            lastUpdated: eventData.timestamp,
+          },
+        };
+
+        const today = new Date().toDateString();
+        localStorage.setItem(
+          "devicePowerData",
+          JSON.stringify({
+            data: newData,
+            date: today,
+          })
+        );
+
+        return newData;
+      });
+    }
+
+    // 실시간 전력량/금액 업데이트 처리
+    if (eventData.type === "power_usage_update") {
+      console.log(`💰 실시간 요금 업데이트: ${eventData.currentPrice}원`);
+      setRealTimePrice(eventData.currentPrice);
+
+      const today = new Date().toDateString();
+      localStorage.setItem(
+        "realTimePrice",
+        JSON.stringify({
+          price: eventData.currentPrice,
+          date: today,
+        })
+      );
+    }
+  };
+
+  // 기존 직접 SSE 연결 (폴백용)
+  const initializeDirectSSE = async () => {
+    console.log("🔄 직접 SSE 연결 시작 (Shared Worker 폴백)");
+
+    const cookies = document.cookie.split(";").reduce(
+      (acc, cookie) => {
+        const [key, value] = cookie.trim().split("=");
+        acc[key] = value;
+        return acc;
+      },
+      {} as Record<string, string>
+    );
+
+    let locationId = cookies["locationId"];
+
+    // 쿠키에 locationId가 없으면 사용자 정보에서 가져오기
+    if (!locationId) {
+      try {
+        const { default: axios } = await import("axios");
+        const userHttpClient = axios.create({
+          baseURL: import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io",
+          timeout: 10000,
+          headers: {
+            "Content-Type": "application/json",
+          },
+          withCredentials: true,
+        });
+
+        const userResponse = await userHttpClient.get("/api/v1/users/me");
+        locationId = userResponse.data.data?.locationId;
+
+        if (!locationId) {
+          console.warn("사용자 정보에서도 locationId를 찾을 수 없습니다.");
+          return;
+        }
+      } catch (error) {
+        console.error("사용자 정보 조회 실패:", error);
+        return;
+      }
+    }
+
+    // EventSource 인스턴스 생성
+    const sseUrl = `/smart/events?locationId=${locationId}`;
+    console.log("🔗 직접 SSE 연결 시도:", sseUrl);
+
+    setSseConnectionStatus('connecting');
+    const eventSource = new EventSource(sseUrl);
+    eventSourceRef.current = eventSource;
+
+    // 연결 성공 시 호출
+    eventSource.onopen = () => {
+      console.log("✅ 직접 SSE 연결 성공!");
+      setSseRetryCount(0);
+      setSseConnectionStatus('connected');
+      setLastSSEEventTime(Date.now());
     };
 
-    initializeSSE();
-  }, [sseRetryCount]); // sseRetryCount 변경 시 재실행
+    // 메시지 수신 시 호출
+    eventSource.onmessage = (event) => {
+      console.log("📨 직접 SSE 메시지 수신:", event.data);
+      setLastSSEEventTime(Date.now());
+
+      try {
+        const eventData = JSON.parse(event.data);
+        handleSSEEvent(eventData);
+      } catch (error) {
+        console.error("❌ 직접 SSE 이벤트 파싱 오류:", error);
+      }
+    };
+
+    // 에러 발생 시 호출
+    eventSource.onerror = (error) => {
+      console.error("❌ 직접 SSE 연결 에러:", error);
+      setSseConnectionStatus('disconnected');
+
+      if (import.meta.env.DEV) {
+        console.log("💡 로컬 환경에서는 SSE 서버가 없어서 연결 실패가 정상입니다.");
+      } else if (sseRetryCount < maxRetries) {
+        console.log(`🔄 직접 SSE 재연결 시도 (${sseRetryCount + 1}/${maxRetries})`);
+        setSseRetryCount((prev) => prev + 1);
+
+        setTimeout(() => {
+          initializeDirectSSE();
+        }, 3000);
+      } else {
+        console.log("❌ 직접 SSE 재연결 최대 시도 횟수 초과");
+      }
+
+      eventSource.close();
+      eventSourceRef.current = null;
+    };
+
+    // 정리 함수
+    return () => {
+      eventSource.close();
+      eventSourceRef.current = null;
+      setSseConnectionStatus('disconnected');
+    };
+  };
 
   // API 훅들 사용
   const { data: currentUser, error: userError } = useCurrentUser();
@@ -1234,25 +1676,30 @@ export default function Home() {
                   <CardTitle
                     icon={cardData[currentSlide].icon}
                     title={
-                      realTimePrice > 0
+                      Object.keys(devicePowerData).length > 0 || Object.keys(deviceEnergyBaseline).length > 0 || realTimePrice > 0
                         ? "실시간 누적 요금"
                         : cardData[currentSlide].title
                     }
                   />
-                  {realTimePrice > 0 && (
-                    <div
-                      style={{
-                        position: "absolute",
-                        top: "0",
-                        right: "20px",
-                        width: "8px",
-                        height: "8px",
-                        borderRadius: "50%",
-                        backgroundColor: "#10b981",
-                        animation: "pulse 2s infinite",
-                      }}
-                    />
-                  )}
+                  {/* SSE 연결 상태 인디케이터 */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "0",
+                      right: "20px",
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      backgroundColor:
+                        sseConnectionStatus === 'connected' ? "#10b981" :
+                        sseConnectionStatus === 'connecting' ? "#f59e0b" : "#ef4444",
+                      animation: sseConnectionStatus === 'connected' && realTimePrice > 0 ? "pulse 2s infinite" : "none",
+                    }}
+                    title={
+                      sseConnectionStatus === 'connected' ? "실시간 연결됨" :
+                      sseConnectionStatus === 'connecting' ? "연결 중..." : "연결 끊어짐"
+                    }
+                  />
                 </div>
 
                 {/* 금액 - API 데이터 사용 */}
