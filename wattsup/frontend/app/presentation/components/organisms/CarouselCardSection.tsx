@@ -168,7 +168,6 @@ export default function CarouselCardSection({
           display: "flex",
           alignItems: "center",
           paddingTop: "10px",
-          position: "relative",
         }}
       >
         <div
@@ -204,7 +203,6 @@ export default function CarouselCardSection({
           )}
         </div>
       </div>
-
     </>
   );
 }

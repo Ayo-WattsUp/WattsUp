@@ -12,7 +12,7 @@ export default function RecommendAlert({
   buttonText,
   onButtonClick,
   onClose,
-  className = ""
+  className = "",
 }: RecommendAlertProps) {
   return (
     <div
@@ -38,8 +38,15 @@ export default function RecommendAlert({
         }}
       >
         {text}
-      </p>
-      <div style={{ display: "flex", alignSelf: "flex-end", gap: "8px", alignItems: "center" }}>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          alignSelf: "flex-end",
+          gap: "8px",
+          alignItems: "center",
+        }}
+      >
         {onClose && (
           <button
             onClick={onClose}
