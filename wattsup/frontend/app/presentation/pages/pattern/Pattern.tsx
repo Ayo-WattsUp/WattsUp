@@ -43,6 +43,7 @@ import {
 } from "../../../shared/utils/patternUtils";
 import { useMonthlyDataConverter } from "../../../features/consumption/application/hooks/useMonthlyDataConverter";
 import { usePatternAnalysis } from "../../../features/consumption/application/hooks/usePatternAnalysis";
+import { usePatternUIState } from "../../../features/consumption/application/hooks/usePatternUIState";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -54,11 +55,6 @@ export default function ConsumptionPattern() {
     calculateMaxUsage,
     getCurrentMonthInfo,
   } = useMonthlyDataConverter();
-  // 토글 스위치 상태 관리 (새로고침 시 항상 기간별 탭으로 초기화)
-  const [viewMode, setViewMode] = useState<"left" | "right">("left");
-
-  // 기기 선택 상태 관리 (deviceId로 변경)
-  const [selectedDeviceId, setSelectedDeviceId] = useState<number | null>(null);
 
   // 기기 데이터 가져오기
   const {
@@ -66,6 +62,13 @@ export default function ConsumptionPattern() {
     loading: appliancesLoading,
     fetchAppliances,
   } = useAppliances();
+
+  // UI 상태는 훅으로 분리 관리
+  const { viewMode, setViewMode, selectedDeviceId, setSelectedDeviceId } =
+    usePatternUIState({
+      appliancesCount: appliances?.length ?? 0,
+      appliances: appliances ?? [],
+    });
 
   // Power Deltas 요청 객체 메모이제이션
   const powerDeltasRequest = useMemo(() => ({ days: 10 }), []);
@@ -283,27 +286,7 @@ export default function ConsumptionPattern() {
     analyzeDevice,
   ]); // viewMode 변경 시 실행
 
-  // 새로고침 시 항상 기간별 탭으로 초기화
-  useEffect(() => {
-    setViewMode("left");
-  }, []); // 컴포넌트 마운트 시 한 번만 실행
-
-  // 에어컨을 우선 선택으로 설정 (기기별 탭 진입 시)
-  useEffect(() => {
-    if (appliances.length > 0 && !selectedDeviceId) {
-      // 에어컨을 우선 찾기
-      const airConditioner = appliances.find(
-        (device) =>
-          device.category.toLowerCase().includes("airconditioner") ||
-          device.category.toLowerCase().includes("air_conditioner") ||
-          device.category.toLowerCase().includes("에어컨")
-      );
-
-      // 에어컨이 있으면 에어컨 선택, 없으면 첫 번째 기기 선택
-      const deviceToSelect = airConditioner || appliances[0];
-      setSelectedDeviceId(deviceToSelect.deviceId);
-    }
-  }, [appliances, selectedDeviceId]);
+  // (초기화/초기선택 이펙트는 usePatternUIState로 이동)
 
   // 로컬 변환 함수는 훅으로 이동됨
 
