@@ -215,6 +215,17 @@ export default function ConsumptionPattern() {
     };
   }, [devicePatternAnalysis]);
 
+  // 기준 날짜 계산 (어제까지 일주일)
+  const dateRange = useMemo(() => {
+    const today = new Date();
+    const endDate = new Date(today);
+    endDate.setDate(today.getDate() - 1); // 어제
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - 7); // 일주일 전
+    const fmt = (d: Date) => `${d.getMonth() + 1}.${d.getDate()}`;
+    return `${fmt(startDate)} - ${fmt(endDate)}`;
+  }, []);
+
   return (
     <div
       style={{
@@ -225,8 +236,59 @@ export default function ConsumptionPattern() {
         overflow: "hidden",
       }}
     >
-      {/* 1. 토글 영역 - 60px 높이, 10px 패딩 */}
-      <ToggleSwitchHeader viewMode={viewMode} setViewMode={setViewMode} />
+      {/* 1. 헤더 영역 - 제목과 토글 */}
+      <div
+        style={{
+          width: "360px",
+          height: "80px",
+          padding: "16px 10px",
+          boxSizing: "border-box",
+          backgroundColor: "transparent",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        {/* 왼쪽: 제목 영역 */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+          }}
+        >
+          <div
+            style={{
+              fontSize: "20px",
+              fontFamily: "Paperlogy-6SemiBold",
+              fontWeight: "600",
+              color: "#1f2937",
+              lineHeight: "1.2",
+            }}
+          >
+            {viewMode === "left" ? "내 기기 사용 패턴" : "기기별 사용 패턴"}
+          </div>
+          <div
+            style={{
+              fontSize: "14px",
+              fontFamily: "Paperlogy-4Regular",
+              fontWeight: "400",
+              color: "#6b7280",
+              lineHeight: "1.2",
+            }}
+          >
+            기준 {dateRange}
+          </div>
+        </div>
+
+        {/* 오른쪽: 토글 스위치 */}
+        <ToggleSwitch
+          leftLabel="내 기기"
+          rightLabel="기기별"
+          activeOption={viewMode}
+          onToggle={setViewMode}
+        />
+      </div>
 
       {viewMode === "left" ? (
         <PeriodBasedView

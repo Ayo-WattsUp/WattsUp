@@ -1,6 +1,5 @@
 import AppliancesButtonsBlock from "./AppliancesButtonsBlock";
 import RecommendAlertContainer from "./RecommendAlertContainer";
-import DeviceAnalysisHeader from "./DeviceAnalysisHeader";
 import {
   DeviceListEmpty,
   DeviceAnalysisEmptyTitle,
@@ -80,8 +79,6 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
         <RecommendAlertContainer
           selectedDeviceCategory={selectedDevice?.category || null}
         />
-
-        <DeviceAnalysisHeader hasDevices={appliances.length > 0} />
 
         {appliances.length === 0 ? (
           <>
