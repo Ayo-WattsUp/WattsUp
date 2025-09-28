@@ -30,7 +30,7 @@ export default function PeriodHourlyChartBlock({
         data={data}
         maxUsage={maxUsage}
         monthName={monthName}
-        today={today}
+        today={typeof today === 'string' ? parseInt(today, 10) : today}
       />
       {forecastLoading && (
         <div

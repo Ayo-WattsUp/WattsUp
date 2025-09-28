@@ -46,8 +46,9 @@ export default function DeviceUsageButtons({
     );
   })();
 
-  const efficiency =
-    deviceWeeklyUsage?.efficiency ?? devicePatternAnalysis.efficiency;
+  const efficiency = String(
+    deviceWeeklyUsage?.efficiency ?? devicePatternAnalysis.efficiency
+  );
   const peakTime =
     deviceWeeklyUsage?.peakHour !== undefined
       ? formatHourToAmPmDetailed(deviceWeeklyUsage.peakHour)
