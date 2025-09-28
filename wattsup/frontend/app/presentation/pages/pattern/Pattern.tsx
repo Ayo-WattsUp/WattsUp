@@ -13,6 +13,8 @@ import DeviceAnalysisCards from "../../components/molecules/DeviceAnalysisCards"
 import RecommendAlert from "../../components/organisms/RecommendAlert";
 import WeeklyCalendar from "../../components/molecules/WeeklyCalendar";
 import HamsterWheel from "../../components/molecules/HamsterWheel";
+import WeeklyCalendarBlock from "../../components/organisms/WeeklyCalendarBlock";
+import HamsterWheelCard from "../../components/organisms/HamsterWheelCard";
 import { mockMonthlyReportData } from "../../../shared/data/mockData";
 import type { MonthlyReportResponse } from "../../../shared/types/chartTypes";
 import {
@@ -371,26 +373,7 @@ export default function ConsumptionPattern() {
               justifyContent: "center",
             }}
           >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                borderRadius: "8px",
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                  width: "100%",
-                  height: "100%",
-                }}
-              >
-                <HamsterWheel averageHours={stableHouseWeeklyHours} />
-              </div>
-            </div>
+            <HamsterWheelCard averageHours={stableHouseWeeklyHours} />
           </div>
 
           {/* 5. 피크 데이 달력 영역 - 300px 높이, 10px 패딩 */}
@@ -404,23 +387,11 @@ export default function ConsumptionPattern() {
               display: "flex",
             }}
           >
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                borderRadius: "8px",
-                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
-                overflow: "hidden",
-              }}
-            >
-              <WeeklyCalendar
-                peakDay={
-                  weeklyAnalysis?.peakDay.date
-                    ? formatDateToDayOfWeek(weeklyAnalysis.peakDay.date)
-                    : patternAnalysis.mostUsedDay.day
-                }
-              />
-            </div>
+            <WeeklyCalendarBlock
+              weeklyAnalysis={weeklyAnalysis}
+              patternMostUsedDay={patternAnalysis.mostUsedDay.day}
+              formatDateToDayOfWeek={formatDateToDayOfWeek}
+            />
           </div>
 
           {/* 6. 그래프 영역 - 315px 높이, 10px 패딩 */}
@@ -784,17 +755,7 @@ export default function ConsumptionPattern() {
                     justifyContent: "center",
                   }}
                 >
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      borderRadius: "8px",
-                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.05)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <HamsterWheel averageHours={stableDeviceWeeklyHours} />
-                  </div>
+                  <HamsterWheelCard averageHours={stableDeviceWeeklyHours} />
                 </div>
 
                 {/* 5. 기기별 종합 차트 - 315px 높이, 10px 패딩 */}
