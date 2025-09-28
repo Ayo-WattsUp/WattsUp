@@ -31,7 +31,20 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       border: "1px solid rgba(255, 255, 255, 0.2)",
       cursor: "pointer",
       transition: "transform 0.2s ease, box-shadow 0.2s ease",
+      // 브라우저 기본 효과 제거
+      outline: "none",
+      WebkitTapHighlightColor: "transparent",
+      WebkitUserSelect: "none",
+      MozUserSelect: "none",
+      msUserSelect: "none",
+      userSelect: "none",
+      WebkitAppearance: "none",
+      MozAppearance: "none",
+      appearance: "none",
     }}
+    tabIndex={0} // 키보드 접근성을 위해 추가
+    onFocus={(e) => (e.target.style.outline = "none")}
+    onMouseDown={(e) => e.preventDefault()}
     onMouseEnter={(e) => {
       e.currentTarget.style.transform = "translateY(-2px)";
       e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.15)";
