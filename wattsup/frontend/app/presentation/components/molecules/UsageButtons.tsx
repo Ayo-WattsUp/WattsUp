@@ -121,7 +121,7 @@ export default function UsageButtons({
         {
           label: "주 이용 시간",
           value: peakTime,
-          backgroundColor: "#020950", // 요청된 색상
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
         },
       ]
     : [
@@ -143,7 +143,7 @@ export default function UsageButtons({
         {
           label: "주 이용 시간",
           value: peakTime,
-          backgroundColor: "#020950", // 요청된 색상
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
         },
       ];
 
