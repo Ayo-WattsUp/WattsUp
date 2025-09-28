@@ -22,7 +22,11 @@ const ApplianceButton = ({
       width: "65px",
       height: "65px",
       borderRadius: "50%",
-      backgroundColor: disabled ? "#f3f4f6" : isSelected ? "#2196F3" : "white",
+      backgroundColor: disabled
+        ? "#f3f4f6"
+        : isSelected
+          ? "rgb(28, 137, 255)"
+          : "white",
       border: "none",
       display: "flex",
       flexDirection: "column",
@@ -30,12 +34,24 @@ const ApplianceButton = ({
       justifyContent: "center",
       gap: "0px",
       cursor: disabled ? "not-allowed" : "pointer",
-      transition: "all 0.2s ease",
+      transition: "all 0.3s ease",
       boxShadow: disabled ? "none" : "0 2px 4px rgba(0, 0, 0, 0.1)",
       transform: "none",
       flexShrink: 0,
       opacity: disabled ? 0.5 : 1,
+      // 브라우저 기본 효과 제거
+      outline: "none",
+      WebkitTapHighlightColor: "transparent",
+      WebkitUserSelect: "none",
+      MozUserSelect: "none",
+      msUserSelect: "none",
+      userSelect: "none",
+      WebkitAppearance: "none",
+      MozAppearance: "none",
+      appearance: "none",
     }}
+    onFocus={(e) => (e.target.style.outline = "none")}
+    onMouseDown={(e) => e.preventDefault()}
   >
     {icon}
   </button>
@@ -70,7 +86,11 @@ export default function AppliancesButtons({
     isSelected: boolean,
     disabled: boolean = false
   ) => {
-    const iconColor = disabled ? "#9ca3af" : isSelected ? "white" : "#2196F3";
+    const iconColor = disabled
+      ? "#9ca3af"
+      : isSelected
+        ? "white"
+        : "rgb(28, 137, 255)";
     const iconSize = 32;
 
     switch (category) {
