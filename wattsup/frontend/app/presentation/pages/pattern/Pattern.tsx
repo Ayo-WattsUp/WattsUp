@@ -28,13 +28,8 @@ import {
   calculateMaxUsage,
   getCurrentMonthInfo,
 } from "../../../shared/utils/monthlyDataConverter";
-import { useForecast } from "../../../features/home/application/hooks/useForecast";
 import { ForecastAnalyzer } from "../../../features/home/application/services/ForecastAnalyzer";
 import { filterLast7DaysData } from "../../../shared/utils/dateUtils";
-import { useAppliances } from "../../../features/appliances/application/hooks/useAppliances";
-import { usePowerDeltas } from "../../../features/home/application/hooks/usePowerDeltas";
-import { useOperations } from "../../../features/home/application/hooks/useOperations";
-// import { useConsumptionReport } from "../../../features/reports/application/hooks/useReports";
 import {
   getMonthlyDays,
   getBackgroundImage,
@@ -44,6 +39,7 @@ import {
 import { useMonthlyDataConverter } from "../../../features/consumption/application/hooks/useMonthlyDataConverter";
 import { usePatternAnalysis } from "../../../features/consumption/application/hooks/usePatternAnalysis";
 import { usePatternUIState } from "../../../features/consumption/application/hooks/usePatternUIState";
+import { useConsumptionDataFetcher } from "../../../features/consumption/application/hooks/useConsumptionDataFetcher";
 
 // 유틸 함수는 shared/utils/patternUtils 에서 import
 
@@ -56,12 +52,27 @@ export default function ConsumptionPattern() {
     getCurrentMonthInfo,
   } = useMonthlyDataConverter();
 
-  // 기기 데이터 가져오기
+  // API 요청/데이터는 훅으로 분리 관리
   const {
     appliances,
-    loading: appliancesLoading,
+    appliancesLoading,
     fetchAppliances,
-  } = useAppliances();
+    weeklyAnalysis,
+    powerDeltasLoading,
+    powerDeltasError,
+    calculateDevicePeakDay,
+    generateDeviceChartData,
+    monthlyPowerDeltasData,
+    monthlyPowerDeltasLoading,
+    forecastData,
+    forecastLoading,
+    operationsData,
+    houseWeeklyUsage,
+    deviceWeeklyUsage,
+    availableDevices,
+    operationsLoading,
+    analyzeDevice,
+  } = useConsumptionDataFetcher({ houseId: "H019" });
 
   // UI 상태는 훅으로 분리 관리
   const { viewMode, setViewMode, selectedDeviceId, setSelectedDeviceId } =
@@ -70,72 +81,11 @@ export default function ConsumptionPattern() {
       appliances: appliances ?? [],
     });
 
-  // Power Deltas 요청 객체 메모이제이션
-  const powerDeltasRequest = useMemo(() => ({ days: 10 }), []);
-
-  // PowerDeltas 요청 객체 메모이제이션 (월별 차트용)
-  const monthlyPowerDeltasRequest = useMemo(() => {
-    const days = getMonthlyDays();
-    console.log(`📅 월별 차트용 PowerDeltas 요청: ${days}일간 데이터`);
-    return { days };
-  }, []);
-
-  // Power Deltas 데이터 가져오기 (8일 데이터로 요청)
-  const {
-    weeklyAnalysis,
-    isLoading: powerDeltasLoading,
-    error: powerDeltasError,
-    calculateDevicePeakDay,
-    generateDeviceChartData,
-  } = usePowerDeltas(powerDeltasRequest);
-
-  // PowerDeltas 데이터 가져오기 (월별 차트용)
-  const { data: monthlyPowerDeltasData, isLoading: monthlyPowerDeltasLoading } =
-    usePowerDeltas(monthlyPowerDeltasRequest);
-
-  // Operations 요청 객체 메모이제이션 (주간 분석용 - 날짜가 바뀔 때마다 새로 요청)
-  const operationsRequest = useMemo(
-    () => ({ days: 10 }),
-    [new Date().toDateString()]
+  // 선택된 기기 정보 가져오기
+  const selectedDevice = useMemo(
+    () => appliances.find((d) => d.deviceId === selectedDeviceId) || null,
+    [appliances, selectedDeviceId]
   );
-
-  // 예측 데이터 가져오기
-  const { data: forecastData, isLoading: forecastLoading } =
-    useForecast("H019");
-
-  // Operations 데이터 가져오기 (주간 평균 시간용)
-  const {
-    data: operationsData,
-    houseWeeklyUsage,
-    deviceWeeklyUsage,
-    availableDevices,
-    isLoading: operationsLoading,
-    analyzeDevice,
-  } = useOperations(operationsRequest);
-
-  // 당월 1일부터 어제까지의 일수 계산 (현재 사용되지 않음)
-  // const getMonthlyDays = () => {
-  //   const today = new Date();
-  //   const koreaToday = new Date(
-  //     today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
-  //   );
-  //   const firstDayOfMonth = new Date(
-  //     koreaToday.getFullYear(),
-  //     koreaToday.getMonth(),
-  //     1
-  //   );
-  //   const yesterday = new Date(koreaToday);
-  //   yesterday.setDate(yesterday.getDate() - 1);
-
-  //   const timeDiff = yesterday.getTime() - firstDayOfMonth.getTime();
-  //   const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1; // +1 to include first day
-  //   return Math.max(1, daysDiff); // 최소 1일
-  // };
-
-  // API 데이터 조회
-  // const monthlyDays = getMonthlyDays();
-  // const { data: monthlyReportData, isLoading: monthlyLoading, error: monthlyError } = useConsumptionReport(monthlyDays); // 기간별 탭용
-  // const { data: weeklyReportData, isLoading: weeklyLoading, error: weeklyError } = useConsumptionReport(7); // 기기별 탭용
 
   // 패턴 분석 훅 사용
   const {
@@ -158,140 +108,19 @@ export default function ConsumptionPattern() {
 
   // 상세 시간 포매터는 유틸에서 import 사용
 
-  // 훅이 제공한 값 사용 (로컬 계산 제거)
-
   // 오늘 날짜 기준 전날 계산 (한국 시간)
   const getYesterday = () => {
     const today = new Date();
-    // 한국 시간대로 오늘 날짜 가져오기
     const koreaToday = new Date(
       today.toLocaleString("en-US", { timeZone: "Asia/Seoul" })
     );
     const yesterday = new Date(koreaToday);
     yesterday.setDate(koreaToday.getDate() - 1);
-
-    // YYYY-MM-DD 형식으로 변환
     const year = yesterday.getFullYear();
     const month = String(yesterday.getMonth() + 1).padStart(2, "0");
     const day = String(yesterday.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
-
-  // baseDate 는 훅이 제공
-
-  // 시간을 오전/오후 형식으로 변환하는 함수 (버튼용 - 간단)
-  const formatHourToAmPmSimple = (hour: number): string => {
-    if (hour === 0) return "오전";
-    if (hour < 12) return "오전";
-    return "오후";
-  };
-
-  // 요일 변환 유틸은 import 사용
-
-  // 선택된 기기 정보 가져오기
-  const selectedDevice = appliances.find(
-    (device) => device.deviceId === selectedDeviceId
-  );
-
-  // 내 기기 카테고리와 API 기기 이름을 매칭하는 함수
-  // 기존 getApiDeviceByCategory 정의 삭제됨 - 훅에서 제공
-  // 기존 calculateDevicePattern 정의 삭제됨 - 훅에서 제공
-
-  // 개별 기기 패턴 계산
-  // 기존 calculateDevicePattern 정의 삭제됨 - 훅에서 제공
-
-  // 모든 기기에 대해 패턴 계산 (캐시에서 로드) - 한 번만 실행
-  // 훅(usePatternAnalysis)이 일괄 로드/계산을 담당하므로 이 블록은 제거합니다.
-
-  // 기기 선택 변경 시 추가 분석 (중복 방지)
-  useEffect(() => {
-    if (
-      !selectedDeviceId ||
-      availableDevices.length === 0 ||
-      appliances.length === 0
-    )
-      return;
-
-    const selectedDevice = appliances.find(
-      (device) => device.deviceId === selectedDeviceId
-    );
-    if (!selectedDevice) return;
-
-    // API 기기와 매칭
-    const matchedApiDevice = getApiDeviceByCategory(
-      selectedDevice.category,
-      availableDevices
-    );
-    if (!matchedApiDevice) {
-      console.warn(
-        `⚠️ ${selectedDevice.category} 카테고리에 매칭되는 API 기기를 찾을 수 없습니다.`
-      );
-      return;
-    }
-
-    // 이미 해당 기기의 데이터가 있으면 스킵 (중복 분석 방지)
-    if (
-      deviceWeeklyUsage &&
-      deviceWeeklyUsage.deviceId === matchedApiDevice.deviceId
-    ) {
-      return;
-    }
-
-    console.log(
-      `🔄 선택된 기기 분석: ${selectedDevice.category} → ${matchedApiDevice.name} (${matchedApiDevice.deviceId})`
-    );
-
-    // 실제 API 기기로 분석 실행
-    analyzeDevice(matchedApiDevice.deviceId);
-  }, [
-    selectedDeviceId,
-    availableDevices.length,
-    appliances.length,
-    getApiDeviceByCategory,
-    deviceWeeklyUsage,
-    analyzeDevice,
-  ]); // 의존성 추가
-
-  // 기기별 탭으로 전환 시 선택된 기기 분석 강제 실행
-  useEffect(() => {
-    if (
-      viewMode === "right" &&
-      selectedDeviceId &&
-      availableDevices.length > 0 &&
-      appliances.length > 0
-    ) {
-      const selectedDevice = appliances.find(
-        (device) => device.deviceId === selectedDeviceId
-      );
-      if (!selectedDevice) return;
-
-      const matchedApiDevice = getApiDeviceByCategory(
-        selectedDevice.category,
-        availableDevices
-      );
-      if (!matchedApiDevice) return;
-
-      // 기기별 탭으로 전환할 때마다 분석 실행 (강제)
-      console.log(
-        `🔄 기기별 탭 전환 - 기기 분석 강제 실행: ${selectedDevice.category} → ${matchedApiDevice.name}`
-      );
-      analyzeDevice(matchedApiDevice.deviceId);
-    }
-  }, [
-    viewMode,
-    selectedDeviceId,
-    availableDevices.length,
-    appliances.length,
-    getApiDeviceByCategory,
-    analyzeDevice,
-  ]); // viewMode 변경 시 실행
-
-  // (초기화/초기선택 이펙트는 usePatternUIState로 이동)
-
-  // 로컬 변환 함수는 훅으로 이동됨
-
-  // 예측 데이터를 포함한 월별 차트 데이터 생성 함수
-  // 로컬 변환 함수는 훅으로 이동됨 (잔여 블록 제거)
 
   // 실제 누적 데이터 생성 - PowerDeltas API 데이터 + 예측 데이터 사용 또는 목업 데이터 폴백
   const monthlyData = useMemo(
