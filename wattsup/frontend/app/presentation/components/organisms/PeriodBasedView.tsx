@@ -119,43 +119,74 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         )}
       </div>
 
+      {/* 주 이용 시간과 피크데이 카드를 같은 라인에 배치 */}
       <div
         style={{
           width: "360px",
-          height: "280px",
+          display: "flex",
+          gap: "10px",
           paddingLeft: "10px",
           paddingRight: "10px",
           backgroundColor: "transparent",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          marginBottom: "10px",
+          marginTop: "15px",
         }}
       >
+        {/* 주 이용 시간 카드 */}
         <div
           style={{
-            width: "100%",
-            height: "100%",
-            position: "relative",
+            width: "170px",
+            height: "160px",
+            backgroundColor: "transparent",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: "8px",
-            boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-            overflow: "hidden",
           }}
         >
-          <BackgroundHero
-            imageName={
-              weeklyAnalysis?.primaryUsageHour !== undefined
-                ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
-                : "afternoon.png"
-            }
-            title="주 이용 시간"
-            centerText={
-              weeklyAnalysis
-                ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-                : "오후 3시"
-            }
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              position: "relative",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "8px",
+              boxShadow: "0 2px 8px rgba(0,0,0,.05)",
+              overflow: "hidden",
+            }}
+          >
+            <BackgroundHero
+              imageName={
+                weeklyAnalysis?.primaryUsageHour !== undefined
+                  ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
+                  : "afternoon.png"
+              }
+              title="주 이용 시간"
+              centerText={
+                weeklyAnalysis
+                  ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
+                  : "오후 3시"
+              }
+            />
+          </div>
+        </div>
+
+        {/* 피크데이 카드 */}
+        <div
+          style={{
+            width: "170px",
+            height: "160px",
+            backgroundColor: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <WeeklyCalendarBlock
+            weeklyAnalysis={weeklyAnalysis}
+            patternMostUsedDay={patternMostUsedDay}
+            formatDateToDayOfWeek={formatDateToDayOfWeek}
           />
         </div>
       </div>
@@ -170,6 +201,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          marginTop: "20px",
+          marginBottom: "15px",
         }}
       >
         <HamsterWheelCard averageHours={stableHouseWeeklyHours} />
@@ -183,23 +216,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
-        }}
-      >
-        <WeeklyCalendarBlock
-          weeklyAnalysis={weeklyAnalysis}
-          patternMostUsedDay={patternMostUsedDay}
-          formatDateToDayOfWeek={formatDateToDayOfWeek}
-        />
-      </div>
-
-      <div
-        style={{
-          width: "360px",
-          height: "300px",
-          padding: "10px",
-          boxSizing: "border-box",
-          backgroundColor: "transparent",
-          display: "flex",
+          marginTop: "5px",
+          marginBottom: "20px",
         }}
       >
         <div
@@ -210,6 +228,7 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
             borderRadius: "8px",
             boxShadow: "0 2px 8px rgba(0,0,0,.05)",
             overflow: "hidden",
+            background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
           }}
         >
           <PeriodHourlyChartBlock

@@ -21,8 +21,9 @@ export default function RecommendAlertContainer({
   return (
     <div style={{ width: "360px", margin: "10px 0" }}>
       <RecommendAlert
-        text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
-        buttonText="바로 보기"
+        text="노후화가 예상되는 기기입니다."
+        text2="기기 추천을 받으시겠습니까?"
+        buttonText="추천 받기"
         onButtonClick={() => {
           window.location.href = `/recommend?productId=2052`;
         }}

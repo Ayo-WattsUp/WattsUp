@@ -16,7 +16,7 @@ export default function DeviceStatusSection({
   tvHasEnergy,
 }: Props) {
   return (
-    <div style={{ paddingLeft: "30px", paddingRight: "30px", height: "300px" }}>
+    <div style={{ paddingLeft: "30px", paddingRight: "30px", height: "280px" }}>
       {isLoadingDevices ? (
         <div
           style={{

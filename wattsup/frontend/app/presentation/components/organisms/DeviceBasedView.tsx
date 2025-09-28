@@ -9,6 +9,8 @@ import {
 import DeviceUsageButtons from "./DeviceUsageButtons";
 import HamsterWheelCard from "./HamsterWheelCard";
 import DeviceChartTotalBlock from "./DeviceChartTotalBlock";
+import BackgroundHero from "./BackgroundHero";
+import WeeklyCalendarBlock from "./WeeklyCalendarBlock";
 import { getBackgroundImage } from "../../../shared/utils/patternUtils";
 
 interface DeviceBasedViewProps {
@@ -35,6 +37,7 @@ interface DeviceBasedViewProps {
   deviceWeeklyUsage?: { peakHour?: number } | null;
   weeklyAnalysis?: { primaryUsageHour: number } | null;
   stableDeviceWeeklyHours: number;
+  formatDateToDayOfWeek: (dateString: string) => string;
 }
 
 export default function DeviceBasedView(props: DeviceBasedViewProps) {
@@ -54,6 +57,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
     deviceWeeklyUsage,
     weeklyAnalysis,
     stableDeviceWeeklyHours,
+    formatDateToDayOfWeek,
   } = props;
 
   return (
@@ -113,85 +117,65 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
               />
             </div>
 
+            {/* 주 이용 시간 카드만 표시 */}
             <div
               style={{
                 width: "360px",
-                height: "280px",
+                display: "flex",
+                justifyContent: "center",
                 paddingLeft: "10px",
                 paddingRight: "10px",
                 backgroundColor: "transparent",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
+                marginBottom: "10px",
+                marginTop: "15px",
               }}
             >
+              {/* 주 이용 시간 카드 */}
               <div
                 style={{
                   width: "100%",
                   height: "100%",
-                  position: "relative",
+                  backgroundColor: "transparent",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: "8px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-                  overflow: "hidden",
                 }}
               >
-                <img
-                  src={`/images/${(() => {
-                    const peakHour =
-                      deviceWeeklyUsage?.peakHour ??
-                      weeklyAnalysis?.primaryUsageHour;
-                    return peakHour !== undefined
-                      ? getBackgroundImage(peakHour)
-                      : "afternoon.png";
-                  })()}`}
-                  alt="주 이용 시간대"
+                <div
                   style={{
                     width: "100%",
                     height: "100%",
-                    objectFit: "cover",
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     borderRadius: "8px",
-                  }}
-                />
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "10px",
-                    left: "10px",
-                    fontSize: "20px",
-                    fontFamily: "Paperlogy-4Regular",
-                    fontWeight: 400,
-                    color: "#fff",
+                    boxShadow: "0 2px 8px rgba(0,0,0,.05)",
+                    overflow: "hidden",
                   }}
                 >
-                  주 이용 시간
-                </div>
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%,-50%)",
-                    fontSize: "36px",
-                    fontFamily: "Paperlogy-6SemiBold",
-                    fontWeight: 600,
-                    color: "#fff",
-                    textAlign: "center",
-                    textShadow:
-                      "0.5px 0.5px 0 #000,-0.5px -0.5px 0 #000,0.5px -0.5px 0 #000,-0.5px 0.5px 0 #000,0 0.5px 0 #000,0 -0.5px 0 #000,0.5px 0 0 #000,-0.5px 0 0 #000",
-                  }}
-                >
-                  {deviceWeeklyUsage
-                    ? formatHourToAmPmDetailed(
-                        deviceWeeklyUsage.peakHour as number
-                      )
-                    : weeklyAnalysis
-                      ? formatHourToAmPmDetailed(
-                          weeklyAnalysis.primaryUsageHour
-                        )
-                      : "오후 3시"}
+                  <BackgroundHero
+                    imageName={(() => {
+                      const peakHour =
+                        deviceWeeklyUsage?.peakHour ??
+                        weeklyAnalysis?.primaryUsageHour;
+                      return peakHour !== undefined
+                        ? getBackgroundImage(peakHour)
+                        : "afternoon.png";
+                    })()}
+                    title="주 이용 시간"
+                    centerText={
+                      deviceWeeklyUsage
+                        ? formatHourToAmPmDetailed(
+                            deviceWeeklyUsage.peakHour as number
+                          )
+                        : weeklyAnalysis
+                          ? formatHourToAmPmDetailed(
+                              weeklyAnalysis.primaryUsageHour
+                            )
+                          : "오후 3시"
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -206,6 +190,8 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                marginTop: "20px",
+                marginBottom: "15px",
               }}
             >
               <HamsterWheelCard averageHours={stableDeviceWeeklyHours} />
@@ -214,11 +200,13 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
             <div
               style={{
                 width: "360px",
-                height: "300px",
+                height: "350px",
                 padding: "10px",
                 boxSizing: "border-box",
                 backgroundColor: "transparent",
                 display: "flex",
+                marginTop: "5px",
+                marginBottom: "20px",
               }}
             >
               <DeviceChartTotalBlock

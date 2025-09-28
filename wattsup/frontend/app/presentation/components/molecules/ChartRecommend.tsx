@@ -6,6 +6,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
+import { TrendingUp } from "lucide-react";
 
 export default function ChartRecommenc() {
   // 제공된 TV 사용 패턴 데이터
@@ -133,9 +134,13 @@ export default function ChartRecommenc() {
           color: "#1F2937",
           marginBottom: "16px",
           fontFamily: "Paperlogy-5Medium",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
-        📈 소비자 패턴 기반 예측 사용 패턴
+        <TrendingUp size={20} color="#8B5FE8" />
+        소비자 패턴 기반 예측 사용 패턴
       </div>
 
       {/* 차트 */}
@@ -148,6 +153,9 @@ export default function ChartRecommenc() {
           flex: 1,
           minHeight: "200px",
           overflow: "hidden",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
