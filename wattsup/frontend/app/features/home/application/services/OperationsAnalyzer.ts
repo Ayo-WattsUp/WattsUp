@@ -1,31 +1,70 @@
-import type { OperationsData, HouseWeeklyUsage, DeviceWeeklyUsage } from "../../domain/Operations";
+import type {
+  OperationsData,
+  HouseWeeklyUsage,
+  DeviceWeeklyUsage,
+} from "../../domain/Operations";
+import { filterLast7DaysData } from "../../../../shared/utils/dateUtils";
 
 export class OperationsAnalyzer {
-  static calculateHouseWeeklyUsage(data: OperationsData[], userHouseId?: string): HouseWeeklyUsage {
-    const weeklyAverageHours = this.calculateWeeklyAverageHours(data, userHouseId);
+  static calculateHouseWeeklyUsage(
+    data: OperationsData[],
+    userHouseId?: string
+  ): HouseWeeklyUsage {
+    const weeklyAverageHours = this.calculateWeeklyAverageHours(
+      data,
+      userHouseId
+    );
     return { weeklyAverageHours };
   }
 
   // 내 기기 목록에 매칭되는 기기들만 필터링
   private static filterMyDevices(appliances: any[]): any[] {
-    const targetCategories = ['tv', 'washer', 'dryer', 'air conditioner', 'airconditioner'];
+    const targetCategories = [
+      "tv",
+      "washer",
+      "dryer",
+      "air conditioner",
+      "airconditioner",
+    ];
 
-    return appliances.filter(appliance => {
-      const name = appliance.name?.toLowerCase() || '';
-      return targetCategories.some(category => name.includes(category));
+    return appliances.filter((appliance) => {
+      const name = appliance.name?.toLowerCase() || "";
+      return targetCategories.some((category) => name.includes(category));
     });
   }
 
-  static calculateDeviceWeeklyUsage(data: OperationsData[], deviceId: string, userHouseId?: string): DeviceWeeklyUsage {
-    const weeklyAverageHours = this.calculateDeviceWeeklyAverageHours(data, deviceId, userHouseId);
+  static calculateDeviceWeeklyUsage(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId?: string
+  ): DeviceWeeklyUsage {
+    const weeklyAverageHours = this.calculateDeviceWeeklyAverageHours(
+      data,
+      deviceId,
+      userHouseId
+    );
     const peakHour = this.calculateDevicePeakHour(data, deviceId, userHouseId);
-    const mostUsedDay = this.calculateDeviceMostUsedDay(data, deviceId, userHouseId);
-    const efficiency = this.calculateDeviceEfficiency(data, deviceId, userHouseId);
-    const { chartData, dateRange } = this.calculateDeviceChartData(data, deviceId, userHouseId);
+    const mostUsedDay = this.calculateDeviceMostUsedDay(
+      data,
+      deviceId,
+      userHouseId
+    );
+    const efficiency = this.calculateDeviceEfficiency(
+      data,
+      deviceId,
+      userHouseId
+    );
+    const { chartData, dateRange } = this.calculateDeviceChartData(
+      data,
+      deviceId,
+      userHouseId
+    );
 
     // 기기 이름 찾기
     const userHouse = data[0]?.houses[0];
-    const device = userHouse?.appliances.find(app => app.deviceId === deviceId);
+    const device = userHouse?.appliances.find(
+      (app) => app.deviceId === deviceId
+    );
     const deviceName = device ? this.getDeviceCategory(device.name) : "기기";
 
     return {
@@ -36,82 +75,89 @@ export class OperationsAnalyzer {
       mostUsedDay,
       efficiency,
       chartData,
-      dateRange
+      dateRange,
     };
   }
 
-  private static calculateWeeklyAverageHours(data: OperationsData[], userHouseId: string = "H019"): number {
+  private static calculateWeeklyAverageHours(
+    data: OperationsData[],
+    userHouseId: string = "H019"
+  ): number {
     if (!data || data.length === 0) {
       throw new Error("분석할 데이터가 없습니다.");
     }
 
-    // 오늘 기준 바로 전날부터 7일간 데이터 필터링
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    const weeklyData = data.filter(day => {
-      const dayDate = new Date(day.timestamp);
-      return dayDate >= weekAgo && dayDate <= yesterday;
-    });
+    // 공통 함수를 사용하여 지난 7일간 데이터 필터링 (오늘 제외)
+    const weeklyData = filterLast7DaysData(data);
 
     if (weeklyData.length === 0) {
       throw new Error("분석할 주간 데이터가 없습니다.");
     }
 
     // 지정된 houseId의 집 찾기
-    const userHouse = weeklyData[0]?.houses.find(house => house.houseId === userHouseId);
+    const userHouse = weeklyData[0]?.houses.find(
+      (house) => house.houseId === userHouseId
+    );
     if (!userHouse) {
-      throw new Error(`houseId ${userHouseId}에 해당하는 집 데이터를 찾을 수 없습니다.`);
+      throw new Error(
+        `houseId ${userHouseId}에 해당하는 집 데이터를 찾을 수 없습니다.`
+      );
     }
 
     return this.calculateHouseWeeklyAverageHours(weeklyData, userHouseId);
   }
 
-  private static calculateDeviceWeeklyAverageHours(data: OperationsData[], deviceId: string, userHouseId: string = "H019"): number {
+  private static calculateDeviceWeeklyAverageHours(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId: string = "H019"
+  ): number {
     if (!data || data.length === 0) {
       throw new Error("분석할 데이터가 없습니다.");
     }
 
-    // 오늘 기준 바로 전날부터 7일간 데이터 필터링
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    const weeklyData = data.filter(day => {
-      const dayDate = new Date(day.timestamp);
-      return dayDate >= weekAgo && dayDate <= yesterday;
-    });
+    // 공통 함수를 사용하여 지난 7일간 데이터 필터링 (오늘 제외)
+    const weeklyData = filterLast7DaysData(data);
 
     if (weeklyData.length === 0) {
       throw new Error("분석할 주간 데이터가 없습니다.");
     }
 
     // 지정된 houseId의 집 찾기
-    const userHouse = weeklyData[0]?.houses.find(house => house.houseId === userHouseId);
+    const userHouse = weeklyData[0]?.houses.find(
+      (house) => house.houseId === userHouseId
+    );
     if (!userHouse) {
-      throw new Error(`houseId ${userHouseId}에 해당하는 집 데이터를 찾을 수 없습니다.`);
+      throw new Error(
+        `houseId ${userHouseId}에 해당하는 집 데이터를 찾을 수 없습니다.`
+      );
     }
 
-    return this.calculateSingleDeviceWeeklyAverageHours(weeklyData, userHouseId, deviceId);
+    return this.calculateSingleDeviceWeeklyAverageHours(
+      weeklyData,
+      userHouseId,
+      deviceId
+    );
   }
 
-  private static calculateHouseWeeklyAverageHours(weeklyData: OperationsData[], houseId: string): number {
+  private static calculateHouseWeeklyAverageHours(
+    weeklyData: OperationsData[],
+    houseId: string
+  ): number {
     // 요일별 사용시간 저장 (0=일요일, 1=월요일, ..., 6=토요일)
     const dayOfWeekUsage: { [key: number]: number[] } = {};
 
-    weeklyData.forEach(day => {
-      const house = day.houses.find(h => h.houseId === houseId);
+    weeklyData.forEach((day) => {
+      const house = day.houses.find((h) => h.houseId === houseId);
       if (house) {
         // 내 기기 목록에 매칭되는 기기들만 필터링
         const myDevices = this.filterMyDevices(house.appliances);
 
         const dailyTotal = myDevices.reduce((daySum, appliance) => {
-          const deviceHours = appliance.active_inactive.reduce((sum, isActive) => sum + isActive, 0);
+          const deviceHours = appliance.active_inactive.reduce(
+            (sum: number, isActive: number) => sum + isActive,
+            0
+          );
           return daySum + deviceHours;
         }, 0);
 
@@ -125,30 +171,41 @@ export class OperationsAnalyzer {
 
     // 각 요일의 평균을 구하고, 전체 요일 평균의 평균 계산
     const dayAverages: number[] = [];
-    Object.values(dayOfWeekUsage).forEach(dayUsages => {
+    Object.values(dayOfWeekUsage).forEach((dayUsages) => {
       if (dayUsages.length > 0) {
-        const dayAverage = dayUsages.reduce((sum, usage) => sum + usage, 0) / dayUsages.length;
+        const dayAverage =
+          dayUsages.reduce((sum, usage) => sum + usage, 0) / dayUsages.length;
         dayAverages.push(dayAverage);
       }
     });
 
-    const weeklyAverage = dayAverages.length > 0
-      ? dayAverages.reduce((sum, avg) => sum + avg, 0) / dayAverages.length
-      : 0;
+    const weeklyAverage =
+      dayAverages.length > 0
+        ? dayAverages.reduce((sum, avg) => sum + avg, 0) / dayAverages.length
+        : 0;
 
     return Math.round(weeklyAverage * 100) / 100;
   }
 
-  private static calculateSingleDeviceWeeklyAverageHours(weeklyData: OperationsData[], houseId: string, deviceId: string): number {
+  private static calculateSingleDeviceWeeklyAverageHours(
+    weeklyData: OperationsData[],
+    houseId: string,
+    deviceId: string
+  ): number {
     // 요일별 기기 사용시간 저장
     const dayOfWeekUsage: { [key: number]: number[] } = {};
 
-    weeklyData.forEach(day => {
-      const house = day.houses.find(h => h.houseId === houseId);
+    weeklyData.forEach((day) => {
+      const house = day.houses.find((h) => h.houseId === houseId);
       if (house) {
-        const device = house.appliances.find(app => app.deviceId === deviceId);
+        const device = house.appliances.find(
+          (app) => app.deviceId === deviceId
+        );
         if (device) {
-          const deviceHours = device.active_inactive.reduce((sum, isActive) => sum + isActive, 0);
+          const deviceHours = device.active_inactive.reduce(
+            (sum, isActive) => sum + isActive,
+            0
+          );
 
           const dayOfWeek = new Date(day.timestamp).getDay();
           if (!dayOfWeekUsage[dayOfWeek]) {
@@ -161,43 +218,42 @@ export class OperationsAnalyzer {
 
     // 각 요일의 평균을 구하고, 전체 요일 평균의 평균 계산
     const dayAverages: number[] = [];
-    Object.values(dayOfWeekUsage).forEach(dayUsages => {
+    Object.values(dayOfWeekUsage).forEach((dayUsages) => {
       if (dayUsages.length > 0) {
-        const dayAverage = dayUsages.reduce((sum, usage) => sum + usage, 0) / dayUsages.length;
+        const dayAverage =
+          dayUsages.reduce((sum, usage) => sum + usage, 0) / dayUsages.length;
         dayAverages.push(dayAverage);
       }
     });
 
-    const weeklyAverage = dayAverages.length > 0
-      ? dayAverages.reduce((sum, avg) => sum + avg, 0) / dayAverages.length
-      : 0;
+    const weeklyAverage =
+      dayAverages.length > 0
+        ? dayAverages.reduce((sum, avg) => sum + avg, 0) / dayAverages.length
+        : 0;
 
     return Math.round(weeklyAverage * 100) / 100;
   }
 
-  private static calculateDevicePeakHour(data: OperationsData[], deviceId: string, userHouseId: string = "H019"): number {
+  private static calculateDevicePeakHour(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId: string = "H019"
+  ): number {
     if (!data || data.length === 0) {
       return 15; // 기본값: 오후 3시
     }
 
-    // 오늘 기준 바로 전날부터 7일간 데이터 필터링
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    const weeklyData = data.filter(day => {
-      const dayDate = new Date(day.timestamp);
-      return dayDate >= weekAgo && dayDate <= yesterday;
-    });
+    // 공통 함수를 사용하여 지난 7일간 데이터 필터링 (오늘 제외)
+    const weeklyData = filterLast7DaysData(data);
 
     if (weeklyData.length === 0) {
       return 15; // 기본값: 오후 3시
     }
 
     // 지정된 houseId의 집 찾기
-    const userHouse = weeklyData[0]?.houses.find(house => house.houseId === userHouseId);
+    const userHouse = weeklyData[0]?.houses.find(
+      (house) => house.houseId === userHouseId
+    );
     if (!userHouse) {
       return 15; // 기본값: 오후 3시
     }
@@ -205,11 +261,17 @@ export class OperationsAnalyzer {
     // 시간별 활성화 횟수 집계 (0-23시)
     const hourlyUsage: number[] = new Array(24).fill(0);
 
-    weeklyData.forEach(day => {
-      const house = day.houses.find(h => h.houseId === userHouseId);
+    weeklyData.forEach((day) => {
+      const house = day.houses.find((h) => h.houseId === userHouseId);
       if (house) {
-        const device = house.appliances.find(app => app.deviceId === deviceId);
-        if (device && device.active_inactive && device.active_inactive.length === 24) {
+        const device = house.appliances.find(
+          (app) => app.deviceId === deviceId
+        );
+        if (
+          device &&
+          device.active_inactive &&
+          device.active_inactive.length === 24
+        ) {
           // 각 시간대별 활성화 상태를 누적
           device.active_inactive.forEach((isActive, hour) => {
             hourlyUsage[hour] += isActive;
@@ -232,22 +294,17 @@ export class OperationsAnalyzer {
     return peakHour;
   }
 
-  private static calculateDeviceMostUsedDay(data: OperationsData[], deviceId: string, userHouseId: string = "H019"): { day: string; usage: number } {
+  private static calculateDeviceMostUsedDay(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId: string = "H019"
+  ): { day: string; usage: number } {
     if (!data || data.length === 0) {
       return { day: "월", usage: 0 };
     }
 
-    // 오늘 기준 바로 전날부터 7일간 데이터 필터링
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    const weeklyData = data.filter(day => {
-      const dayDate = new Date(day.timestamp);
-      return dayDate >= weekAgo && dayDate <= yesterday;
-    });
+    // 공통 함수를 사용하여 지난 7일간 데이터 필터링 (오늘 제외)
+    const weeklyData = filterLast7DaysData(data);
 
     if (weeklyData.length === 0) {
       return { day: "월", usage: 0 };
@@ -257,16 +314,27 @@ export class OperationsAnalyzer {
     const dayUsage: { [key: string]: number } = {};
     const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
 
-    weeklyData.forEach(day => {
-      const house = day.houses.find(h => h.houseId === userHouseId);
+    weeklyData.forEach((day) => {
+      const house = day.houses.find((h) => h.houseId === userHouseId);
       if (house) {
-        const device = house.appliances.find(app => app.deviceId === deviceId);
-        if (device && device.active_inactive && device.active_inactive.length === 24) {
+        const device = house.appliances.find(
+          (app) => app.deviceId === deviceId
+        );
+        if (
+          device &&
+          device.active_inactive &&
+          device.active_inactive.length === 24
+        ) {
           // 전력 소비량 기준: active_inactive와 power_consumption을 조합
           // 하루 중 켜진 시간의 비율에 따라 전력 소비량 계산
-          const totalActiveHours = device.active_inactive.reduce((sum, isActive) => sum + isActive, 0);
-          const dailyPowerUsage = totalActiveHours > 0 ?
-            (device.power_consumption * totalActiveHours / 24) : 0;
+          const totalActiveHours = device.active_inactive.reduce(
+            (sum, isActive) => sum + isActive,
+            0
+          );
+          const dailyPowerUsage =
+            totalActiveHours > 0
+              ? (device.power_consumption * totalActiveHours) / 24
+              : 0;
 
           const dayOfWeek = new Date(day.timestamp).getDay();
           const dayName = dayNames[dayOfWeek];
@@ -293,18 +361,26 @@ export class OperationsAnalyzer {
     return { day: mostUsedDay, usage: Math.round(maxUsage * 100) / 100 };
   }
 
-  private static calculateDeviceEfficiency(data: OperationsData[], deviceId: string, userHouseId: string = "H019"): string {
+  private static calculateDeviceEfficiency(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId: string = "H019"
+  ): string {
     if (!data || data.length === 0) {
       return "보통";
     }
 
     // 기기의 energy_efficiency 값 찾기
-    const userHouse = data[0]?.houses.find(house => house.houseId === userHouseId);
+    const userHouse = data[0]?.houses.find(
+      (house) => house.houseId === userHouseId
+    );
     if (!userHouse) {
       return "보통";
     }
 
-    const device = userHouse.appliances.find(app => app.deviceId === deviceId);
+    const device = userHouse.appliances.find(
+      (app) => app.deviceId === deviceId
+    );
     if (!device) {
       return "보통";
     }
@@ -321,22 +397,17 @@ export class OperationsAnalyzer {
     }
   }
 
-  private static calculateDeviceChartData(data: OperationsData[], deviceId: string, userHouseId: string = "H019"): { chartData: { day: string; usage: number }[]; dateRange: string } {
+  private static calculateDeviceChartData(
+    data: OperationsData[],
+    deviceId: string,
+    userHouseId: string = "H019"
+  ): { chartData: { day: string; usage: number }[]; dateRange: string } {
     if (!data || data.length === 0) {
       return { chartData: [], dateRange: "" };
     }
 
-    // 오늘 기준 바로 전날부터 7일간 데이터 필터링
-    const today = new Date();
-    const weekAgo = new Date(today);
-    weekAgo.setDate(today.getDate() - 7);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    const weeklyData = data.filter(day => {
-      const dayDate = new Date(day.timestamp);
-      return dayDate >= weekAgo && dayDate <= yesterday;
-    });
+    // 공통 함수를 사용하여 지난 7일간 데이터 필터링 (오늘 제외)
+    const weeklyData = filterLast7DaysData(data);
 
     if (weeklyData.length === 0) {
       return { chartData: [], dateRange: "" };
@@ -349,15 +420,26 @@ export class OperationsAnalyzer {
     // 요일별 데이터 매핑
     const dayUsageMap: { [key: string]: number } = {};
 
-    weeklyData.forEach(day => {
-      const house = day.houses.find(h => h.houseId === userHouseId);
+    weeklyData.forEach((day) => {
+      const house = day.houses.find((h) => h.houseId === userHouseId);
       if (house) {
-        const device = house.appliances.find(app => app.deviceId === deviceId);
-        if (device && device.active_inactive && device.active_inactive.length === 24) {
+        const device = house.appliances.find(
+          (app) => app.deviceId === deviceId
+        );
+        if (
+          device &&
+          device.active_inactive &&
+          device.active_inactive.length === 24
+        ) {
           // 전력 소비량 기준으로 변경
-          const totalActiveHours = device.active_inactive.reduce((sum, isActive) => sum + isActive, 0);
-          const dailyPowerUsage = totalActiveHours > 0 ?
-            (device.power_consumption * totalActiveHours / 24) : 0;
+          const totalActiveHours = device.active_inactive.reduce(
+            (sum, isActive) => sum + isActive,
+            0
+          );
+          const dailyPowerUsage =
+            totalActiveHours > 0
+              ? (device.power_consumption * totalActiveHours) / 24
+              : 0;
 
           const dayOfWeek = new Date(day.timestamp).getDay();
           const dayName = ["일", "월", "화", "수", "목", "금", "토"][dayOfWeek];
@@ -368,17 +450,16 @@ export class OperationsAnalyzer {
     });
 
     // 월~일 순서로 차트 데이터 생성
-    dayNames.forEach(dayName => {
+    dayNames.forEach((dayName) => {
       chartData.push({
         day: dayName,
-        usage: Math.round((dayUsageMap[dayName] || 0) * 100) / 100
+        usage: Math.round((dayUsageMap[dayName] || 0) * 100) / 100,
       });
     });
 
     // 날짜 범위 계산
-    const startDate = new Date(weekAgo);
-    startDate.setDate(weekAgo.getDate() + 1); // 다음날부터
-    const endDate = yesterday;
+    const startDate = new Date(weeklyData[0].timestamp);
+    const endDate = new Date(weeklyData[weeklyData.length - 1].timestamp);
 
     const formatDate = (date: Date) => {
       const month = date.getMonth() + 1;
@@ -395,19 +476,20 @@ export class OperationsAnalyzer {
     const name = deviceName.toLowerCase();
 
     // API에서 받아온 기기 이름으로 매칭
-    if (name.includes('tv')) return 'TV';
-    if (name.includes('washer')) return '세탁기';
-    if (name.includes('dryer')) return '건조기';
-    if (name.includes('air conditioner') || name.includes('airconditioner')) return '에어컨';
+    if (name.includes("tv")) return "TV";
+    if (name.includes("washer")) return "세탁기";
+    if (name.includes("dryer")) return "건조기";
+    if (name.includes("air conditioner") || name.includes("airconditioner"))
+      return "에어컨";
 
     // 한글명도 지원 (기존 호환성)
-    if (name.includes('세탁기')) return '세탁기';
-    if (name.includes('건조기')) return '건조기';
-    if (name.includes('에어컨')) return '에어컨';
-    if (name.includes('냉장고')) return '냉장고';
-    if (name.includes('series')) return 'TV';
+    if (name.includes("세탁기")) return "세탁기";
+    if (name.includes("건조기")) return "건조기";
+    if (name.includes("에어컨")) return "에어컨";
+    if (name.includes("냉장고")) return "냉장고";
+    if (name.includes("series")) return "TV";
 
     // 기본값 - 브랜드명 제거
-    return deviceName.replace(/삼성|LG|Samsung/g, '').trim();
+    return deviceName.replace(/삼성|LG|Samsung/g, "").trim();
   }
 }

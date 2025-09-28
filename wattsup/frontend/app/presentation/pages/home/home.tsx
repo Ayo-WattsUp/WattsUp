@@ -4,7 +4,12 @@ import { PiggyBank, TrendingUpDown, HousePlug, Zap } from "lucide-react";
 import HomeCard from "../../components/molecules/HomeCard";
 import CardTitle from "../../components/atoms/CardTitle";
 import LayoutGrid from "../../components/molecules/LayoutGrid";
-import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
+import {
+  homeCardData,
+  dailyUsageData,
+  type NotificationItem,
+} from "../../../shared/data/mockData";
+import { useNotificationStore } from "../../stores/notificationStore";
 import DailyComparisonChart from "../../components/atoms/DailyComparisonChart";
 import DeviceUsageChart from "../../components/molecules/DeviceUsageChart";
 import DeviceLoader from "../../components/atoms/LoadingSpinner";
@@ -27,6 +32,18 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = 3;
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // 알림 store 사용
+  const { addNotification, clearAllNotifications } = useNotificationStore();
+
+  // 테스트를 위해 기존 알림 키들 초기화 (개발용)
+  useEffect(() => {
+    // localStorage에서 기존 알림 키들 제거
+    localStorage.removeItem("deviceYearNotificationAdded");
+    localStorage.removeItem("deviceAgingNotificationAdded");
+    localStorage.removeItem("notification-storage"); // Zustand persist 데이터 초기화
+    console.log("🧹 기존 알림 키들 초기화 완료");
+  }, []);
 
   // 사용자 기기 목록 상태
   const [userDevices, setUserDevices] = useState<any[]>(() => {
@@ -137,6 +154,111 @@ export default function Home() {
     return userDevices.find((device) => device.category === "Television");
   };
 
+  // 구매 연도가 없는 기기를 체크하고 알림 추가하는 함수 (한 번만 실행)
+  const checkAndAddDeviceYearNotification = (devices: any[]) => {
+    // 이미 알림을 추가했는지 확인
+    const notificationKey = "deviceYearNotificationAdded";
+    if (localStorage.getItem(notificationKey)) {
+      return; // 이미 추가했으면 스킵
+    }
+
+    const devicesWithoutYear = devices.filter((device) => !device.releaseYear);
+
+    if (devicesWithoutYear.length > 0) {
+      const deviceNames = devicesWithoutYear
+        .map((device) => device.deviceName)
+        .join(", ");
+
+      // 새로운 알림 스토어 형식으로 알림 추가
+      addNotification({
+        type: "warning",
+        title: "기기 정보 입력 필요",
+        message: `다음 기기의 구매 연도를 입력해주세요: ${deviceNames}`,
+      });
+
+      // 알림 추가 완료 표시
+      localStorage.setItem(notificationKey, "true");
+    }
+  };
+
+  // 기기 노후화 체크 및 알림 추가 함수
+  const checkDeviceAging = (devices: any[]) => {
+    // 이미 노후화 알림을 추가했는지 확인
+    const notificationKey = "deviceAgingNotificationAdded";
+    if (localStorage.getItem(notificationKey)) {
+      console.log("⏭️ TV 노후화 알림 이미 추가됨, 스킵");
+      return; // 이미 추가했으면 스킵
+    }
+
+    console.log("🔍 기기 노후화 체크 시작:", devices);
+
+    const currentYear = new Date().getFullYear();
+    const agingDevices = devices.filter((device) => {
+      console.log(
+        `🔍 기기 체크: ${device.deviceName} (${device.category}), 구매연도: ${device.releaseYear}`
+      );
+
+      if (!device.releaseYear) {
+        console.log(`❌ ${device.deviceName}: 구매연도 없음`);
+        return false;
+      }
+
+      // TV 카테고리만 체크
+      const category = device.category?.toLowerCase() || "";
+      const isTargetCategory =
+        category.includes("tv") ||
+        category.includes("television") ||
+        category.includes("텔레비전");
+
+      if (!isTargetCategory) {
+        console.log(`❌ ${device.deviceName}: TV 카테고리 아님 (${category})`);
+        return false;
+      }
+
+      const deviceAge = currentYear - parseInt(device.releaseYear);
+      console.log(
+        `🔍 ${device.deviceName}: 구매연도 ${device.releaseYear}, 나이 ${deviceAge}년`
+      );
+
+      if (deviceAge >= 10) {
+        console.log(`✅ ${device.deviceName}: 노후화 대상 (${deviceAge}년)`);
+        return true;
+      } else {
+        console.log(
+          `❌ ${device.deviceName}: 노후화 대상 아님 (${deviceAge}년 < 10년)`
+        );
+        return false;
+      }
+    });
+
+    if (agingDevices.length > 0) {
+      const deviceNames = agingDevices
+        .map((device) => device.deviceName)
+        .join(", ");
+
+      // 새로운 알림 스토어 형식으로 알림 추가
+      addNotification({
+        type: "warning",
+        title: "TV 노후화 알림",
+        message: `${deviceNames}\n기기 추천을 받아보시겠습니까?`,
+        button: {
+          text: "바로 보기",
+          onClick: () => {
+            // 첫 번째 노후화 TV 기기의 추천 페이지로 이동
+            if (agingDevices.length > 0) {
+              window.location.href = `/recommend?deviceId=${agingDevices[0].deviceId}`;
+            }
+          },
+        },
+      });
+
+      // 알림 추가 완료 표시
+      localStorage.setItem(notificationKey, "true");
+    } else {
+      console.log("❌ 노후화 대상 TV 기기 없음");
+    }
+  };
+
   // TV 전력 타이머 시작/정지 함수
   const controlTvPowerTimer = (isOn: boolean) => {
     setTvPowerData((prev) => {
@@ -226,6 +348,12 @@ export default function Home() {
         setUserDevices(devices);
         // localStorage에 기기 목록 저장
         localStorage.setItem("userDevices", JSON.stringify(devices));
+
+        // 구매 연도가 없는 기기가 있는지 확인하고 알림 추가 (한 번만)
+        checkAndAddDeviceYearNotification(devices);
+
+        // 노후화된 기기가 있는지 확인하고 알림 추가 (한 번만)
+        checkDeviceAging(devices);
 
         // 기존 상태 확인 후 새로운 기기만 false로 초기화
         const savedStates = localStorage.getItem("deviceStates");

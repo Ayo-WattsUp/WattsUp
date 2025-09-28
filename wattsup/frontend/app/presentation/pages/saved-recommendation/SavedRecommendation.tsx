@@ -31,11 +31,8 @@ export default function SavedRecommendation() {
     isFavorite,
     isLoading: favoriteLoading,
     toggleFavorite,
-    error: favoriteError
-  } = useFavoriteToggle(
-    recommendationData?.id || 0,
-    recommendationData?.product?.id || 0
-  );
+    error: favoriteError,
+  } = useFavoriteToggle(recommendationData?.id || 0);
 
   const handleBackClick = () => {
     window.history.back();
@@ -100,12 +97,16 @@ export default function SavedRecommendation() {
           style={{
             background: "none",
             border: "none",
-            cursor: favoriteLoading || !recommendationData?.product?.id ? "not-allowed" : "pointer",
+            cursor:
+              favoriteLoading || !recommendationData?.product?.id
+                ? "not-allowed"
+                : "pointer",
             padding: "8px",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            opacity: favoriteLoading || !recommendationData?.product?.id ? 0.5 : 1,
+            opacity:
+              favoriteLoading || !recommendationData?.product?.id ? 0.5 : 1,
           }}
         >
           <Star
@@ -203,7 +204,14 @@ export default function SavedRecommendation() {
               border: "1px solid #E5E7EB",
             }}
           >
-            <h3 style={{ fontSize: "14px", fontWeight: "600", marginBottom: "8px", color: "#374151" }}>
+            <h3
+              style={{
+                fontSize: "14px",
+                fontWeight: "600",
+                marginBottom: "8px",
+                color: "#374151",
+              }}
+            >
               📋 받아온 응답 데이터 (디버그용)
             </h3>
             <pre

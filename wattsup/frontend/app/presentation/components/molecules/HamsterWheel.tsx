@@ -1446,12 +1446,14 @@ export default function HamsterWheel({ averageHours }: HamsterWheelProps) {
             position: "absolute",
             bottom: "20px",
             right: 10,
-
             fontSize: "36px",
             fontFamily: "Paperlogy-6SemiBold",
             fontWeight: "600",
-            color: "#ffffffff",
+            color: "#ffffff", // 흰색 텍스트
             textAlign: "center",
+            zIndex: 100, // z-index 올려서 다른 요소들 위에 표시
+            textShadow:
+              "2px 2px 0 #000000, -2px -2px 0 #000000, 2px -2px 0 #000000, -2px 2px 0 #000000, 0 2px 0 #000000, 0 -2px 0 #000000, 2px 0 0 #000000, -2px 0 0 #000000", // 텍스트 외곽선 효과
           }}
         >
           {currentTime.toFixed(1)}시간

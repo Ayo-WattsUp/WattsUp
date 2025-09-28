@@ -19,7 +19,7 @@ function getLastWeekData(
 ): DailyEnergyData[] {
   const base = new Date(baseDate);
   const weekAgo = new Date(base);
-  weekAgo.setDate(base.getDate() - 6); // 7일 전 (기준일 포함해서 7일)
+  weekAgo.setDate(base.getDate() - 7); // 7일 전부터 (총 7일간)
 
   const weekData: DailyEnergyData[] = [];
 

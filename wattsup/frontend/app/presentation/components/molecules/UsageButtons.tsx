@@ -19,7 +19,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       backgroundColor,
       borderRadius: "12px",
       padding: "0",
-      width: "90px",
+      width: "110px",
       height: "75px",
       flexShrink: 0,
       display: "flex",
@@ -62,6 +62,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
         fontWeight: "500",
         textAlign: "center",
         textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
+        whiteSpace: "nowrap",
       }}
     >
       {value}
@@ -75,64 +76,68 @@ export default function UsageButtons({
   mostUsedDevice = "기기",
   isDeviceView = false,
   efficiency = "보통",
-  peakTime = "오후"
+  peakTime = "오후",
 }: UsageButtonsProps) {
   // 기기 이름을 카테고리로 변환
   const getDeviceCategory = (deviceName: string) => {
-    if (deviceName.includes('세탁기')) return '세탁기';
-    if (deviceName.includes('TV') || deviceName.includes('스마트TV')) return 'TV';
-    if (deviceName.includes('에어컨')) return '에어컨';
-    if (deviceName.includes('냉장고')) return '냉장고';
+    if (deviceName.includes("세탁기")) return "세탁기";
+    if (deviceName.includes("TV") || deviceName.includes("스마트TV"))
+      return "TV";
+    if (deviceName.includes("에어컨")) return "에어컨";
+    if (deviceName.includes("냉장고")) return "냉장고";
     // 기본값
-    return deviceName.replace(/삼성|LG/g, '').trim();
+    return deviceName.replace(/삼성|LG/g, "").trim();
   };
 
-  const usageStats = isDeviceView ? [
-    {
-      label: "주간 평균 시간",
-      value: `${weeklyAverageHours}h`,
-      backgroundColor: "#6366f1", // 인디고
-    },
-    {
-      label: "피크 데이",
-      value: `${mostUsedDay}요일`,
-      backgroundColor: "#8b5cf6", // 보라
-    },
-    {
-      label: "효율성",
-      value: efficiency,
-      backgroundColor: "#10b981", // 에메랄드
-    },
-    {
-      label: "주 이용 시간",
-      value: peakTime,
-      backgroundColor: "#06b6d4", // 시안
-    },
-  ] : [
-    {
-      label: "주간 평균 시간",
-      value: `${weeklyAverageHours}h`,
-      backgroundColor: "#6366f1", // 인디고
-    },
-    {
-      label: "피크 데이",
-      value: `${mostUsedDay}요일`,
-      backgroundColor: "#8b5cf6", // 보라
-    },
-    {
-      label: "주 이용 시간",
-      value: peakTime,
-      backgroundColor: "#10b981", // 에메랄드
-    },
-    {
-      label: "최다 이용 기기",
-      value: getDeviceCategory(mostUsedDevice),
-      backgroundColor: "#06b6d4", // 시안
-    },
-  ];
+  const usageStats = isDeviceView
+    ? [
+        {
+          label: "주간 평균 시간",
+          value: `${weeklyAverageHours}h`,
+          backgroundColor: "#6366f1", // 인디고
+        },
+        {
+          label: "피크 데이",
+          value: `${mostUsedDay}요일`,
+          backgroundColor: "#8b5cf6", // 보라
+        },
+        {
+          label: "효율성",
+          value: efficiency,
+          backgroundColor: "#10b981", // 에메랄드
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "#06b6d4", // 시안
+        },
+      ]
+    : [
+        {
+          label: "주간 평균 시간",
+          value: `${weeklyAverageHours}h`,
+          backgroundColor: "#6366f1", // 인디고
+        },
+        {
+          label: "피크 데이",
+          value: `${mostUsedDay}요일`,
+          backgroundColor: "#8b5cf6", // 보라
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "#10b981", // 에메랄드
+        },
+        {
+          label: "최다 이용 기기",
+          value: getDeviceCategory(mostUsedDevice),
+          backgroundColor: "#06b6d4", // 시안
+        },
+      ];
 
   return (
     <div
+      className="usage-buttons-scroll"
       style={{
         display: "flex",
         gap: "10px",
@@ -147,6 +152,9 @@ export default function UsageButtons({
         // 스크롤 동작 개선
         scrollBehavior: "smooth",
         WebkitOverflowScrolling: "touch",
+        // 스크롤바 숨김
+        scrollbarWidth: "none",
+        msOverflowStyle: "none",
       }}
     >
       {usageStats.map((stat, index) => (
@@ -158,28 +166,22 @@ export default function UsageButtons({
         />
       ))}
 
-      {/* 전역 스타일 */}
+      {/* 스크롤바 숨기기 */}
       <style>{`
-        /* 스크롤바 스타일링 */
-        div[style*="overflowX"]::-webkit-scrollbar {
-          height: 0px;
+        .usage-buttons-scroll::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
         }
-        div[style*="overflowX"]::-webkit-scrollbar-track {
-          background: transparent;
-          border-radius: 2px;
+        .usage-buttons-scroll::-webkit-scrollbar-track {
+          display: none !important;
         }
-        div[style*="overflowX"]::-webkit-scrollbar-thumb {
-          background-color: #cbd5e1;
-          border-radius: 2px;
+        .usage-buttons-scroll::-webkit-scrollbar-thumb {
+          display: none !important;
         }
-        div[style*="overflowX"]::-webkit-scrollbar-thumb:hover {
-          background-color: #94a3b8;
-        }
-
-        /* Firefox 스크롤바 */
-        div[style*="overflowX"] {
-          scrollbar-width: thin;
-          scrollbar-color: #cbd5e1 transparent;
+        .usage-buttons-scroll {
+          -ms-overflow-style: none !important;
+          scrollbar-width: none !important;
         }
       `}</style>
     </div>
