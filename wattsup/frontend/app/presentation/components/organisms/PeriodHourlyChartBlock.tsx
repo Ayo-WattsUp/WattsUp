@@ -1,18 +1,18 @@
 import HourlyChart from "../../components/molecules/HourlyChart";
 
 interface PeriodHourlyChartBlockProps {
-  data: any[];
+  monthlyData: any[];
   maxUsage: number;
-  monthName: string;
-  today: string | number;
+  currentMonthName: string;
+  currentMonthInfo: { today: string | number };
   forecastLoading: boolean;
 }
 
 export default function PeriodHourlyChartBlock({
-  data,
+  monthlyData,
   maxUsage,
-  monthName,
-  today,
+  currentMonthName,
+  currentMonthInfo,
   forecastLoading,
 }: PeriodHourlyChartBlockProps) {
   return (
@@ -27,10 +27,14 @@ export default function PeriodHourlyChartBlock({
       }}
     >
       <HourlyChart
-        data={data}
+        data={monthlyData}
         maxUsage={maxUsage}
-        monthName={monthName}
-        today={typeof today === 'string' ? parseInt(today, 10) : today}
+        monthName={currentMonthName}
+        today={
+          typeof currentMonthInfo.today === "string"
+            ? parseInt(currentMonthInfo.today, 10)
+            : currentMonthInfo.today
+        }
       />
       {forecastLoading && (
         <div

@@ -33,7 +33,7 @@ export default function FavoritesSection({
       <div
         style={{
           height: "50px",
-          padding: "10px",
+          padding: "0px 15px",
           display: "flex",
           alignItems: "center",
         }}
@@ -51,6 +51,7 @@ export default function FavoritesSection({
           display: "flex",
           gap: "10px",
           width: "100%",
+          paddingLeft: "15px",
           paddingRight: "10px",
           alignItems: "center",
           height: "110px",

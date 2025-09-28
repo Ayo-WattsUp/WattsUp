@@ -6,7 +6,6 @@ import CardTitle from "../../components/atoms/CardTitle";
 import LayoutGrid from "../../components/molecules/LayoutGrid";
 import CarouselCardSection from "../../components/organisms/CarouselCardSection";
 import ComparisonCardSection from "../../components/organisms/ComparisonCardSection";
-import CarouselIndicators from "../../components/organisms/CarouselIndicators";
 import DeviceStatusSection from "../../components/organisms/DeviceStatusSection";
 import { homeCardData, dailyUsageData } from "../../../shared/data/mockData";
 import {
@@ -85,6 +84,15 @@ export default function Home() {
   // 캐러셀 터치 이벤트 훅 사용
   const { handleTouchStart, handleTouchMove, handleTouchEnd } =
     useCarouselEvents(setCurrentSlide, totalSlides);
+
+  // 자동 슬라이드 기능
+  // useEffect(() => {
+  //   const interval = setInterval(() => {
+  //     setCurrentSlide((prev) => (prev + 1) % totalSlides);
+  //   }, 5000);
+
+  //   return () => clearInterval(interval);
+  // }, [totalSlides]);
 
   // OAuth 처리 훅 사용
   const { handleLocationIdConnection } = useOAuthHandler();
@@ -354,7 +362,13 @@ export default function Home() {
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        style={{ cursor: "grab" }}
+        style={{
+          cursor: "grab",
+          width: "100%",
+          margin: "0 auto",
+          padding: "0",
+          boxSizing: "border-box",
+        }}
       >
         <HomeCard>
           {currentSlide === 0 ? (
@@ -371,6 +385,9 @@ export default function Home() {
               realTimePrice={realTimePrice}
               monthlyCost={monthlyCost}
               forecastExtraCost={forecastExtraCost}
+              comparisonImage={billingData.comparisonImage}
+              savingsMessage={savingsMessage}
+              currentSlide={currentSlide}
             />
           ) : (
             /* 두 번째, 세 번째 카드: 기존 방식 */
@@ -408,13 +425,6 @@ export default function Home() {
           )}
         </HomeCard>
       </div>
-
-      {/* 캐러셀 인디케이터 영역 - 높이 30px */}
-      <CarouselIndicators
-        total={totalSlides}
-        current={currentSlide}
-        onChange={setCurrentSlide}
-      />
 
       {/* 추가 타이틀 영역 - 높이 58px */}
       <div

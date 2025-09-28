@@ -94,10 +94,10 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
           <>
             <div
               style={{
-                width: "360px",
+                width: "100%",
                 height: "95px",
-                paddingLeft: "10px",
-                paddingRight: "10px",
+                paddingLeft: "20px",
+                paddingRight: "20px",
                 backgroundColor: "transparent",
                 display: "flex",
               }}
@@ -117,88 +117,9 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
             {/* 주 이용 시간 카드만 표시 */}
             <div
               style={{
-                width: "360px",
-                display: "flex",
-                justifyContent: "center",
-                paddingLeft: "10px",
-                paddingRight: "10px",
-                backgroundColor: "transparent",
-                marginBottom: "10px",
-                marginTop: "15px",
-              }}
-            >
-              {/* 주 이용 시간 카드 */}
-              <div
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  backgroundColor: "transparent",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <div
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderRadius: "8px",
-                    boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-                    overflow: "hidden",
-                  }}
-                >
-                  <BackgroundHero
-                    imageName={(() => {
-                      const peakHour =
-                        deviceWeeklyUsage?.peakHour ??
-                        weeklyAnalysis?.primaryUsageHour;
-                      return peakHour !== undefined
-                        ? getBackgroundImage(peakHour)
-                        : "afternoon.png";
-                    })()}
-                    title="주 이용 시간"
-                    centerText={
-                      deviceWeeklyUsage
-                        ? formatHourToAmPmDetailed(
-                            deviceWeeklyUsage.peakHour as number
-                          )
-                        : weeklyAnalysis
-                          ? formatHourToAmPmDetailed(
-                              weeklyAnalysis.primaryUsageHour
-                            )
-                          : "오후 3시"
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div
-              style={{
-                width: "360px",
-                height: "280px",
-                paddingLeft: "10px",
-                paddingRight: "10px",
-                backgroundColor: "transparent",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                marginTop: "20px",
-                marginBottom: "15px",
-              }}
-            >
-              <HamsterWheelCard averageHours={stableDeviceWeeklyHours} />
-            </div>
-
-            <div
-              style={{
-                width: "360px",
-                height: "350px",
-                padding: "10px",
+                width: "100%",
+                height: "300px",
+                padding: "10px 20px",
                 boxSizing: "border-box",
                 backgroundColor: "transparent",
                 display: "flex",
@@ -221,6 +142,127 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                   return (devicePatternLite as any).chartData || [];
                 })()}
               />
+            </div>
+
+            <div
+              style={{
+                width: "100%",
+                height: "280px",
+                paddingLeft: "20px",
+                paddingRight: "20px",
+                paddingBottom: "5px",
+                backgroundColor: "transparent",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "8px",
+                  boxShadow: "0 2px 8px rgba(0,0,0,.05)",
+                  overflow: "hidden",
+                }}
+              >
+                {/* 배경 이미지 */}
+                <img
+                  src={`/images/${(() => {
+                    const peakHour =
+                      deviceWeeklyUsage?.peakHour ??
+                      weeklyAnalysis?.primaryUsageHour;
+                    return peakHour !== undefined
+                      ? getBackgroundImage(peakHour)
+                      : "afternoon.png";
+                  })()}`}
+                  alt="주간 최다"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    borderRadius: "10px",
+                  }}
+                />
+
+                {/* 하단 오버레이 */}
+                <div
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: "50%",
+                    background:
+                      "linear-gradient(to top, rgba(12, 12, 12, 0.4) 0%, rgba(0, 0, 0, 0) 100%)",
+                    borderRadius: "0 0 8px 8px",
+                    zIndex: 1,
+                  }}
+                />
+
+                {/* 제목 텍스트 - 왼쪽 위 */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "18px",
+                    left: "20px",
+                    fontSize: "20px",
+                    fontFamily: "Paperlogy-4Regular",
+                    fontWeight: 400,
+                    color: "#ffffff",
+                    textAlign: "left",
+                    zIndex: 2,
+                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
+                  }}
+                >
+                  주간 최다
+                </div>
+
+                {/* 시간 텍스트 - 왼쪽 위 */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "20px",
+                    left: "20px",
+                    fontSize: "36px",
+                    fontFamily: "Paperlogy-6SemiBold",
+                    fontWeight: 600,
+                    color: "#ffffff",
+                    textAlign: "left",
+                    zIndex: 2,
+                    textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
+                  }}
+                >
+                  {deviceWeeklyUsage
+                    ? formatHourToAmPmDetailed(
+                        deviceWeeklyUsage.peakHour as number
+                      )
+                    : weeklyAnalysis
+                      ? formatHourToAmPmDetailed(
+                          weeklyAnalysis.primaryUsageHour
+                        )
+                      : "오전 12시"}
+                </div>
+              </div>
+            </div>
+
+            <div
+              style={{
+                width: "100%",
+                height: "280px",
+                paddingLeft: "20px",
+                paddingRight: "20px",
+                backgroundColor: "transparent",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <HamsterWheelCard averageHours={stableDeviceWeeklyHours} />
             </div>
           </>
         )}

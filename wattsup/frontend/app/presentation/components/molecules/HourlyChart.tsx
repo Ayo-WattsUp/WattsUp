@@ -26,206 +26,297 @@ interface HourlyChartProps {
 }
 
 export default function HourlyChart({
-  data,
+  data = [], // 기본값 추가
   maxUsage,
   monthName,
   today,
   subtitle,
 }: Omit<HourlyChartProps, "unit">) {
+  // 색상 변수 정의
+  const ACTUAL_USAGE_COLOR = "rgb(59, 166, 237)"; // 실제 사용량 색상
+  const PREDICTED_USAGE_COLOR = "rgb(245, 148, 11)"; // 예측 사용량 색상
+
+  // data가 없거나 빈 배열인 경우 처리
+  if (!data || data.length === 0) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: "300px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: "#f8f9fa",
+          borderRadius: "8px",
+          color: "#6c757d",
+          fontSize: "16px",
+          fontFamily: "Paperlogy-4Regular",
+        }}
+      >
+        차트 데이터를 로딩 중입니다...
+      </div>
+    );
+  }
+
   // Y축 최대값을 100 단위로 설정
   const yAxisMax = Math.ceil(maxUsage / 100) * 100; // 100 단위로 올림
 
   // X축 도메인은 항상 30일까지만 (월별 분석이므로)
   const xAxisMax = 30;
 
-  // 실제 사용량 데이터만 필터링
-  const actualData = data.filter((item) => item.actualUsage !== null);
+  // 디버깅을 위한 로그
+  console.log("HourlyChart data:", data);
+  console.log("Today:", today);
+  console.log(
+    "Data with predicted values:",
+    data.filter((item) => item.predictedUsage !== null)
+  );
 
-  // 예측 사용량 데이터 (오늘부터 시작)
-  const predictedData = data.filter((item) => item.day >= today);
-  // 오늘 데이터를 예측 데이터 시작점에 포함
-  if (actualData.length > 0) {
-    const todayData = actualData[actualData.length - 1];
-    predictedData[0] = {
-      ...predictedData[0],
-      actualUsage: todayData.actualUsage,
-    };
-  }
+  // 차트 데이터 처리: 실제 사용량과 예측 사용량을 모두 포함
+  const chartData = data.map((item) => {
+    // 오늘 이전: 실제 데이터만
+    if (item.day < today) {
+      return {
+        ...item,
+        actualUsage: item.actualUsage,
+        predictedUsage: null,
+      };
+    }
+    // 오늘: 실제 데이터와 예측 데이터 연결점
+    else if (item.day === today) {
+      return {
+        ...item,
+        actualUsage: item.actualUsage,
+        predictedUsage: item.actualUsage, // 연결을 위해 실제값을 예측값으로도 설정
+      };
+    }
+    // 오늘 이후: 예측 데이터만
+    else {
+      return {
+        ...item,
+        actualUsage: null,
+        predictedUsage: item.predictedUsage,
+      };
+    }
+  });
+
+  console.log("Processed chart data:", chartData);
 
   return (
     <div
       style={{
-        backgroundColor: "white",
-        borderRadius: "16px",
-        padding: "12px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-        border: "1px solid #f0f0f0",
-        height: "100%",
         width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        boxSizing: "border-box",
-        overflow: "hidden",
+        height: "300px",
+        // 브라우저 기본 효과 제거
+        outline: "none",
+        WebkitTapHighlightColor: "transparent",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
+        userSelect: "none",
+        WebkitAppearance: "none",
+        MozAppearance: "none",
+        appearance: "none",
       }}
+      onFocus={(e) => (e.target.style.outline = "none")}
+      onMouseDown={(e) => e.preventDefault()}
     >
-      {/* 제목 */}
-      <div style={{ flexShrink: 0 }}>
-        <h2
-          style={{
-            fontSize: "20px",
-            fontWeight: "700",
-            color: "#333",
-            margin: "0 0 12px 0",
-            textAlign: "center",
-            fontFamily: "Paperlogy-7Bold, sans-serif",
-          }}
-        >
-          {monthName}
-        </h2>
-      </div>
-
-      {/* 차트 - 흰색 배경 */}
-      <div
-        style={{
-          backgroundColor: "white",
-          borderRadius: "8px",
-          padding: "4px",
-          position: "relative",
-          border: "1px solid #e5e7eb",
-          flex: 1,
-          minHeight: 0,
-          overflow: "hidden",
-        }}
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            margin={{
-              top: 5,
-              right: 5,
-              left: 5,
-              bottom: 5,
-            }}
-          >
-            {/* 격자 - 가로선만 */}
-            <CartesianGrid
-              strokeDasharray="2 2"
-              stroke="#e5e7eb"
-              strokeOpacity={0.6}
-              vertical={false}
-              horizontal={true}
-            />
-
-            {/* X축 - 날짜 표시 */}
-            <XAxis
-              dataKey="day"
-              type="number"
-              scale="linear"
-              domain={[1, xAxisMax]}
-              ticks={[1, 5, 10, 15, 20, 25, 30]}
-              tickFormatter={(value) => `${value}일`}
-              axisLine={false}
-              tickLine={false}
-              tick={{
-                fontSize: 12,
-                fill: "#6b7280",
-                fontFamily: "Paperlogy-4Regular, sans-serif",
-              }}
-            />
-
-            {/* Y축 - 숨김 처리 */}
-            <YAxis domain={[0, yAxisMax]} hide={true} />
-
-            {/* 실제 사용량 영역 (파란색 그라데이션) */}
-            <Area
-              data={actualData}
-              type="monotone"
-              dataKey="actualUsage"
-              stroke="#3b82f6"
-              strokeWidth={2.5}
-              fill="url(#actualGradient)"
-              connectNulls={false}
-            />
-
-            {/* 예측 사용량 영역 (민트색 그라데이션) */}
-            <Area
-              data={predictedData}
-              type="monotone"
-              dataKey="predictedUsage"
-              stroke="#10b981"
-              strokeWidth={2.5}
-              strokeDasharray="6 6"
-              fill="url(#predictedGradient)"
-              connectNulls={false}
-            />
-
-            {/* 오늘 날짜 수직선 */}
-            <ReferenceLine
-              x={today}
-              stroke="#6b7280"
-              strokeWidth={2}
-              strokeDasharray="4 4"
-            />
-
-            {/* 그라데이션 정의 */}
-            <defs>
-              <linearGradient id="actualGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#93c5fd" stopOpacity={0.6} />
-                <stop offset="100%" stopColor="#93c5fd" stopOpacity={0.05} />
-              </linearGradient>
-              <linearGradient
-                id="predictedGradient"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop offset="0%" stopColor="#6ee7b7" stopOpacity={0.6} />
-                <stop offset="100%" stopColor="#6ee7b7" stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* 범례 - 차트 하단 */}
+      {/* 차트 제목 */}
       <div
         style={{
           display: "flex",
-          justifyContent: "center",
-          gap: "20px",
-          marginTop: "12px",
-          fontSize: "11px",
-          color: "#666",
-          flexShrink: 0,
-          fontFamily: "Paperlogy-4Regular, sans-serif",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: "20px",
+          padding: "5px",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <div
+        <div style={{ padding: "5px" }}>
+          <h3
             style={{
-              width: "14px",
-              height: "3px",
-              backgroundColor: "#3b82f6",
-              borderRadius: "1px",
+              fontSize: "20px",
+              fontWeight: "600",
+              color: "#1f2937",
+              margin: 0,
+              fontFamily: "Paperlogy-6SemiBold",
             }}
-          />
-          <span>실제 누적 데이터</span>
+          >
+            {monthName} 전력 사용량
+          </h3>
+          {subtitle && (
+            <p
+              style={{
+                fontSize: "14px",
+                color: "#6b7280",
+                margin: "4px 0 0 0",
+                fontFamily: "Paperlogy-4Regular",
+              }}
+            >
+              {subtitle}
+            </p>
+          )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <div
-            style={{
-              width: "14px",
-              height: "3px",
-              backgroundColor: "#10b981",
-              borderRadius: "1px",
-              borderStyle: "dashed",
-              borderWidth: "1px",
-              borderColor: "#10b981",
-            }}
-          />
-          <span>예측 데이터</span>
+
+        {/* 범례 */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "16px",
+            padding: "5px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <div
+              style={{
+                width: "12px",
+                height: "12px",
+                backgroundColor: ACTUAL_USAGE_COLOR,
+                borderRadius: "50px",
+              }}
+            />
+            <span
+              style={{
+                fontSize: "12px",
+                color: "#6b7280",
+                fontFamily: "Paperlogy-4Regular",
+              }}
+            >
+              실제 사용량
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <div
+              style={{
+                width: "12px",
+                height: "12px",
+                backgroundColor: PREDICTED_USAGE_COLOR,
+                borderRadius: "50px",
+              }}
+            />
+            <span
+              style={{
+                fontSize: "12px",
+                color: "#6b7280",
+                fontFamily: "Paperlogy-4Regular",
+              }}
+            >
+              예측 사용량
+            </span>
+          </div>
         </div>
       </div>
+
+      {/* 차트 영역 - Y축 제거로 인한 가운데 정렬 */}
+      <ResponsiveContainer width="100%" height={260}>
+        <AreaChart
+          data={chartData}
+          margin={{ top: 20, right: 40, left: 40, bottom: 70 }}
+        >
+          <defs>
+            {/* 실제 사용량 그라데이션 */}
+            <linearGradient id="actualUsage" x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="5%"
+                stopColor={ACTUAL_USAGE_COLOR}
+                stopOpacity={0.3}
+              />
+              <stop
+                offset="95%"
+                stopColor={ACTUAL_USAGE_COLOR}
+                stopOpacity={0.05}
+              />
+            </linearGradient>
+            {/* 예측 사용량 그라데이션 */}
+            <linearGradient id="predictedUsage" x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="5%"
+                stopColor={PREDICTED_USAGE_COLOR}
+                stopOpacity={0.3}
+              />
+              <stop
+                offset="95%"
+                stopColor={PREDICTED_USAGE_COLOR}
+                stopOpacity={0.05}
+              />
+            </linearGradient>
+          </defs>
+
+          {/* 격자 */}
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="#e5e7eb"
+            horizontal={true}
+            vertical={false}
+          />
+
+          {/* X축 */}
+          <XAxis
+            dataKey="day"
+            type="number"
+            scale="linear"
+            domain={[1, xAxisMax]}
+            tick={{
+              fontSize: 12,
+              fill: "#6b7280",
+              fontFamily: "Paperlogy-4Regular",
+            }}
+            axisLine={{ stroke: "#d1d5db" }}
+            tickLine={{ stroke: "#d1d5db" }}
+          />
+
+          {/* Y축 - 완전히 숨김 */}
+          <YAxis
+            domain={[0, yAxisMax]}
+            tick={false}
+            axisLine={false}
+            tickLine={false}
+            width={0}
+          />
+
+          {/* 오늘 기준선 */}
+          <ReferenceLine
+            x={today}
+            stroke="#ef4444"
+            strokeWidth={2}
+            strokeDasharray="4 4"
+            label={{
+              value: "오늘",
+              position: "top",
+              style: {
+                fontSize: "12px",
+                fill: "#ef4444",
+                fontFamily: "Paperlogy-4Regular",
+              },
+            }}
+          />
+
+          {/* 실제 사용량 영역 */}
+          <Area
+            type="monotone"
+            dataKey="actualUsage"
+            stroke={ACTUAL_USAGE_COLOR}
+            strokeWidth={2}
+            fill="url(#actualUsage)"
+            connectNulls={false}
+            dot={false}
+            activeDot={false}
+          />
+
+          {/* 예측 사용량 영역 */}
+          <Area
+            type="monotone"
+            dataKey="predictedUsage"
+            stroke={PREDICTED_USAGE_COLOR}
+            strokeWidth={2}
+            strokeDasharray="5 5"
+            fill="url(#predictedUsage)"
+            connectNulls={false}
+            dot={false}
+            activeDot={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }

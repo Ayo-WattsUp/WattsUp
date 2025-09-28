@@ -28,35 +28,26 @@ export default function Footer({
     <div
       style={{
         width: "100%",
-        height: "60px",
+        height: "auto",
         position: "relative",
+        backgroundColor: "white",
+        boxShadow: "0 -1px 3px rgba(0,0,0,0.1)",
+        display: "flex",
+        alignItems: "center",
       }}
     >
-      {/* 푸터 배경 */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: "-20px",
-          left: isHome ? "0px" : "-20px",
-          width: "400px",
-          height: "80px",
-          backgroundColor: "white",
-          boxShadow: "0 -1px 3px rgba(0,0,0,0.1)",
-        }}
-      />
       {/* 푸터 콘텐츠 */}
       <div
         style={{
-          width: isHome ? "360px" : "100%",
-          height: "100%",
+          width: "100%",
+          minHeight: "70px",
+          height: "auto",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "10px",
+          padding: "10px 16px",
           boxSizing: "border-box",
-          position: "relative",
-          zIndex: 1,
-          margin: isHome ? "0 20px" : "0",
+          margin: "0",
         }}
       >
         {/* 왼쪽 패턴 버튼 */}
@@ -70,11 +61,12 @@ export default function Footer({
             backgroundColor: "transparent",
             border: "none",
             cursor: "pointer",
-            padding: "0",
+            padding: "6px 8px",
             color: activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d",
             flex: "1",
             outline: "none",
             WebkitTapHighlightColor: "transparent",
+            minHeight: "48px",
           }}
         >
           <ChartColumn
@@ -111,9 +103,10 @@ export default function Footer({
             alignItems: "center",
             justifyContent: "center",
             boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-            margin: "0 18px",
+            margin: "0 12px",
             outline: "none",
             WebkitTapHighlightColor: "transparent",
+            flexShrink: 0,
           }}
         >
           <House
@@ -145,11 +138,12 @@ export default function Footer({
             backgroundColor: "transparent",
             border: "none",
             cursor: "pointer",
-            padding: "0",
+            padding: "6px 8px",
             color: activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d",
             flex: "1",
             outline: "none",
             WebkitTapHighlightColor: "transparent",
+            minHeight: "48px",
           }}
         >
           <UserRound

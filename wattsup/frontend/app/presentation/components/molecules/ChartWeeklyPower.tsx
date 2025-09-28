@@ -79,21 +79,68 @@ export default function ChartTotal({
         flexDirection: "column",
         boxSizing: "border-box",
         overflow: "hidden",
+        position: "relative",
+        // 브라우저 기본 효과 제거
+        outline: "none",
+        WebkitTapHighlightColor: "transparent",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
+        userSelect: "none",
+        WebkitAppearance: "none",
+        MozAppearance: "none",
+        appearance: "none",
       }}
+      onFocus={(e) => (e.target.style.outline = "none")}
+      onMouseDown={(e) => e.preventDefault()}
     >
-      {/* 제목 */}
+      {/* 제목 - 왼쪽 위 */}
       <div
         style={{
+          position: "absolute",
+          top: "16px",
+          left: "16px",
           fontSize: "18px",
           fontFamily: "Paperlogy-6SemiBold",
-          fontWeight: "600",
-          color: "#1f2937",
-          marginBottom: "12px",
-          textAlign: "center",
-          letterSpacing: "0.5px",
+          fontWeight: 600,
+          color: "#333333",
+          zIndex: 10,
+          outline: "none",
+          userSelect: "none",
         }}
       >
-        주간 전력량 분석
+        주간 전력 사용량
+      </div>
+
+      {/* 범례 - 오른쪽 위 */}
+      <div
+        style={{
+          position: "absolute",
+          top: "16px",
+          right: "16px",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          zIndex: 10,
+        }}
+      >
+        <div
+          style={{
+            width: "12px",
+            height: "12px",
+            borderRadius: "50%",
+            backgroundColor: chartColor,
+          }}
+        />
+        <span
+          style={{
+            fontSize: "14px",
+            color: "#6b7280",
+            fontWeight: "500",
+          }}
+        >
+          전력 사용량
+        </span>
       </div>
 
       {/* 차트 */}
@@ -112,11 +159,13 @@ export default function ChartTotal({
           <AreaChart
             data={chartData}
             margin={{
-              top: 20,
+              top: 50,
               right: 20,
               left: 5,
               bottom: 20,
             }}
+            tabIndex={-1}
+            style={{ outline: "none" }}
           >
             {/* 격자 - 가로선만 */}
             <CartesianGrid
@@ -180,34 +229,6 @@ export default function ChartTotal({
             </defs>
           </AreaChart>
         </ResponsiveContainer>
-      </div>
-
-      {/* 범례 */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          gap: "8px",
-        }}
-      >
-        <div
-          style={{
-            width: "12px",
-            height: "12px",
-            borderRadius: "50%",
-            backgroundColor: chartColor,
-          }}
-        />
-        <span
-          style={{
-            fontSize: "14px",
-            color: "#6b7280",
-            fontWeight: "500",
-          }}
-        >
-          전력 사용량
-        </span>
       </div>
     </div>
   );

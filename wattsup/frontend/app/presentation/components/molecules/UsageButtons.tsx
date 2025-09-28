@@ -19,8 +19,9 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       backgroundColor,
       borderRadius: "12px",
       padding: "0",
-      width: "110px",
+      width: "min(110px, 22vw)",
       height: "75px",
+      minWidth: "90px",
       flexShrink: 0,
       display: "flex",
       flexDirection: "column",
@@ -31,6 +32,16 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       border: "1px solid rgba(255, 255, 255, 0.2)",
       cursor: "pointer",
       transition: "transform 0.2s ease, box-shadow 0.2s ease",
+      // 브라우저 기본 효과 제거
+      outline: "none",
+      WebkitTapHighlightColor: "transparent",
+      WebkitUserSelect: "none",
+      MozUserSelect: "none",
+      msUserSelect: "none",
+      userSelect: "none",
+      WebkitAppearance: "none",
+      MozAppearance: "none",
+      appearance: "none",
     }}
     onMouseEnter={(e) => {
       e.currentTarget.style.transform = "translateY(-2px)";
@@ -40,10 +51,12 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       e.currentTarget.style.transform = "translateY(0)";
       e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.1)";
     }}
+    onFocus={(e) => (e.target.style.outline = "none")}
+    onMouseDown={(e) => e.preventDefault()}
   >
     <span
       style={{
-        fontSize: "14px",
+        fontSize: "min(14px, 3.2vw)",
         fontFamily: "Paperlogy-3Light",
         color: "white",
         fontWeight: "300",
@@ -56,7 +69,7 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
     </span>
     <span
       style={{
-        fontSize: "24px",
+        fontSize: "min(24px, 5.5vw)",
         fontFamily: "Paperlogy-5Medium",
         color: "white",
         fontWeight: "500",
@@ -109,7 +122,7 @@ export default function UsageButtons({
         {
           label: "주 이용 시간",
           value: peakTime,
-          backgroundColor: "#020950", // 요청된 색상
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
         },
       ]
     : [
@@ -124,37 +137,29 @@ export default function UsageButtons({
           backgroundColor: "#44BAFF", // 요청된 색상
         },
         {
-          label: "주 이용 시간",
-          value: peakTime,
-          backgroundColor: "#020950", // 요청된 색상
-        },
-        {
           label: "최다 이용 기기",
           value: getDeviceCategory(mostUsedDevice),
           backgroundColor: "#1EEAC1", // 요청된 색상
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "rgb(0, 168, 168)", // 요청된 색상
         },
       ];
 
   return (
     <div
-      className="usage-buttons-scroll"
       style={{
-        display: "flex",
-        gap: "10px",
-        overflowX: "auto",
-        overflowY: "visible",
         width: "100%",
         height: "100%",
+        display: "flex",
+        gap: "8px",
         alignItems: "center",
-        padding: 0,
-        margin: 0,
-        backgroundColor: "transparent",
-        // 스크롤 동작 개선
-        scrollBehavior: "smooth",
-        WebkitOverflowScrolling: "touch",
-        // 스크롤바 숨김
-        scrollbarWidth: "none",
-        msOverflowStyle: "none",
+        justifyContent: "space-between",
+        overflowX: "auto",
+        scrollbarWidth: "none", // Firefox
+        msOverflowStyle: "none", // IE/Edge
       }}
     >
       {usageStats.map((stat, index) => (
@@ -166,24 +171,18 @@ export default function UsageButtons({
         />
       ))}
 
-      {/* 스크롤바 숨기기 */}
-      <style>{`
-        .usage-buttons-scroll::-webkit-scrollbar {
-          display: none !important;
-          width: 0 !important;
-          height: 0 !important;
-        }
-        .usage-buttons-scroll::-webkit-scrollbar-track {
-          display: none !important;
-        }
-        .usage-buttons-scroll::-webkit-scrollbar-thumb {
-          display: none !important;
-        }
-        .usage-buttons-scroll {
-          -ms-overflow-style: none !important;
-          scrollbar-width: none !important;
-        }
-      `}</style>
+      {/* 커스텀 스크롤바 스타일 - 완전히 숨김 */}
+      <style>
+        {`
+          div::-webkit-scrollbar {
+            display: none;
+          }
+          div {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+          }
+        `}
+      </style>
     </div>
   );
 }

@@ -17,6 +17,7 @@ interface MonthlyBillCardProps {
   };
   savingsMessage: string;
   sseConnectionStatus: "disconnected" | "connecting" | "connected";
+  currentSlide: number;
 }
 
 const MonthlyBillCard: React.FC<MonthlyBillCardProps> = ({
@@ -27,13 +28,42 @@ const MonthlyBillCard: React.FC<MonthlyBillCardProps> = ({
   billingData,
   savingsMessage,
   sseConnectionStatus,
+  currentSlide,
 }) => {
+  // 절약 메시지에서 화살표와 색상을 결정하는 함수
+  const getSavingsDisplay = (message: string) => {
+    const isSaving = message.includes("절약");
+    const isIncrease = message.includes("증가") || message.includes("낭비");
+
+    if (isSaving) {
+      return {
+        text: message,
+        arrow: "▼",
+        color: "#10b981", // 민트색
+      };
+    } else if (isIncrease) {
+      return {
+        text: message.replace("낭비", "증가"),
+        arrow: "▲",
+        color: "#ef4444", // 빨간색
+      };
+    }
+
+    return {
+      text: message,
+      arrow: "",
+      color: "white",
+    };
+  };
+
+  const savingsDisplay = getSavingsDisplay(savingsMessage);
+
   return (
     <>
-      {/* 상단 영역 */}
+      {/* 상단 영역 - 제목만 표시 */}
       <div
         style={{
-          height: "95px",
+          height: "50px",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
@@ -45,12 +75,39 @@ const MonthlyBillCard: React.FC<MonthlyBillCardProps> = ({
             icon={<PiggyBank size={22} color="white" />}
             title={currentMonth}
           />
-          {/* SSE 연결 상태 인디케이터 */}
+        </div>
+      </div>
+
+      {/* 중앙 영역 - 실시간 상태와 금액 표시 */}
+      <div
+        style={{
+          height: "120px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "8px",
+        }}
+      >
+        {/* 실시간 요금 상태 표시 */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "Paperlogy-4Regular, sans-serif",
+              fontSize: "16px",
+              color: "#9ca3af",
+            }}
+          >
+            실시간 요금
+          </span>
           <div
             style={{
-              position: "absolute",
-              top: "0",
-              right: "20px",
               width: "8px",
               height: "8px",
               borderRadius: "50%",
@@ -79,85 +136,110 @@ const MonthlyBillCard: React.FC<MonthlyBillCardProps> = ({
         <div
           style={{
             display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-end",
-            paddingTop: "10px",
+            alignItems: "baseline",
+            gap: "4px",
           }}
         >
-          <div
+          <CountingNumber
+            value={
+              monthlyCost > 0
+                ? monthlyCost + forecastExtraCost
+                : realTimePrice > 0
+                  ? realTimePrice
+                  : billingData.monthlyExpectedBill
+            }
+            duration={800}
+            formatNumber={(num) => Math.round(num).toLocaleString()}
             style={{
-              display: "flex",
-              alignItems: "baseline",
-              gap: "4px",
+              fontFamily: "Paperlogy-7Bold, sans-serif",
+              fontSize: "52px",
+              color: "white",
+              lineHeight: "1",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontSize: "24px",
+              color: "white",
+              lineHeight: "1",
             }}
           >
-            <CountingNumber
-              value={
-                monthlyCost > 0
-                  ? monthlyCost + forecastExtraCost
-                  : realTimePrice > 0
-                    ? realTimePrice
-                    : billingData.monthlyExpectedBill
-              }
-              duration={800}
-              formatNumber={(num) => Math.round(num).toString()}
-              style={{
-                fontFamily: "Paperlogy-7Bold, sans-serif",
-                fontSize: "48px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "Paperlogy-5Medium, sans-serif",
-                fontSize: "24px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            >
-              {billingData.currency}
-            </span>
-          </div>
+            {billingData.currency}
+          </span>
         </div>
       </div>
 
-      {/* 하단 영역 */}
+      {/* 하단 영역 - 절약 메시지 */}
       <div
         style={{
-          height: "155px",
-          padding: "10px",
+          height: "50px",
+          padding: "5px",
           position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <img
-          src={billingData.comparisonImage}
-          alt="절약 비교 이미지"
+        <div
           style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-          }}
-        />
-
-        <span
-          style={{
-            position: "absolute",
-            top: "10px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            fontFamily: "Paperlogy-5Medium, sans-serif",
-            fontSize: "16px",
-            color: "white",
-            textAlign: "center",
-            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "4px",
           }}
         >
-          {savingsMessage}
-        </span>
+          <span
+            style={{
+              fontFamily: "Paperlogy-6SemiBold, sans-serif",
+              fontSize: "20px",
+              color: savingsDisplay.color,
+              textAlign: "center",
+              zIndex: 10,
+            }}
+          >
+            {savingsDisplay.text}
+          </span>
+          {savingsDisplay.arrow && (
+            <span
+              style={{
+                fontFamily: "Paperlogy-5Medium, sans-serif",
+                fontSize: "18px",
+                color: savingsDisplay.color,
+                zIndex: 10,
+              }}
+            >
+              {savingsDisplay.arrow}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* 캐러셀 인디케이터 영역 */}
+      <div
+        style={{
+          height: "40px",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "2px",
+          paddingTop: "10px",
+          paddingBottom: "10px",
+        }}
+      >
+        {Array.from({ length: 3 }).map((_, index) => (
+          <button
+            key={index}
+            style={{
+              width: "20px",
+              height: "4px",
+              border: "none",
+              backgroundColor: index === currentSlide ? "#ffffff" : "#d1d5db",
+              cursor: "pointer",
+              transition: "background-color 0.2s ease",
+            }}
+          />
+        ))}
       </div>
     </>
   );

@@ -122,13 +122,13 @@ export default function Recommend() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "810px",
-        margin: "0 auto",
+        width: "100%",
         minHeight: "100vh",
+        margin: "0 auto",
         backgroundColor: "#f8f9fa",
         padding: "16px",
         fontFamily: "Paperlogy-4Regular",
+        boxSizing: "border-box",
       }}
     >
       {/* 헤더 */}

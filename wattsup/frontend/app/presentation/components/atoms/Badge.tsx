@@ -102,9 +102,10 @@ export default function Badge({
     <div
       className={`rounded-xl ${className}`}
       style={{
-        background:
-          "linear-gradient(135deg, #4338ca 0%, #312e81 50%, #1e1b4b 100%)", // 남색 계열 그라데이션 (반전)
-        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+        background: "rgb(5, 23, 60)", // 흰색 배경으로 변경
+        border: "2px solid #e5e7eb",
+        borderRadius: "8px",
+        boxShadow: "0 4px 4px rgba(0, 0, 0, 0.1)",
         position: "relative",
         overflow: "hidden",
         height: "160px", // 높이 증가
@@ -160,10 +161,9 @@ export default function Badge({
             fontSize: "24px",
             fontFamily: "Paperlogy-4Regular",
             fontWeight: "400",
-            color: "white",
+            color: "rgb(218, 230, 255)", // 남색으로 변경
             margin: 0,
             marginBottom: "8px",
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.3)",
             textAlign: "right",
           }}
         >
@@ -174,10 +174,9 @@ export default function Badge({
             fontSize: "40px",
             fontFamily: "Paperlogy-7Bold",
             fontWeight: "700",
-            color: "white",
+            color: "rgb(255, 255, 255)", // 남색으로 변경
             margin: 0,
             lineHeight: 1,
-            textShadow: "0 1px 2px rgba(0, 0, 0, 0.2)",
             textAlign: "right",
           }}
         >

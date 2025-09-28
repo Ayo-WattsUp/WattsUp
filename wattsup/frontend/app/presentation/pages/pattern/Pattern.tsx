@@ -229,19 +229,20 @@ export default function ConsumptionPattern() {
   return (
     <div
       style={{
-        width: "360px",
+        width: "100%",
         height: "100vh",
         display: "flex",
         flexDirection: "column",
+        alignItems: "center",
         overflow: "hidden",
       }}
     >
       {/* 1. 헤더 영역 - 제목과 토글 */}
       <div
         style={{
-          width: "360px",
+          width: "100%",
           height: "80px",
-          padding: "16px 10px",
+          padding: "16px 20px",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",

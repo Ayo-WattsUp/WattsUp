@@ -34,6 +34,7 @@ export default function CardList({
   className = "",
 }: CardListProps) {
   const [isExpanded, setIsExpanded] = useState(isSingleDevice);
+  const [showAlert, setShowAlert] = useState(hasAlert);
 
   const handleToggle = () => {
     setIsExpanded(!isExpanded);
@@ -42,6 +43,10 @@ export default function CardList({
   const handleRecommendClick = () => {
     // Recommend 페이지로 이동하면서 productId=2052로 하드코딩
     window.location.href = `/recommend?productId=2052`;
+  };
+
+  const handleCloseAlert = () => {
+    setShowAlert(false);
   };
 
   return (
@@ -92,13 +97,14 @@ export default function CardList({
       {/* 확장된 내용 */}
       {isExpanded && (
         <>
-          {/* hasAlert가 True일 때만 RecommendAlert 표시 */}
-          {hasAlert && (
+          {/* showAlert가 True일 때만 RecommendAlert 표시 */}
+          {showAlert && (
             <div style={{ marginBottom: "16px" }}>
               <RecommendAlert
                 text="노후화가 예상되는 기기입니다. 기기 추천을 받으시겠습니까?"
                 buttonText="바로 보기"
                 onButtonClick={handleRecommendClick}
+                onClose={handleCloseAlert}
               />
             </div>
           )}

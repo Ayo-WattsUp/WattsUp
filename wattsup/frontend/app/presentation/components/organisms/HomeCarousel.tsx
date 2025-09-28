@@ -5,6 +5,7 @@ import CardTitle from "../atoms/CardTitle";
 import CountingNumber from "../atoms/CountingNumber";
 import DailyComparisonChart from "../atoms/DailyComparisonChart";
 import DeviceUsageChart from "../molecules/DeviceUsageChart";
+import MonthlyBillCard from "../molecules/MonthlyBillCard";
 
 interface HomeCarouselProps {
   currentSlide: number;
@@ -69,11 +70,11 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({
   ];
 
   // 현재 월 계산
-  const currentMonth = React.useMemo(() => {
+  const currentMonth = () => {
     const today = new Date();
     const month = today.getMonth() + 1;
     return `${month}월 예상 요금`;
-  }, []);
+  };
 
   return (
     <div
@@ -85,13 +86,14 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({
       <HomeCard>
         {currentSlide === 0 ? (
           <MonthlyBillCard
-            currentMonth={currentMonth}
+            currentMonth={currentMonth()}
             monthlyCost={monthlyCost}
             forecastExtraCost={forecastExtraCost}
             realTimePrice={realTimePrice}
             billingData={billingData}
             savingsMessage={savingsMessage}
             sseConnectionStatus={sseConnectionStatus}
+            currentSlide={currentSlide}
           />
         ) : (
           <CarouselOtherCards
@@ -106,167 +108,6 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({
         )}
       </HomeCard>
     </div>
-  );
-};
-
-// 첫 번째 카드 컴포넌트
-interface MonthlyBillCardProps {
-  currentMonth: string;
-  monthlyCost: number;
-  forecastExtraCost: number;
-  realTimePrice: number;
-  billingData: {
-    monthlyExpectedBill: number;
-    previousMonthBill: number;
-    currency: string;
-    savings: any;
-    comparisonImage: string;
-  };
-  savingsMessage: string;
-  sseConnectionStatus: "disconnected" | "connecting" | "connected";
-}
-
-const MonthlyBillCard: React.FC<MonthlyBillCardProps> = ({
-  currentMonth,
-  monthlyCost,
-  forecastExtraCost,
-  realTimePrice,
-  billingData,
-  savingsMessage,
-  sseConnectionStatus,
-}) => {
-  return (
-    <>
-      {/* 상단 영역 */}
-      <div
-        style={{
-          height: "95px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          paddingTop: "10px",
-        }}
-      >
-        <div style={{ position: "relative" }}>
-          <CardTitle
-            icon={<PiggyBank size={22} color="white" />}
-            title={currentMonth}
-          />
-          {/* SSE 연결 상태 인디케이터 */}
-          <div
-            style={{
-              position: "absolute",
-              top: "0",
-              right: "20px",
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              backgroundColor:
-                sseConnectionStatus === "connected"
-                  ? "#10b981"
-                  : sseConnectionStatus === "connecting"
-                    ? "#f59e0b"
-                    : "#ef4444",
-              animation:
-                sseConnectionStatus === "connected" && realTimePrice > 0
-                  ? "pulse 2s infinite"
-                  : "none",
-            }}
-            title={
-              sseConnectionStatus === "connected"
-                ? "실시간 연결됨"
-                : sseConnectionStatus === "connecting"
-                  ? "연결 중..."
-                  : "연결 끊어짐"
-            }
-          />
-        </div>
-
-        {/* 금액 표시 */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-end",
-            paddingTop: "10px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "baseline",
-              gap: "4px",
-            }}
-          >
-            <CountingNumber
-              value={
-                monthlyCost > 0
-                  ? monthlyCost + forecastExtraCost
-                  : realTimePrice > 0
-                    ? realTimePrice
-                    : billingData.monthlyExpectedBill
-              }
-              duration={800}
-              formatNumber={(num) => Math.round(num).toString()}
-              style={{
-                fontFamily: "Paperlogy-7Bold, sans-serif",
-                fontSize: "48px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "Paperlogy-5Medium, sans-serif",
-                fontSize: "24px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            >
-              {billingData.currency}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 하단 영역 */}
-      <div
-        style={{
-          height: "155px",
-          padding: "10px",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <img
-          src={billingData.comparisonImage}
-          alt="절약 비교 이미지"
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-          }}
-        />
-
-        <span
-          style={{
-            position: "absolute",
-            top: "10px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            fontFamily: "Paperlogy-5Medium, sans-serif",
-            fontSize: "16px",
-            color: "white",
-            textAlign: "center",
-            zIndex: 10,
-          }}
-        >
-          {savingsMessage}
-        </span>
-      </div>
-    </>
   );
 };
 
@@ -293,7 +134,7 @@ const CarouselOtherCards: React.FC<CarouselOtherCardsProps> = ({
   return (
     <div
       style={{
-        height: "250px",
+        height: "280px",
         padding: "10px 0",
         display: "flex",
         flexDirection: "column",
@@ -320,6 +161,33 @@ const CarouselOtherCards: React.FC<CarouselOtherCardsProps> = ({
           userDevices={userDevices}
         />
       )}
+
+      {/* 캐러셀 인디케이터 영역 */}
+      <div
+        style={{
+          height: "40px",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "2px",
+          paddingTop: "10px",
+          paddingBottom: "10px",
+        }}
+      >
+        {Array.from({ length: 3 }).map((_, index) => (
+          <button
+            key={index}
+            style={{
+              width: "20px",
+              height: "4px",
+              border: "none",
+              backgroundColor: index === currentSlide ? "#ffffff" : "#d1d5db",
+              cursor: "pointer",
+              transition: "background-color 0.2s ease",
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 };

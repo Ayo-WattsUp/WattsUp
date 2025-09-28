@@ -1,5 +1,14 @@
 import React from "react";
-import { Droplets, AirVent, Tv, Wind, Refrigerator } from "lucide-react";
+import {
+  Droplets,
+  AirVent,
+  Tv,
+  Wind,
+  Refrigerator,
+  Zap,
+  Microwave,
+  Coffee,
+} from "lucide-react";
 
 interface ApplianceButtonProps {
   label: string;
@@ -19,8 +28,10 @@ const ApplianceButton = ({
     onClick={disabled ? undefined : onClick}
     disabled={disabled}
     style={{
-      width: "65px",
-      height: "65px",
+      width: "min(65px, 15vw)",
+      height: "min(65px, 15vw)",
+      minWidth: "60px",
+      minHeight: "60px",
       borderRadius: "50%",
       backgroundColor: disabled
         ? "#f3f4f6"
@@ -58,18 +69,7 @@ const ApplianceButton = ({
 );
 
 interface AppliancesButtonsProps {
-  devices: Array<{
-    deviceId: number;
-    userId: number;
-    productId: number | null;
-    stDeviceId: string;
-    deviceName: string;
-    modelName: string | null;
-    manufacturer: string;
-    releaseYear: string | null;
-    category: string;
-    createdAt: string;
-  }>;
+  devices: unknown[];
   selectedDeviceId?: number;
   onDeviceSelect?: (deviceId: number) => void;
   loading?: boolean;
@@ -91,7 +91,8 @@ export default function AppliancesButtons({
       : isSelected
         ? "white"
         : "rgb(28, 137, 255)";
-    const iconSize = 32;
+    // 반응형 아이콘 크기 계산
+    const iconSize = Math.min(32, Math.max(24, window.innerWidth * 0.06));
 
     switch (category) {
       case "Washer":
@@ -104,13 +105,25 @@ export default function AppliancesButtons({
         return <Wind size={iconSize} color={iconColor} />;
       case "Refrigerator":
         return <Refrigerator size={iconSize} color={iconColor} />;
+      case "CoffeeMaker":
+        return <Coffee size={iconSize} color={iconColor} />;
+      case "HairDryer":
+        return <Zap size={iconSize} color={iconColor} />;
+      case "Microwave":
+        return <Microwave size={iconSize} color={iconColor} />;
       default:
         return <Refrigerator size={iconSize} color={iconColor} />;
     }
   };
 
   // 카테고리별로 기기 분류
-  const categoryGroups = devices.reduce(
+  const categoryGroups = (
+    devices as Array<{
+      deviceId: number;
+      deviceName: string;
+      category: string;
+    }>
+  ).reduce(
     (acc, device) => {
       const category = device.category;
       if (!acc[category]) {
@@ -136,6 +149,8 @@ export default function AppliancesButtons({
     "Washer",
     "Dryer",
     "Refrigerator",
+    "Microwave",
+    "CoffeeMaker",
   ];
 
   // 카테고리별로 하나씩만 표시 (기기가 있으면 첫 번째 기기, 없으면 null)
@@ -150,12 +165,16 @@ export default function AppliancesButtons({
     <div
       style={{
         display: "flex",
-        justifyContent: "space-between",
         alignItems: "center",
         width: "100%",
         minHeight: "85px",
-        padding: "10px",
-        gap: "10px",
+        padding: "0 10px",
+        gap: "min(10px, 2vw)",
+        overflowX: "auto",
+        overflowY: "hidden",
+        scrollbarWidth: "none",
+        msOverflowStyle: "none",
+        justifyContent: "flex-start",
       }}
     >
       {appliances.map(({ category, device }) => (
@@ -173,22 +192,15 @@ export default function AppliancesButtons({
         />
       ))}
 
-      {/* 커스텀 스크롤바 스타일 (Webkit 기반 브라우저) */}
+      {/* 커스텀 스크롤바 스타일 - 완전히 숨김 */}
       <style>
         {`
           div::-webkit-scrollbar {
-            height: 6px;
+            display: none;
           }
-          div::-webkit-scrollbar-track {
-            background: #E3F2FD;
-            border-radius: 3px;
-          }
-          div::-webkit-scrollbar-thumb {
-            background: #BBDEFB;
-            border-radius: 3px;
-          }
-          div::-webkit-scrollbar-thumb:hover {
-            background: #90CAF9;
+          div {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
           }
         `}
       </style>

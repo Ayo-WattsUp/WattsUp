@@ -19,7 +19,7 @@ interface PeriodBasedViewProps {
   formatDateToDayOfWeek: (dateString: string) => string;
   formatHourToAmPmDetailed: (hour: number) => string;
   getBackgroundImage: (hour: number) => string;
-  monthlyData: any[];
+  monthlyData: unknown[];
   maxUsage: number;
   currentMonthName: string;
   currentMonthInfo: { today: string | number };
@@ -49,11 +49,10 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
     <div
       className="scrollbar-hide"
       style={{
-        flex: 1,
+        width: "100%",
+        height: "100%",
         overflowY: "auto",
-        overflowX: "hidden",
-        scrollbarWidth: "none",
-        msOverflowStyle: "none",
+        paddingBottom: "20px",
       }}
     >
       <style>{`
@@ -61,24 +60,26 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
             .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
           `}</style>
 
+      {/* 사용자 칭호 카드 - 반응형으로 수정 */}
       <div
         style={{
-          width: "360px",
+          width: "100%",
+          maxWidth: "450px",
           height: "180px",
           padding: "10px",
+          margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          marginBottom: "10px",
         }}
       >
         <div
           style={{
             width: "100%",
             height: "100%",
-            borderRadius: "8px",
+            borderRadius: "10px",
             boxShadow: "0 2px 8px rgba(0,0,0,.05)",
             overflow: "hidden",
           }}
@@ -90,12 +91,15 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         </div>
       </div>
 
+      {/* 주간 평균 시간 / 피크 데이 카드들 - 반응형으로 수정 */}
       <div
         style={{
-          width: "360px",
+          width: "100%",
+          maxWidth: "450px",
           height: "90px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          padding: "0 10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
         }}
@@ -109,94 +113,55 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           />
         ) : (
           <PeriodUsageButtons
-            stableHouseWeeklyHours={stableHouseWeeklyHours}
             weeklyAnalysis={weeklyAnalysis}
             patternMostUsedDay={patternMostUsedDay}
             patternMostUsedDevice={patternMostUsedDevice}
+            stableHouseWeeklyHours={stableHouseWeeklyHours}
             formatDateToDayOfWeek={formatDateToDayOfWeek}
             formatHourToAmPmDetailed={formatHourToAmPmDetailed}
           />
         )}
       </div>
 
-      {/* 주 이용 시간과 피크데이 카드를 같은 라인에 배치 */}
+      {/* Period Hourly Chart - 반응형으로 수정 */}
       <div
         style={{
-          width: "360px",
-          display: "flex",
-          gap: "10px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          width: "100%",
+          maxWidth: "450px",
+          height: "280px",
+          padding: "10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
           backgroundColor: "transparent",
           marginBottom: "10px",
           marginTop: "15px",
         }}
       >
-        {/* 주 이용 시간 카드 */}
-        <div
-          style={{
-            width: "170px",
-            height: "160px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              position: "relative",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: "8px",
-              boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-              overflow: "hidden",
-            }}
-          >
-            <BackgroundHero
-              imageName={
-                weeklyAnalysis?.primaryUsageHour !== undefined
-                  ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
-                  : "afternoon.png"
-              }
-              title="주 이용 시간"
-              centerText={
-                weeklyAnalysis
-                  ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-                  : "오후 3시"
-              }
-            />
-          </div>
-        </div>
-
-        {/* 피크데이 카드 */}
-        <div
-          style={{
-            width: "170px",
-            height: "160px",
-            backgroundColor: "transparent",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <WeeklyCalendarBlock
-            weeklyAnalysis={weeklyAnalysis}
-            patternMostUsedDay={patternMostUsedDay}
-            formatDateToDayOfWeek={formatDateToDayOfWeek}
-          />
-        </div>
+        <PeriodHourlyChartBlock
+          monthlyData={monthlyData}
+          maxUsage={maxUsage}
+          currentMonthName={currentMonthName}
+          currentMonthInfo={currentMonthInfo}
+          forecastLoading={forecastLoading}
+        />
       </div>
 
+      {/* Background Hero */}
+      <BackgroundHero
+        weeklyAnalysis={weeklyAnalysis}
+        formatHourToAmPmDetailed={formatHourToAmPmDetailed}
+        getBackgroundImage={getBackgroundImage}
+      />
+
+      {/* Hamster Wheel Card - 반응형으로 수정 */}
       <div
         style={{
-          width: "360px",
+          width: "100%",
+          maxWidth: "450px",
           height: "280px",
-          paddingLeft: "10px",
-          paddingRight: "10px",
+          padding: "10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
           alignItems: "center",
@@ -208,37 +173,26 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         <HamsterWheelCard averageHours={stableHouseWeeklyHours} />
       </div>
 
+      {/* Weekly Calendar - 반응형으로 수정 */}
       <div
         style={{
-          width: "360px",
-          height: "300px",
-          padding: "10px",
+          width: "100%",
+          maxWidth: "450px",
+          height: "280px",
+          padding: "5px 10px 5px 10px",
+          margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
-          marginTop: "5px",
-          marginBottom: "20px",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            position: "relative",
-            borderRadius: "8px",
-            boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-            overflow: "hidden",
-            background: "linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)",
-          }}
-        >
-          <PeriodHourlyChartBlock
-            data={monthlyData}
-            maxUsage={maxUsage}
-            monthName={`${currentMonthName} 분석`}
-            today={currentMonthInfo.today}
-            forecastLoading={forecastLoading}
-          />
-        </div>
+        <WeeklyCalendarBlock
+          weeklyAnalysis={weeklyAnalysis}
+          patternMostUsedDay={patternMostUsedDay}
+          formatDateToDayOfWeek={formatDateToDayOfWeek}
+        />
       </div>
     </div>
   );

@@ -122,8 +122,8 @@ export default function Notifications() {
   return (
     <div
       style={{
-        width: "400px",
-        height: "800px",
+        width: "100%",
+        height: "100vh",
         margin: "0 auto",
         backgroundColor: "#f8f9fa",
         fontFamily:
