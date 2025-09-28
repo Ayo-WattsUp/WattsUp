@@ -334,6 +334,31 @@ export default function Home() {
       const newEnergy = prev.energy + POWER_PER_10_SECONDS;
       const updatedData = { ...prev, energy: newEnergy };
 
+      // TV 전력 증가분을 실시간 요금에 반영
+      const UNIT_PRICE = 120; // 원/kWh
+      const energyIncreasekWh = POWER_PER_10_SECONDS / 1000; // Wh를 kWh로 변환
+      const costIncrease = energyIncreasekWh * UNIT_PRICE; // 증가한 요금
+
+      console.log(`📺 TV 전력 증가: ${POWER_PER_10_SECONDS.toFixed(2)} Wh`);
+      console.log(`💰 TV 요금 증가: ${costIncrease.toFixed(4)}원`);
+
+      // 실시간 요금에 TV 증가분 추가
+      setRealTimePrice((prevPrice: number) => {
+        const newPrice = prevPrice + costIncrease;
+        console.log(`💳 TV로 인한 실시간 요금 업데이트: ${prevPrice.toFixed(2)}원 → ${newPrice.toFixed(2)}원`);
+
+        const today = new Date().toDateString();
+        localStorage.setItem(
+          "realTimePrice",
+          JSON.stringify({
+            price: newPrice,
+            date: today,
+          })
+        );
+
+        return newPrice;
+      });
+
       // 6번째마다 (1분마다) localStorage에 저장
       saveCounter++;
       if (saveCounter >= 6) {
