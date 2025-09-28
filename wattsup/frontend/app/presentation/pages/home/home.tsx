@@ -1039,6 +1039,16 @@ export default function Home() {
     [previousCost]
   );
 
+  // 절약/낭비 메시지: 지난달-이번달, 데이터 없으면 1,000원 고정
+  const savingsMessage = useMemo(() => {
+    const prev = previousCostDisplay || 0;
+    const curr = currentCostInt || 0;
+    const noData = prev === 0 && curr === 0;
+    const amount = noData ? 1000 : Math.abs(prev - curr);
+    const isSaving = noData ? true : prev > curr;
+    return `${amount.toLocaleString()}원 ${isSaving ? "절약" : "낭비"}`;
+  }, [previousCostDisplay, currentCostInt]);
+
   // 에러 상태 처리
   if (userError) {
     console.warn("User data loading failed, using mock data");
@@ -1270,7 +1280,7 @@ export default function Home() {
                   }}
                 /> */}
 
-                {/* 절약/낭비 메시지 - API 데이터 사용 */}
+                {/* 절약/낭비 메시지 */}
                 <span
                   style={{
                     position: "absolute",
@@ -1284,7 +1294,7 @@ export default function Home() {
                     zIndex: 10,
                   }}
                 >
-                  {billingData.savings.message}
+                  {savingsMessage}
                 </span>
               </div>
             </>
