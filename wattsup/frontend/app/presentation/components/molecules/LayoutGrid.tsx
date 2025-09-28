@@ -99,7 +99,8 @@ export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
           alignItems: "center",
         }}
       >
-        {costData && costData.deviceCount > 0 ? (
+        {costData &&
+        (costData.deviceCount > 0 || (costData.estimatedCost || 0) > 0) ? (
           <div
             style={{
               backgroundColor: "rgba(255, 255, 255, 0.9)",
