@@ -178,8 +178,11 @@ export default function HomeCode() {
       style={{
         width: "100vw",
         height: "100vh",
-        position: "relative",
+        position: "fixed",
+        top: 0,
+        left: 0,
         overflow: "hidden",
+        touchAction: "none",
       }}
     >
       {/* 메인 그라데이션 배경 */}
