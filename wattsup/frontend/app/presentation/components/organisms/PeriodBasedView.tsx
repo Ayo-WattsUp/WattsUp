@@ -49,11 +49,10 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
     <div
       className="scrollbar-hide"
       style={{
-        flex: 1,
+        width: "100%",
+        height: "100%",
         overflowY: "auto",
-        overflowX: "hidden",
-        scrollbarWidth: "none",
-        msOverflowStyle: "none",
+        paddingBottom: "20px",
       }}
     >
       <style>{`
@@ -61,24 +60,26 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
             .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
           `}</style>
 
+      {/* 사용자 칭호 카드 - 반응형으로 수정 */}
       <div
         style={{
           width: "100%",
+          maxWidth: "450px",
           height: "180px",
-          padding: "10px 20px",
+          padding: "10px",
+          margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          marginBottom: "10px",
         }}
       >
         <div
           style={{
             width: "100%",
             height: "100%",
-            borderRadius: "8px",
+            borderRadius: "10px",
             boxShadow: "0 2px 8px rgba(0,0,0,.05)",
             overflow: "hidden",
           }}
@@ -94,8 +95,8 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         style={{
           width: "100%",
           height: "90px",
-          paddingLeft: "20px",
-          paddingRight: "20px",
+          paddingLeft: "10px",
+          paddingRight: "10px",
           backgroundColor: "transparent",
           display: "flex",
         }}
@@ -109,63 +110,32 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           />
         ) : (
           <PeriodUsageButtons
-            stableHouseWeeklyHours={stableHouseWeeklyHours}
             weeklyAnalysis={weeklyAnalysis}
             patternMostUsedDay={patternMostUsedDay}
             patternMostUsedDevice={patternMostUsedDevice}
+            stableHouseWeeklyHours={stableHouseWeeklyHours}
             formatDateToDayOfWeek={formatDateToDayOfWeek}
             formatHourToAmPmDetailed={formatHourToAmPmDetailed}
           />
         )}
       </div>
 
-      <div
-        style={{
-          width: "100%",
-          height: "280px",
-          paddingLeft: "20px",
-          paddingRight: "20px",
-          backgroundColor: "transparent",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            position: "relative",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: "8px",
-            boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-            overflow: "hidden",
-          }}
-        >
-          <BackgroundHero
-            imageName={
-              weeklyAnalysis?.primaryUsageHour !== undefined
-                ? getBackgroundImage(weeklyAnalysis.primaryUsageHour)
-                : "afternoon.png"
-            }
-            title="주 이용 시간"
-            centerText={
-              weeklyAnalysis
-                ? formatHourToAmPmDetailed(weeklyAnalysis.primaryUsageHour)
-                : "오후 3시"
-            }
-          />
-        </div>
-      </div>
+      {/* Background Hero */}
+      <BackgroundHero
+        weeklyAnalysis={weeklyAnalysis}
+        formatHourToAmPmDetailed={formatHourToAmPmDetailed}
+        getBackgroundImage={getBackgroundImage}
+      />
 
+      {/* Hamster Wheel Card - 반응형으로 수정 */}
       <div
         style={{
           width: "100%",
-          height: "280px",
-          paddingLeft: "20px",
-          paddingRight: "20px",
+          maxWidth: "450px",
+          height: "260px",
+          padding: "10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
           alignItems: "center",
@@ -175,51 +145,50 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         <HamsterWheelCard averageHours={stableHouseWeeklyHours} />
       </div>
 
+      {/* Weekly Calendar - 반응형으로 수정 */}
       <div
         style={{
           width: "100%",
-          height: "300px",
-          padding: "10px 20px",
+          maxWidth: "450px",
+          height: "260px",
+          padding: "5px 10px 5px 10px",
+          margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
         <WeeklyCalendarBlock
+          baseDate={baseDate}
           weeklyAnalysis={weeklyAnalysis}
-          patternMostUsedDay={patternMostUsedDay}
           formatDateToDayOfWeek={formatDateToDayOfWeek}
         />
       </div>
 
+      {/* Period Hourly Chart - 반응형으로 수정 */}
       <div
         style={{
           width: "100%",
-          height: "300px",
-          padding: "10px 20px",
+          maxWidth: "450px",
+          height: "360px",
+          padding: "10px",
+          margin: "0 auto",
           boxSizing: "border-box",
           backgroundColor: "transparent",
           display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            position: "relative",
-            borderRadius: "8px",
-            boxShadow: "0 2px 8px rgba(0,0,0,.05)",
-            overflow: "hidden",
-          }}
-        >
-          <PeriodHourlyChartBlock
-            data={monthlyData}
-            maxUsage={maxUsage}
-            monthName={`${currentMonthName} 분석`}
-            today={currentMonthInfo.today}
-            forecastLoading={forecastLoading}
-          />
-        </div>
+        <PeriodHourlyChartBlock
+          monthlyData={monthlyData}
+          maxUsage={maxUsage}
+          currentMonthName={currentMonthName}
+          currentMonthInfo={currentMonthInfo}
+          forecastLoading={forecastLoading}
+        />
       </div>
     </div>
   );

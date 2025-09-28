@@ -42,9 +42,6 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       MozAppearance: "none",
       appearance: "none",
     }}
-    tabIndex={0} // 키보드 접근성을 위해 추가
-    onFocus={(e) => (e.target.style.outline = "none")}
-    onMouseDown={(e) => e.preventDefault()}
     onMouseEnter={(e) => {
       e.currentTarget.style.transform = "translateY(-2px)";
       e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.15)";
@@ -53,6 +50,8 @@ const StatButton = ({ label, value, backgroundColor }: StatButtonProps) => (
       e.currentTarget.style.transform = "translateY(0)";
       e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.1)";
     }}
+    onFocus={(e) => (e.target.style.outline = "none")}
+    onMouseDown={(e) => e.preventDefault()}
   >
     <span
       style={{
@@ -137,37 +136,29 @@ export default function UsageButtons({
           backgroundColor: "#44BAFF", // 요청된 색상
         },
         {
-          label: "주 이용 시간",
-          value: peakTime,
-          backgroundColor: "#020950", // 요청된 색상
-        },
-        {
           label: "최다 이용 기기",
           value: getDeviceCategory(mostUsedDevice),
           backgroundColor: "#1EEAC1", // 요청된 색상
+        },
+        {
+          label: "주 이용 시간",
+          value: peakTime,
+          backgroundColor: "#020950", // 요청된 색상
         },
       ];
 
   return (
     <div
-      className="usage-buttons-scroll"
       style={{
-        display: "flex",
-        gap: "10px",
-        overflowX: "auto",
-        overflowY: "visible",
         width: "100%",
         height: "100%",
+        display: "flex",
+        gap: "8px",
         alignItems: "center",
-        padding: 0,
-        margin: 0,
-        backgroundColor: "transparent",
-        // 스크롤 동작 개선
-        scrollBehavior: "smooth",
-        WebkitOverflowScrolling: "touch",
-        // 스크롤바 숨김
-        scrollbarWidth: "none",
-        msOverflowStyle: "none",
+        justifyContent: "space-between",
+        overflowX: "auto",
+        scrollbarWidth: "none", // Firefox
+        msOverflowStyle: "none", // IE/Edge
       }}
     >
       {usageStats.map((stat, index) => (
@@ -179,24 +170,25 @@ export default function UsageButtons({
         />
       ))}
 
-      {/* 스크롤바 숨기기 */}
-      <style>{`
-        .usage-buttons-scroll::-webkit-scrollbar {
-          display: none !important;
-          width: 0 !important;
-          height: 0 !important;
-        }
-        .usage-buttons-scroll::-webkit-scrollbar-track {
-          display: none !important;
-        }
-        .usage-buttons-scroll::-webkit-scrollbar-thumb {
-          display: none !important;
-        }
-        .usage-buttons-scroll {
-          -ms-overflow-style: none !important;
-          scrollbar-width: none !important;
-        }
-      `}</style>
+      {/* 커스텀 스크롤바 스타일 (Webkit 기반 브라우저) */}
+      <style>
+        {`
+          div::-webkit-scrollbar {
+            height: 6px;
+          }
+          div::-webkit-scrollbar-track {
+            background: #E3F2FD;
+            border-radius: 3px;
+          }
+          div::-webkit-scrollbar-thumb {
+            background: #BBDEFB;
+            border-radius: 3px;
+          }
+          div::-webkit-scrollbar-thumb:hover {
+            background: #90CAF9;
+          }
+        `}
+      </style>
     </div>
   );
 }
