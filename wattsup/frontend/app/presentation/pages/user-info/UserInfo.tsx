@@ -195,22 +195,8 @@ export default function UserInfo() {
   };
 
   const handleLogout = () => {
-    if (window.confirm("로그아웃하시겠습니까?")) {
-      // LocalStorage 초기화
-      localStorage.clear();
-      console.log("🧹 LocalStorage 초기화 완료");
-
-      // 쿠키 삭제 및 로그아웃 처리
-      document.cookie =
-        "accessToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      document.cookie =
-        "refreshToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      document.cookie =
-        "WATTSUP_AUTH=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-
-      // 로그인 페이지로 이동
-      navigate("/login");
-    }
+    // 공용 스토어 로그아웃 로직 사용 (모달 포함, 상태 초기화/리다이렉트 내부 처리)
+    useUserStore.getState().logout();
   };
 
   const handleDeviceYearUpdate = async (

@@ -66,24 +66,28 @@ export const useUserStore = create<UserStore>()(
       },
 
       logout: async () => {
-        set({ isLoading: true });
+        // 확인 모달
+        const shouldLogout = window.confirm("로그아웃하시겠습니까?");
+        if (!shouldLogout) return;
 
+        // 즉시 상태 초기화 → 가드가 /login으로 리다이렉트
+        set({ user: null, isAuthenticated: false, isLoading: false });
+
+        // 즉시 로그인 페이지로 이동 (히스토리 대체)
         try {
-          // LocalStorage 초기화
-          localStorage.clear();
-          console.log("🧹 LocalStorage 초기화 완료");
+          window.history.replaceState(null, "", "/login");
+        } catch (e) {
+          try {
+            window.location.replace("/login");
+          } catch {}
+        }
 
-          // UserService를 통한 로그아웃 호출
+        // 백그라운드에서 서버 로그아웃 및 클라이언트 정리
+        try {
           const userService = UserService.getInstance();
           await userService.logout();
         } catch (error) {
-          console.warn("Logout service failed:", error);
-        } finally {
-          set({
-            user: null,
-            isAuthenticated: false,
-            isLoading: false,
-          });
+          console.warn("Logout cleanup failed:", error);
         }
       },
 
