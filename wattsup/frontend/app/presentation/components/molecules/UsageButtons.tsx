@@ -94,44 +94,44 @@ export default function UsageButtons({
         {
           label: "주간 평균 시간",
           value: `${weeklyAverageHours}h`,
-          backgroundColor: "#6366f1", // 인디고
+          backgroundColor: "#097CFF", // 요청된 색상
         },
         {
           label: "피크 데이",
           value: `${mostUsedDay}요일`,
-          backgroundColor: "#8b5cf6", // 보라
+          backgroundColor: "#44BAFF", // 요청된 색상
         },
         {
           label: "효율성",
           value: efficiency,
-          backgroundColor: "#10b981", // 에메랄드
+          backgroundColor: "#1EEAC1", // 요청된 색상
         },
         {
           label: "주 이용 시간",
           value: peakTime,
-          backgroundColor: "#06b6d4", // 시안
+          backgroundColor: "#020950", // 요청된 색상
         },
       ]
     : [
         {
           label: "주간 평균 시간",
           value: `${weeklyAverageHours}h`,
-          backgroundColor: "#6366f1", // 인디고
+          backgroundColor: "#097CFF", // 요청된 색상
         },
         {
           label: "피크 데이",
           value: `${mostUsedDay}요일`,
-          backgroundColor: "#8b5cf6", // 보라
+          backgroundColor: "#44BAFF", // 요청된 색상
         },
         {
           label: "주 이용 시간",
           value: peakTime,
-          backgroundColor: "#10b981", // 에메랄드
+          backgroundColor: "#020950", // 요청된 색상
         },
         {
           label: "최다 이용 기기",
           value: getDeviceCategory(mostUsedDevice),
-          backgroundColor: "#06b6d4", // 시안
+          backgroundColor: "#1EEAC1", // 요청된 색상
         },
       ];
 

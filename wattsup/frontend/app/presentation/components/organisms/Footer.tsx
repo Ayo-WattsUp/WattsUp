@@ -71,21 +71,23 @@ export default function Footer({
             border: "none",
             cursor: "pointer",
             padding: "0",
-            color: activeTab === "pattern" ? "#0088FE" : "#6c757d",
+            color: activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d",
             flex: "1",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <ChartColumn
             size={16}
             strokeWidth={activeTab === "pattern" ? 2.5 : 2}
-            color={activeTab === "pattern" ? "#0088FE" : "#6c757d"}
+            color={activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d"}
           />
           <span
             style={{
               fontSize: "10px",
               fontFamily: "Paperlogy-5Medium, sans-serif",
               fontWeight: activeTab === "pattern" ? "600" : "400",
-              color: activeTab === "pattern" ? "#0088FE" : "#6c757d",
+              color: activeTab === "pattern" ? "rgb(28, 137, 255)" : "#6c757d",
               marginTop: "2px",
             }}
           >
@@ -100,7 +102,8 @@ export default function Footer({
             width: "60px",
             height: "60px",
             borderRadius: "50%",
-            backgroundColor: activeTab === "home" ? "#0088FE" : "#f8f9fa",
+            backgroundColor:
+              activeTab === "home" ? "rgb(28, 137, 255)" : "#f8f9fa",
             border: "none",
             cursor: "pointer",
             display: "flex",
@@ -109,6 +112,8 @@ export default function Footer({
             justifyContent: "center",
             boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
             margin: "0 20px",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <House
@@ -141,21 +146,23 @@ export default function Footer({
             border: "none",
             cursor: "pointer",
             padding: "0",
-            color: activeTab === "profile" ? "#0088FE" : "#6c757d",
+            color: activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d",
             flex: "1",
+            outline: "none",
+            WebkitTapHighlightColor: "transparent",
           }}
         >
           <UserRound
             size={16}
             strokeWidth={activeTab === "profile" ? 2.5 : 2}
-            color={activeTab === "profile" ? "#0088FE" : "#6c757d"}
+            color={activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d"}
           />
           <span
             style={{
               fontSize: "10px",
               fontFamily: "Paperlogy-5Medium, sans-serif",
               fontWeight: activeTab === "profile" ? "600" : "400",
-              color: activeTab === "profile" ? "#0088FE" : "#6c757d",
+              color: activeTab === "profile" ? "rgb(28, 137, 255)" : "#6c757d",
               marginTop: "2px",
             }}
           >
