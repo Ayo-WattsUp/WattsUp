@@ -53,13 +53,23 @@ export default function Recommend() {
     error: productError,
   } = useProductInfo(productId || 0);
 
+  // 디버깅용 로그
+  console.log("🔍 제품 정보 상태:", {
+    productId,
+    productLoading,
+    productError,
+    productInfoResponse,
+    hasData: !!productInfoResponse?.data,
+    dataContent: productInfoResponse?.data,
+  });
+
   // 즐겨찾기 기능 - recId 2로 고정, 현재 제품 이미지 URL 전달
   const {
     isFavorite,
     isLoading: favoriteLoading,
     toggleFavorite,
     error: favoriteError,
-  } = useFavoriteToggle(2, productInfoResponse?.result?.imageUrl);
+  } = useFavoriteToggle(2, productInfoResponse?.data?.imageUrl);
 
   const handleBackClick = () => {
     window.history.back();
@@ -216,13 +226,31 @@ export default function Recommend() {
         </div>
       )}
 
+      {/* productId가 없을 때 */}
+      {!productId && (
+        <div
+          style={{
+            textAlign: "center",
+            padding: "40px",
+            fontSize: "16px",
+            color: "#6B7280",
+            backgroundColor: "#F9FAFB",
+            borderRadius: "8px",
+            margin: "20px 0",
+            fontFamily: "Paperlogy-4Regular",
+          }}
+        >
+          제품 ID가 없습니다. URL에 productId 파라미터를 확인해주세요.
+        </div>
+      )}
+
       {/* 제품 정보가 있을 때 표시 */}
-      {productInfoResponse?.result && !productLoading && (
+      {productId && productInfoResponse?.data && !productLoading && (
         <>
           {/* 기기 사진 */}
           <AppliancesPhoto
-            imageUrl={productInfoResponse.result.imageUrl}
-            productName={productInfoResponse.result.productName}
+            imageUrl={productInfoResponse.data.imageUrl}
+            productName={productInfoResponse.data.productName}
           />
           {/* 통합 추천 카드 */}
           <div
@@ -304,14 +332,14 @@ export default function Recommend() {
             >
               <AppliancesModelText
                 product={{
-                  name: productInfoResponse.result.productName,
-                  brand: productInfoResponse.result.brand,
-                  price: productInfoResponse.result.price,
-                  powerWatts: productInfoResponse.result.powerWatts,
-                  category: productInfoResponse.result.category,
-                  releaseDate: productInfoResponse.result.releaseDate,
+                  name: productInfoResponse.data.productName,
+                  brand: productInfoResponse.data.brand,
+                  price: productInfoResponse.data.price,
+                  powerWatts: productInfoResponse.data.powerWatts,
+                  category: productInfoResponse.data.category,
+                  releaseDate: productInfoResponse.data.releaseDate,
                   specificationsJson:
-                    productInfoResponse.result.specificationsJson,
+                    productInfoResponse.data.specificationsJson,
                 }}
                 rationale=""
               />

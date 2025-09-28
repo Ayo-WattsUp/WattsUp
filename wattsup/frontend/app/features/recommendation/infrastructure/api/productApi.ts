@@ -30,6 +30,14 @@ export const productApi = {
       );
 
       console.log("✅ 제품 정보 조회 성공:", response.data);
+      console.log("🔍 응답 구조 확인:", {
+        fullResponse: response,
+        responseData: response.data,
+        responseDataType: typeof response.data,
+        hasResult: "result" in response.data,
+        hasData: "data" in response.data,
+        keys: Object.keys(response.data || {}),
+      });
       return response.data;
     } catch (error: any) {
       console.error("❌ 제품 정보 조회 실패:", error);

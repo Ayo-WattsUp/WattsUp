@@ -12,8 +12,8 @@ const getAuthToken = (): string | null => {
 // 공통 API 응답 타입
 export interface ApiResponse<T> {
   success: boolean;
-  message: string;
-  result: T;
+  data: T;
+  error: string | null;
 }
 
 // 임시로 CORS 우회를 위해 직접 API URL 사용
