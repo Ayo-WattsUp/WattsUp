@@ -211,7 +211,7 @@ export default function HourlyChart({
       <ResponsiveContainer width="100%" height={260}>
         <AreaChart
           data={chartData}
-          margin={{ top: 20, right: 30, left: 30, bottom: 0 }}
+          margin={{ top: 20, right: 40, left: 40, bottom: 70 }}
         >
           <defs>
             {/* 실제 사용량 그라데이션 */}

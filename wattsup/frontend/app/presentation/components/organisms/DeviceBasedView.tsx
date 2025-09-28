@@ -113,6 +113,33 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
             <div
               style={{
                 width: "100%",
+                height: "300px",
+                padding: "10px 20px",
+                boxSizing: "border-box",
+                backgroundColor: "transparent",
+                display: "flex",
+              }}
+            >
+              <DeviceChartTotalBlock
+                selectedDeviceName={selectedDevice?.deviceName || "기기"}
+                chartData={(() => {
+                  if (selectedDevice && availableDevices.length > 0) {
+                    const matchedApiDevice = getApiDeviceByCategory(
+                      selectedDevice.category || "",
+                      availableDevices
+                    );
+                    if (matchedApiDevice)
+                      return generateDeviceChartData(matchedApiDevice.deviceId)
+                        .chartData;
+                  }
+                  return (devicePatternLite as any).chartData || [];
+                })()}
+              />
+            </div>
+
+            <div
+              style={{
+                width: "100%",
                 height: "280px",
                 paddingLeft: "20px",
                 paddingRight: "20px",
@@ -192,7 +219,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                 <div
                   style={{
                     position: "absolute",
-                    top: "42px",
+                    top: "20px",
                     left: "20px",
                     fontSize: "36px",
                     fontFamily: "Paperlogy-6SemiBold",
@@ -211,7 +238,7 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                       ? formatHourToAmPmDetailed(
                           weeklyAnalysis.primaryUsageHour
                         )
-                      : "오후 3시"}
+                      : "오전 12시"}
                 </div>
               </div>
             </div>
@@ -229,33 +256,6 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
               }}
             >
               <HamsterWheelCard averageHours={stableDeviceWeeklyHours} />
-            </div>
-
-            <div
-              style={{
-                width: "100%",
-                height: "300px",
-                padding: "10px 20px",
-                boxSizing: "border-box",
-                backgroundColor: "transparent",
-                display: "flex",
-              }}
-            >
-              <DeviceChartTotalBlock
-                selectedDeviceName={selectedDevice?.deviceName || "기기"}
-                chartData={(() => {
-                  if (selectedDevice && availableDevices.length > 0) {
-                    const matchedApiDevice = getApiDeviceByCategory(
-                      selectedDevice.category || "",
-                      availableDevices
-                    );
-                    if (matchedApiDevice)
-                      return generateDeviceChartData(matchedApiDevice.deviceId)
-                        .chartData;
-                  }
-                  return (devicePatternLite as any).chartData || [];
-                })()}
-              />
             </div>
           </>
         )}

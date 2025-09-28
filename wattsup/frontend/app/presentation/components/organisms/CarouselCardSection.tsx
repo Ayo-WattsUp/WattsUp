@@ -10,6 +10,7 @@ interface Props {
   forecastExtraCost: number;
   comparisonImage: string;
   savingsMessage: string;
+  currentSlide: number;
 }
 
 export default function CarouselCardSection({
@@ -21,25 +22,85 @@ export default function CarouselCardSection({
   forecastExtraCost,
   comparisonImage,
   savingsMessage,
+  currentSlide,
 }: Props) {
+  // 절약 메시지에서 화살표와 색상을 결정하는 함수
+  const getSavingsDisplay = (message: string) => {
+    const isSaving = message.includes("절약");
+    const isIncrease = message.includes("증가") || message.includes("낭비");
+
+    if (isSaving) {
+      return {
+        text: message,
+        arrow: "▼",
+        color: "rgb(101, 215, 202)", // 민트색
+      };
+    } else if (isIncrease) {
+      return {
+        text: message.replace("낭비", "증가"),
+        arrow: "▲",
+        color: "#ef4444", // 빨간색
+      };
+    }
+
+    return {
+      text: message,
+      arrow: "",
+      color: "white",
+    };
+  };
+
+  const savingsDisplay = getSavingsDisplay(savingsMessage);
+
   return (
     <>
+      {/* 상단 영역 - 제목만 표시 */}
       <div
         style={{
-          height: "95px",
+          height: "50px",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          paddingTop: "10px",
+          paddingTop: "12px",
+          paddingLeft: "12px",
+          paddingRight: "10px",
         }}
       >
         <div style={{ position: "relative" }}>
           <CardTitle icon={icon} title={title} />
+        </div>
+      </div>
+
+      {/* 중앙 영역 - 실시간 상태와 금액 표시 */}
+      <div
+        style={{
+          height: "120px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "8px",
+        }}
+      >
+        {/* 실시간 요금 상태 표시 */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "Paperlogy-4Regular, sans-serif",
+              fontSize: "16px",
+              color: "#9ca3af",
+            }}
+          >
+            실시간 요금
+          </span>
           <div
             style={{
-              position: "absolute",
-              top: "0",
-              right: "20px",
               width: "8px",
               height: "8px",
               borderRadius: "50%",
@@ -64,81 +125,85 @@ export default function CarouselCardSection({
           />
         </div>
 
+        {/* 금액 표시 */}
         <div
           style={{
             display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-end",
-            paddingTop: "10px",
+            alignItems: "baseline",
+            gap: "4px",
           }}
         >
-          <div
+          <CountingNumber
+            value={
+              monthlyCost > 0 ? monthlyCost + forecastExtraCost : realTimePrice
+            }
+            duration={800}
+            formatNumber={(num) => Math.round(num).toLocaleString()}
             style={{
-              display: "flex",
-              alignItems: "baseline",
-              gap: "4px",
+              fontFamily: "Paperlogy-7Bold, sans-serif",
+              fontSize: "52px",
+              color: "white",
+              lineHeight: "1",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontSize: "24px",
+              color: "white",
+              lineHeight: "1",
             }}
           >
-            <CountingNumber
-              value={
-                monthlyCost > 0
-                  ? monthlyCost + forecastExtraCost
-                  : realTimePrice
-              }
-              duration={800}
-              formatNumber={(num) => Math.round(num).toString()}
-              style={{
-                fontFamily: "Paperlogy-7Bold, sans-serif",
-                fontSize: "48px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "Paperlogy-5Medium, sans-serif",
-                fontSize: "24px",
-                color: "white",
-                lineHeight: "1",
-              }}
-            >
-              원
-            </span>
-          </div>
+            원
+          </span>
         </div>
       </div>
 
+      {/* 하단 영역 - 절약 메시지 */}
       <div
         style={{
-          height: "155px",
-          padding: "10px",
+          height: "50px",
+          padding: "5px",
           position: "relative",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <img
-          src={comparisonImage}
-          alt="절약 비교 이미지"
-          style={{ width: "100%", height: "100%", objectFit: "contain" }}
-        />
-        <span
+        <div
           style={{
-            position: "absolute",
-            top: "10px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            fontFamily: "Paperlogy-5Medium, sans-serif",
-            fontSize: "16px",
-            color: "white",
-            textAlign: "center",
-            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "4px",
           }}
         >
-          {savingsMessage}
-        </span>
+          <span
+            style={{
+              fontFamily: "Paperlogy-5Medium, sans-serif",
+              fontSize: "18px",
+              color: savingsDisplay.color,
+              textAlign: "center",
+              zIndex: 10,
+            }}
+          >
+            {savingsDisplay.text}
+          </span>
+          {savingsDisplay.arrow && (
+            <span
+              style={{
+                fontFamily: "Paperlogy-5Medium, sans-serif",
+                fontSize: "18px",
+                color: savingsDisplay.color,
+                zIndex: 10,
+              }}
+            >
+              {savingsDisplay.arrow}
+            </span>
+          )}
+        </div>
       </div>
+
     </>
   );
 }

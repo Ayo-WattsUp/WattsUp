@@ -123,6 +123,30 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
         )}
       </div>
 
+      {/* Period Hourly Chart - 반응형으로 수정 */}
+      <div
+        style={{
+          width: "100%",
+          maxWidth: "450px",
+          height: "280px",
+          padding: "10px",
+          margin: "0 auto",
+          boxSizing: "border-box",
+          backgroundColor: "transparent",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <PeriodHourlyChartBlock
+          monthlyData={monthlyData}
+          maxUsage={maxUsage}
+          currentMonthName={currentMonthName}
+          currentMonthInfo={currentMonthInfo}
+          forecastLoading={forecastLoading}
+        />
+      </div>
+
       {/* Background Hero */}
       <BackgroundHero
         weeklyAnalysis={weeklyAnalysis}
@@ -167,30 +191,6 @@ export default function PeriodBasedView(props: PeriodBasedViewProps) {
           weeklyAnalysis={weeklyAnalysis}
           patternMostUsedDay={patternMostUsedDay}
           formatDateToDayOfWeek={formatDateToDayOfWeek}
-        />
-      </div>
-
-      {/* Period Hourly Chart - 반응형으로 수정 */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "450px",
-          height: "280px",
-          padding: "10px",
-          margin: "0 auto",
-          boxSizing: "border-box",
-          backgroundColor: "transparent",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <PeriodHourlyChartBlock
-          monthlyData={monthlyData}
-          maxUsage={maxUsage}
-          currentMonthName={currentMonthName}
-          currentMonthInfo={currentMonthInfo}
-          forecastLoading={forecastLoading}
         />
       </div>
     </div>
