@@ -81,33 +81,98 @@ export function useSSEConnection(
     }
   }, []);
 
-  const handleSSEEvent = useCallback((eventData: any) => {
-    // switch
-    if (eventData.type === "switch" && eventData.eventData?.stDeviceId) {
-      const deviceId = eventData.eventData.stDeviceId as string;
-      const isOn = eventData.value === "on";
-      callbacksRef.current.onSwitch(deviceId, isOn);
-      return;
-    }
+  const handleSSEEvent = useCallback((eventData: unknown) => {
+    try {
+      // 일부 서버는 원시 숫자를 보낼 수 있음
+      if (typeof eventData === "number") {
+        callbacksRef.current.onRealtimePrice(eventData);
+        return;
+      }
 
-    // power report
-    if (
-      eventData.type === "powerConsumptionReport" &&
-      eventData.eventData?.stDeviceId
-    ) {
-      const deviceId = eventData.eventData.stDeviceId as string;
-      const powerData = eventData.powerData as PowerData;
-      callbacksRef.current.onPowerReport(deviceId, powerData, {
-        deviceName: eventData.deviceName,
-        timestamp: eventData.timestamp,
-      });
-      return;
-    }
+      if (typeof eventData !== "object" || eventData === null) {
+        return;
+      }
 
-    // realtime price
-    if (eventData.type === "power_usage_update") {
-      callbacksRef.current.onRealtimePrice(Number(eventData.currentPrice || 0));
-      return;
+      const data = eventData as Record<string, unknown>;
+      const rawType =
+        typeof data.type === "string" ? (data.type as string) : "";
+      const type = String(rawType).toLowerCase();
+
+      const eventDataObj =
+        typeof data.eventData === "object" && data.eventData !== null
+          ? (data.eventData as Record<string, unknown>)
+          : undefined;
+
+      // switch
+      if (type === "switch" && typeof eventDataObj?.stDeviceId === "string") {
+        const deviceId = eventDataObj.stDeviceId as string;
+        const isOn = data.value === "on";
+        callbacksRef.current.onSwitch(deviceId, isOn);
+        return;
+      }
+
+      // power report (다양한 타입명 호환)
+      if (
+        (type === "powerconsumptionreport" ||
+          type === "power_consumption_report" ||
+          type === "power_report" ||
+          type === "power") &&
+        typeof eventDataObj?.stDeviceId === "string"
+      ) {
+        const deviceId = eventDataObj.stDeviceId as string;
+        const powerRaw = data.powerData as unknown;
+        const powerDataObj =
+          typeof powerRaw === "object" && powerRaw !== null
+            ? (powerRaw as Record<string, unknown>)
+            : undefined;
+        const energy =
+          typeof powerDataObj?.energy === "number" ? powerDataObj.energy : 0;
+        const power =
+          typeof powerDataObj?.power === "number" ? powerDataObj.power : 0;
+        const powerData: PowerData = { energy, power };
+        callbacksRef.current.onPowerReport(deviceId, powerData, {
+          deviceName:
+            typeof data.deviceName === "string"
+              ? (data.deviceName as string)
+              : undefined,
+          timestamp:
+            typeof data.timestamp === "string"
+              ? (data.timestamp as string)
+              : undefined,
+        });
+        return;
+      }
+
+      // realtime price (다양한 타입/필드 호환)
+      if (
+        type === "power_usage_update" ||
+        type === "realtime_price" ||
+        type === "price_update" ||
+        type === "current_price" ||
+        type === "realtimeprice"
+      ) {
+        const candidates: Array<unknown> = [
+          (data as Record<string, unknown>).currentPrice,
+          (data as Record<string, unknown>).price,
+          (data as Record<string, unknown>).amount,
+          (data as Record<string, unknown>).total,
+          (data as Record<string, unknown>).value,
+        ];
+        const firstDefined = candidates.find((v) => v !== undefined);
+        const price =
+          typeof firstDefined === "number"
+            ? firstDefined
+            : Number(firstDefined || 0);
+        callbacksRef.current.onRealtimePrice(
+          Number.isFinite(price) ? price : 0
+        );
+        return;
+      }
+
+      // 알 수 없는 이벤트 타입 로깅 (디버그 용)
+      console.debug("[SSE] Unhandled event:", eventData);
+    } catch (e) {
+      console.error("❌ SSE 이벤트 처리 오류:", e, eventData);
     }
   }, []);
 
@@ -119,11 +184,12 @@ export function useSSEConnection(
       return;
     }
 
-    const sseUrl = `/smart/events?locationId=${locationId}`;
+    const baseUrl = import.meta.env.DEV ? "" : "https://j13a201a.p.ssafy.io";
+    const sseUrl = `${baseUrl}/smart/events?locationId=${locationId}`;
     console.log("🔗 직접 SSE 연결 시도:", sseUrl);
 
     setSseConnectionStatus("connecting");
-    const eventSource = new EventSource(sseUrl);
+    const eventSource = new EventSource(sseUrl, { withCredentials: true });
     eventSourceRef.current = eventSource;
 
     eventSource.onopen = () => {

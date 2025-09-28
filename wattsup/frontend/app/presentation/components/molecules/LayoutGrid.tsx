@@ -99,7 +99,8 @@ export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
           alignItems: "center",
         }}
       >
-        {costData && costData.deviceCount > 0 ? (
+        {costData &&
+        (costData.deviceCount > 0 || (costData.estimatedCost || 0) > 0) ? (
           <div
             style={{
               backgroundColor: "rgba(255, 255, 255, 0.9)",
@@ -126,11 +127,8 @@ export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
               <CountingNumber
                 value={costData.estimatedCost}
                 duration={600}
-                formatNumber={(num) => `${num.toFixed(2)}원`}
+                formatNumber={(num) => `${Math.round(num)}원`}
               />
-            </div>
-            <div style={{ fontSize: "9px", color: "#888" }}>
-              {costData.totalEnergyKwh} kWh
             </div>
           </div>
         ) : (
