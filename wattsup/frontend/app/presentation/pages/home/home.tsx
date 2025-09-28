@@ -34,6 +34,8 @@ import { useForecastCalculation } from "../../../features/home/application/hooks
 import { useDeviceManagement } from "../../../features/home/application/hooks/useDeviceManagement";
 import { useSSEConnection } from "../../../features/home/application/hooks/useSSEConnection";
 import { useDataSynchronization } from "../../../features/home/application/hooks/useDataSynchronization";
+import { useRealtimePrice } from "../../../features/home/application/hooks/useRealtimePrice";
+import { useCostCalculation } from "../../../features/home/application/hooks/useCostCalculation";
 
 export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -43,25 +45,7 @@ export default function Home() {
   // 알림 store 사용
   const { addNotification, clearAllNotifications } = useNotificationStore();
 
-  const [realTimePrice, setRealTimePrice] = useState(() => {
-    const saved = localStorage.getItem("realTimePrice");
-    const today = new Date().toDateString();
-
-    if (saved) {
-      const data = JSON.parse(saved);
-      // 날짜가 다르면 0으로 초기화
-      if (data.date !== today) {
-        const resetData = { price: 0, date: today };
-        localStorage.setItem("realTimePrice", JSON.stringify(resetData));
-        return 0;
-      }
-      return data.price || 0;
-    }
-
-    const initialData = { price: 0, date: today };
-    localStorage.setItem("realTimePrice", JSON.stringify(initialData));
-    return 0;
-  });
+  const { realTimePrice, setRealTimePrice } = useRealtimePrice();
 
   // 기기 관리 훅 사용
   const {
@@ -86,33 +70,11 @@ export default function Home() {
 
   // 토글 함수는 훅에서 제공됨 (toggleDevice)
 
-  // 요금 계산 로직 - useMemo로 의존성 관리
-  const calculateEstimatedCost = useMemo(() => {
-    const UNIT_PRICE = 120; // 원/kWh (한국 가정용 평균 단가)
-
-    let totalEnergyWh = 0;
-
-    // 모든 기기의 전력량 합계 계산
-    Object.values(devicePowerData).forEach((data) => {
-      totalEnergyWh += data.energy;
-    });
-
-    // TV 전력량 추가
-    totalEnergyWh += tvPowerData.energy;
-
-    // Wh를 kWh로 변환하고 요금 계산
-    const totalEnergyKwh = totalEnergyWh / 1000;
-    const estimatedCost = totalEnergyKwh * UNIT_PRICE; // 소수점까지 정확히 계산
-
-    const deviceCount =
-      Object.keys(devicePowerData).length + (tvPowerData.energy > 0 ? 1 : 0);
-
-    return {
-      totalEnergyKwh: Math.round(totalEnergyKwh * 100) / 100, // 소수점 둘째 자리까지
-      estimatedCost: Math.round(estimatedCost * 100) / 100, // 소수점 둘째 자리까지
-      deviceCount,
-    };
-  }, [devicePowerData, tvPowerData.energy]); // 의존성 배열에 tvPowerData.energy 추가
+  const { calculateEstimatedCost } = useCostCalculation({
+    devicePowerData,
+    tvEnergyWh: tvPowerData.energy,
+    unitPrice: 120,
+  });
 
   // 기기 데이터 구성은 훅에서 제공됨 (getDynamicDeviceData)
 
