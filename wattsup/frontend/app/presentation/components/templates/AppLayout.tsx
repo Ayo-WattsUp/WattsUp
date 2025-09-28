@@ -91,7 +91,7 @@ export default function AppLayout() {
             backgroundColor: "#f8f9fa",
             overflowY: "auto",
             overflowX: "visible",
-            paddingBottom: "60px", // 푸터 높이만큼 하단 패딩
+            paddingBottom: "50px", // 푸터 높이만큼 하단 패딩
             boxSizing: "border-box",
           }}
         >
@@ -106,7 +106,7 @@ export default function AppLayout() {
             left: "50%",
             transform: "translateX(-50%)",
             width: "400px",
-            height: "60px",
+            height: "78px",
             zIndex: 1000,
           }}
         >
