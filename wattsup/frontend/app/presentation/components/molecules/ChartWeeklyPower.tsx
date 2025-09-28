@@ -14,39 +14,42 @@ interface ChartTotalProps {
 
 export default function ChartTotal({
   chartData = [],
-  deviceName = ""
+  deviceName = "",
 }: ChartTotalProps) {
-  const chartColor = "#8B5FE8";
+  const chartColor = "rgb(59, 237, 213)";
 
   // 기기별 최적화된 Y축 범위 계산
-  const calculateYAxisRange = (data: { day: string; usage: number }[], device: string) => {
+  const calculateYAxisRange = (
+    data: { day: string; usage: number }[],
+    device: string
+  ) => {
     if (data.length === 0) return { min: 0, max: 100 };
 
-    const values = data.map(d => d.usage);
+    const values = data.map((d) => d.usage);
     const minUsage = Math.min(...values);
     const maxUsage = Math.max(...values);
 
     // 기기별 특성에 따른 최적화
-    if (device.includes('세탁기')) {
+    if (device.includes("세탁기")) {
       // 세탁기: 0과 높은값의 차이가 큰 패턴
       return {
         min: 0,
-        max: Math.max(Math.ceil(maxUsage * 1.2 / 5) * 5, 20) // 최소 20, 5단위로 올림
+        max: Math.max(Math.ceil((maxUsage * 1.2) / 5) * 5, 20), // 최소 20, 5단위로 올림
       };
-    } else if (device.includes('냉장고')) {
+    } else if (device.includes("냉장고")) {
       // 냉장고: 일정한 값들이 작은 범위에서 변동
       const range = maxUsage - minUsage;
       const padding = Math.max(range * 0.3, 5); // 최소 5의 패딩
       return {
         min: Math.max(0, Math.floor((minUsage - padding) / 5) * 5),
-        max: Math.ceil((maxUsage + padding) / 5) * 5
+        max: Math.ceil((maxUsage + padding) / 5) * 5,
       };
-    } else if (device.includes('TV')) {
+    } else if (device.includes("TV")) {
       // TV: 중간 정도의 변동
       const padding = Math.max((maxUsage - minUsage) * 0.2, 3);
       return {
         min: Math.max(0, Math.floor((minUsage - padding) / 5) * 5),
-        max: Math.ceil((maxUsage + padding) / 5) * 5
+        max: Math.ceil((maxUsage + padding) / 5) * 5,
       };
     } else {
       // 에어컨 등 기타: 넓은 범위의 변동
@@ -54,12 +57,15 @@ export default function ChartTotal({
       const padding = Math.max(range * 0.15, 10);
       return {
         min: Math.max(0, Math.floor((minUsage - padding) / 10) * 10),
-        max: Math.ceil((maxUsage + padding) / 10) * 10
+        max: Math.ceil((maxUsage + padding) / 10) * 10,
       };
     }
   };
 
-  const { min: yAxisMin, max: yAxisMax } = calculateYAxisRange(chartData, deviceName);
+  const { min: yAxisMin, max: yAxisMax } = calculateYAxisRange(
+    chartData,
+    deviceName
+  );
 
   return (
     <div
@@ -74,7 +80,7 @@ export default function ChartTotal({
         display: "flex",
         flexDirection: "column",
         boxSizing: "border-box",
-        overflow: "hidden"
+        overflow: "hidden",
       }}
     >
       {/* 차트 */}
@@ -86,7 +92,7 @@ export default function ChartTotal({
           position: "relative",
           flex: 1,
           minHeight: "200px",
-          overflow: "hidden"
+          overflow: "hidden",
         }}
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -103,7 +109,7 @@ export default function ChartTotal({
             <CartesianGrid
               strokeDasharray="2 2"
               stroke="#e5e7eb"
-              strokeOpacity={0.6}
+              strokeOpacity={0.9}
               vertical={false}
               horizontal={true}
             />
@@ -115,17 +121,14 @@ export default function ChartTotal({
               tickLine={false}
               tick={{
                 fontSize: 14,
-                fill: "#374151",
-                fontWeight: "500"
+                fill: "rgb(165, 165, 165)",
+                fontWeight: "400",
               }}
               interval={0}
             />
 
             {/* Y축 - 숨김 처리 */}
-            <YAxis
-              domain={[yAxisMin, yAxisMax]}
-              hide={true}
-            />
+            <YAxis domain={[yAxisMin, yAxisMax]} hide={true} />
 
             {/* 전력 사용량 영역 */}
             <Area
@@ -139,13 +142,13 @@ export default function ChartTotal({
                 fill: chartColor,
                 strokeWidth: 2,
                 stroke: "white",
-                r: 4
+                r: 4,
               }}
               activeDot={{
                 r: 6,
                 stroke: chartColor,
                 strokeWidth: 2,
-                fill: "white"
+                fill: "white",
               }}
             />
 
@@ -158,7 +161,7 @@ export default function ChartTotal({
                 x2="0"
                 y2="1"
               >
-                <stop offset="0%" stopColor={chartColor} stopOpacity={0.6} />
+                <stop offset="0%" stopColor={chartColor} stopOpacity={0.75} />
                 <stop offset="100%" stopColor={chartColor} stopOpacity={0.05} />
               </linearGradient>
             </defs>

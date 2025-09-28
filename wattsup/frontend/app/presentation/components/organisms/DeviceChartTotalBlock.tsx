@@ -1,4 +1,4 @@
-import ChartTotal from "../../components/molecules/ChartTotal";
+import ChartWeeklyPower from "../molecules/ChartWeeklyPower";
 
 interface DeviceChartTotalBlockProps {
   selectedDeviceName: string;
@@ -19,7 +19,7 @@ export default function DeviceChartTotalBlock({
         overflow: "hidden",
       }}
     >
-      <ChartTotal chartData={chartData} deviceName={selectedDeviceName} />
+      <ChartWeeklyPower chartData={chartData} deviceName={selectedDeviceName} />
     </div>
   );
 }

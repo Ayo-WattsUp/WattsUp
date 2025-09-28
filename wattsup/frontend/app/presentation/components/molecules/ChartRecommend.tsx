@@ -106,7 +106,7 @@ export default function ChartRecommenc() {
   // 날짜순으로 정렬
   chartData.sort((a, b) => a.timestamp - b.timestamp);
 
-  const chartColor = "#8B5FE8";
+  const chartColor = "#10B981";
   const maxUsage = Math.max(...chartData.map((d) => d.usage));
 
   return (

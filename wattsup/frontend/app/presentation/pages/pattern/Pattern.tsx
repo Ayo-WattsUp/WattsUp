@@ -7,7 +7,7 @@ import UsageTitle from "../../components/molecules/UsageTitle";
 import UsageButtons from "../../components/molecules/UsageButtons";
 import HourlyChart from "../../components/molecules/HourlyChart";
 import AppliancesButtons from "../../components/molecules/AppliancesButtons";
-import ChartTotal from "../../components/molecules/ChartTotal";
+import ChartWeeklyPower from "../../components/molecules/ChartWeeklyPower";
 import CardList from "../../components/organisms/CardList";
 import DeviceAnalysisCards from "../../components/molecules/DeviceAnalysisCards";
 import RecommendAlert from "../../components/organisms/RecommendAlert";
