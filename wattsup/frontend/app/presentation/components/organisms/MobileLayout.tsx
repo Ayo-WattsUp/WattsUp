@@ -1,13 +1,7 @@
 import { type ReactNode } from "react";
-import {
-  Bell,
-  CircleUserRound,
-  ChevronDown,
-  Zap,
-  ChartColumn,
-  House,
-  UserRound,
-} from "lucide-react";
+import { Bell, Zap, ChartColumn, House, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import WattsupLongLogo from "../../../shared/assets/icons/wattsup-long-logo.svg";
 
 interface MobileLayoutProps {
   children: ReactNode;
@@ -18,6 +12,11 @@ export default function MobileLayout({
   children,
   isHome = false,
 }: MobileLayoutProps) {
+  const navigate = useNavigate();
+
+  const handleLogoClick = () => {
+    navigate("/");
+  };
   return (
     <div
       style={{
@@ -81,49 +80,29 @@ export default function MobileLayout({
               margin: isHome ? "0 20px" : "0",
             }}
           >
-            {/* 좌측 영역 */}
-            <div
+            {/* 좌측 영역 - 로고 */}
+            <button
               style={{
                 display: "flex",
                 flexDirection: "row",
                 alignItems: "center",
+                cursor: "pointer",
+                outline: "none",
+                border: "none",
+                background: "transparent",
+                padding: 0,
               }}
+              onClick={handleLogoClick}
             >
-              {/* 사용자 아이콘 - 40x40 영역에 10px 패딩 */}
-              <div
+              <img
+                src={WattsupLongLogo}
+                alt="WattsUp Logo"
                 style={{
-                  width: "40px",
-                  height: "40px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "10px",
-                  boxSizing: "border-box",
+                  height: "24px",
+                  width: "auto",
                 }}
-              >
-                <CircleUserRound size={20} strokeWidth={1.5} color="#6c757d" />
-              </div>
-
-              {/* 10px 간격 */}
-              <div style={{ width: "10px" }} />
-
-              {/* 우리집 텍스트 */}
-              <span
-                style={{
-                  fontFamily: "Paperlogy-5Medium, sans-serif",
-                  fontSize: "16px",
-                  color: "#374151",
-                }}
-              >
-                우리집
-              </span>
-
-              {/* 10px 간격 */}
-              <div style={{ width: "10px" }} />
-
-              {/* 드롭다운 아이콘 */}
-              <ChevronDown size={16} strokeWidth={1.5} color="#6c757d" />
-            </div>
+              />
+            </button>
 
             {/* 우측 벨 아이콘 - 40x40 영역에 10px 패딩 */}
             <button

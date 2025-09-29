@@ -33,7 +33,7 @@ export default function CarouselCardSection({
       return {
         text: message,
         arrow: "▼",
-        color: "rgb(101, 215, 202)", // 민트색
+        color: "rgb(110, 160, 254)", // 하늘색
       };
     } else if (isIncrease) {
       return {

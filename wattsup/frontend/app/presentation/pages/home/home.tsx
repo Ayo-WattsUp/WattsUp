@@ -426,6 +426,35 @@ export default function Home() {
         </HomeCard>
       </div>
 
+      {/* 캐러셀 인디케이터 */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: "8px",
+          padding: "10px 0",
+        }}
+      >
+        {Array.from({ length: totalSlides }).map((_, index) => (
+          <button
+            key={index}
+            onClick={() => setCurrentSlide(index)}
+            style={{
+              width: "6px",
+              height: "11px",
+              borderRadius: "50%",
+              border: "none",
+              backgroundColor:
+                index === currentSlide ? "rgb(94, 148, 247)" : "#E5E7EB",
+              cursor: "pointer",
+              transition: "background-color 0.3s ease",
+              transform: "none",
+            }}
+          />
+        ))}
+      </div>
+
       {/* 추가 타이틀 영역 - 높이 58px */}
       <div
         style={{
