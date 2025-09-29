@@ -1,0 +1,24 @@
+user_id,location_id,nickname,profile_img_url,household_members,st_access_token,st_refresh_token,connection_code,created_at,updated_at
+1,string,?°ë¦¬ì§‘ëƒ¥?´dd,https://ssafywattsup.s3.ap-northeast-2.amazonaws.com/profile-images/1758472322801-cffa83ebe67a00b3dfead14ce35060e9.png,2,access_token_1,refresh_token_1,A1B2C3,2025-09-18 1:12,2025-09-25 0:56
+2,user@example.com,string,string,1,access_token_2,refresh_token_2,D4E5F6,2025-09-18 1:12,2025-09-21 18:58
+3,user3@example.com,Charlie,https://example.com/images/user3.png,1,access_token_3,refresh_token_3,G7H8I9,2025-09-18 1:12,2025-09-21 9:43
+4,user4@example.com,Diana,https://example.com/images/user4.png,1,access_token_4,refresh_token_4,J1K2L3,2025-09-18 1:12,2025-09-21 9:43
+5,user5@example.com,Eve,https://example.com/images/user5.png,1,access_token_5,refresh_token_5,M4N5O6,2025-09-18 1:12,2025-09-21 9:43
+6,user6@example.com,Frank,https://example.com/images/user6.png,1,access_token_6,refresh_token_6,P7Q8R9,2025-09-18 1:12,2025-09-21 9:43
+7,user7@example.com,Grace,https://example.com/images/user7.png,1,access_token_7,refresh_token_7,S1T2U3,2025-09-18 1:12,2025-09-21 9:43
+8,user8@example.com,Hank,https://example.com/images/user8.png,1,access_token_8,refresh_token_8,V4W5X6,2025-09-18 1:12,2025-09-21 9:43
+9,user9@example.com,Ivy,https://example.com/images/user9.png,1,access_token_9,refresh_token_9,Y7Z8A1,2025-09-18 1:12,2025-09-21 9:43
+10,user10@example.com,Jack,https://example.com/images/user10.png,1,access_token_10,refresh_token_10,B2C3D4,2025-09-18 1:12,2025-09-21 9:43
+11,user11@example.com,Kim,https://example.com/images/user11.png,1,access_token_11,refresh_token_11,E5F6G7,2025-09-18 1:12,2025-09-21 9:43
+12,user12@example.com,Leo,https://example.com/images/user12.png,1,access_token_12,refresh_token_12,H8I9J1,2025-09-18 1:12,2025-09-21 9:43
+13,user13@example.com,Mia,https://example.com/images/user13.png,1,access_token_13,refresh_token_13,K2L3M4,2025-09-18 1:12,2025-09-21 9:43
+14,user14@example.com,Noah,https://example.com/images/user14.png,1,access_token_14,refresh_token_14,N5O6P7,2025-09-18 1:12,2025-09-21 9:43
+15,user15@example.com,Olivia,https://example.com/images/user15.png,1,access_token_15,refresh_token_15,Q8R9S1,2025-09-18 1:12,2025-09-21 9:43
+16,user16@example.com,Paul,https://example.com/images/user16.png,1,access_token_16,refresh_token_16,T2U3V4,2025-09-18 1:12,2025-09-21 9:43
+17,user17@example.com,Quinn,https://example.com/images/user17.png,1,access_token_17,refresh_token_17,W5X6Y7,2025-09-18 1:12,2025-09-21 9:43
+18,user18@example.com,Ruby,https://example.com/images/user18.png,1,access_token_18,refresh_token_18,Z8A1B2,2025-09-18 1:12,2025-09-21 9:43
+19,user19@example.com,string111,string,1,access_token_19,refresh_token_19,C3D4E5,2025-09-18 1:12,2025-09-22 17:37
+20,user20@example.com,Tina,https://example.com/images/user20.png,1,access_token_20,refresh_token_20,F6G7H8,2025-09-18 1:12,2025-09-21 9:43
+26,H022,H022,NULL,1,NULL,NULL,NULL,2025-09-26 9:22,2025-09-26 9:22
+27,H046,H046,NULL,1,NULL,NULL,NULL,2025-09-26 15:43,2025-09-26 15:43
+28,H019,H019,NULL,1,NULL,NULL,ABC123,2025-09-27 8:41,2025-09-27 13:31
