@@ -29,7 +29,7 @@ export function useCostCalculation({
 
     return {
       totalEnergyKwh: Math.round(totalEnergyKwh * 100) / 100,
-      estimatedCost: Math.round(estimatedCost * 100) / 100,
+      estimatedCost: estimatedCost,
       deviceCount,
     };
   }, [devicePowerData, tvEnergyWh, unitPrice]);
