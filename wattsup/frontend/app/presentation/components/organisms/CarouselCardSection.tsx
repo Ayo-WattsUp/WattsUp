@@ -77,9 +77,10 @@ export default function CarouselCardSection({
           height: "120px",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
+          justifyContent: "flex-end",
           alignItems: "center",
           gap: "8px",
+          paddingBottom: "10px",
         }}
       >
         {/* 실시간 요금 상태 표시 */}
@@ -141,15 +142,16 @@ export default function CarouselCardSection({
             formatNumber={(num) => Math.round(num).toLocaleString()}
             style={{
               fontFamily: "Paperlogy-7Bold, sans-serif",
-              fontSize: "52px",
+              fontSize: "58px",
               color: "white",
               lineHeight: "1",
+              marginTop: "10px",
             }}
           />
           <span
             style={{
               fontFamily: "Paperlogy-5Medium, sans-serif",
-              fontSize: "24px",
+              fontSize: "32px",
               color: "white",
               lineHeight: "1",
             }}
@@ -167,7 +169,8 @@ export default function CarouselCardSection({
           position: "relative",
           display: "flex",
           alignItems: "center",
-          paddingTop: "10px",
+          justifyContent: "center",
+          paddingTop: "5px",
         }}
       >
         <div
@@ -176,6 +179,7 @@ export default function CarouselCardSection({
             alignItems: "center",
             justifyContent: "center",
             gap: "4px",
+            width: "100%",
           }}
         >
           <span

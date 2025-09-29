@@ -219,14 +219,14 @@ export default function DeviceBasedView(props: DeviceBasedViewProps) {
                     textShadow: "0 2px 4px rgba(0, 0, 0, 0.8)",
                   }}
                 >
-                  주간 최다
+                  주 이용 시간
                 </div>
 
                 {/* 시간 텍스트 - 왼쪽 위 */}
                 <div
                   style={{
                     position: "absolute",
-                    top: "20px",
+                    top: "45px",
                     left: "20px",
                     fontSize: "36px",
                     fontFamily: "Paperlogy-6SemiBold",

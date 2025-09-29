@@ -127,7 +127,7 @@ export default function LayoutGrid({ deviceData, costData }: LayoutGridProps) {
               <CountingNumber
                 value={costData.estimatedCost}
                 duration={600}
-                formatNumber={(num) => `${Math.round(num)}원`}
+                formatNumber={(num) => `${num.toFixed(2)}원`}
               />
             </div>
           </div>
