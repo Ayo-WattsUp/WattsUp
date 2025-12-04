@@ -1,1 +1,377 @@
-temp readme
+# 스마트싱스 연동 전력 사용량 모바일 앱, Watt's Up (와썹)
+
+Watt's Up은 삼성 SmartThings API를 활용하여 등록된 가전제품의 전력 사용량을 실시간으로 모니터링하고, AI 기반 전력 예측 및 맞춤형 전자기기 추천을 제공하는 모바일 애플리케이션입니다.
+
+## 📋 목차
+
+- [프로젝트 개요](#프로젝트-개요)
+- [시스템 아키텍처](#시스템-아키텍처)
+- [기술 스택](#기술-스택)
+- [주요 기능](#주요-기능)
+- [프로젝트 구조](#프로젝트-구조)
+- [시작하기](#시작하기)
+- [배포](#배포)
+- [문서](#문서)
+
+## 🎯 프로젝트 개요
+
+Watt's Up은 스마트홈 환경에서 전력 소비를 효율적으로 관리하기 위한 솔루션입니다.
+
+### 핵심 가치
+- **실시간 모니터링**: SmartThings 연동 기기의 전력 사용량 실시간 추적
+- **AI 기반 예측**: 머신러닝 모델을 통한 전력 사용량 예측
+- **맞춤형 추천**: 사용자 패턴 분석을 통한 전자기기 추천
+- **비용 절감**: 전력 사용 패턴 분석을 통한 절약 기회 제공
+
+### 프로젝트 정보
+- **기간**: 2025.08.25 ~ 10.03 (7주)
+- **인원**: 6명
+- **역할**: 프론트엔드 주도, 모바일 어플리케이션 제작, 웹/모바일 반응형 화면
+
+## 🏗️ 시스템 아키텍처
+
+Watt's Up은 **MSA(Microservices Architecture)** 기반으로 구성되어 있으며, 다음과 같은 서비스들로 구성됩니다:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Frontend (Web/Mobile)                     │
+│              React + TypeScript + Vite                       │
+│              React Native WebView (Mobile)                   │
+└─────────────────────────────────────────────────────────────┘
+                            │
+                            │ HTTP / REST API
+                            ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    Backend Services                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
+│  │ Business    │  │ ST Server    │  │ AI Server    │       │
+│  │ Server      │  │ (Node.js)    │  │ (Python)      │       │
+│  │ (Java)      │  │              │  │              │       │
+│  └──────────────┘  └──────────────┘  └──────────────┘       │
+└─────────────────────────────────────────────────────────────┘
+         │                │                  │
+         │                │                  │
+         ↓                ↓                  ↓
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│   MySQL      │  │   MongoDB    │  │   Redis      │
+│   (RDB)      │  │   (NoSQL)    │  │   (캐시)      │
+└──────────────┘  └──────────────┘  └──────────────┘
+         │                │                  │
+         └────────────────┴──────────────────┘
+                            │
+                            ↓
+                    ┌──────────────┐
+                    │ SmartThings  │
+                    │     API      │
+                    └──────────────┘
+```
+
+### 서비스별 역할
+
+- **Frontend**: 웹/모바일 사용자 인터페이스
+- **Business Server**: 비즈니스 로직 처리, 사용자 관리, API 게이트웨이
+- **ST Server**: SmartThings API 연동, 기기 데이터 수집, 일일 집계
+- **AI Server**: 전력 사용량 예측, 기기 추천, AI 분석
+
+## 🛠 기술 스택
+
+### Frontend
+- **React 19.1.1** - UI 라이브러리
+- **TypeScript 5.8.3** - 타입 안정성
+- **Vite 7.1.2** - 빌드 도구
+- **React Native WebView** - 모바일 앱 (Expo)
+- **Zustand 5.0.8** - 상태 관리
+- **TanStack React Query 5.89.0** - 서버 상태 관리
+- **Tailwind CSS 4.1.13** - 스타일링
+- **Recharts 3.2.0** - 데이터 시각화
+- **AWS SDK S3** - 파일 업로드
+
+### Backend (Java)
+- **Java 21**
+- **Spring Boot 3.5.5**
+- **Spring Security** - 인증 및 권한 관리
+- **Spring Data JPA** - MySQL ORM
+- **Spring Data MongoDB** - MongoDB 연동
+- **JJWT 0.11.5** - JWT 토큰 처리
+- **Swagger/OpenAPI 2.8.13** - API 문서화
+
+### Backend (Node.js)
+- **Node.js 18**
+- **Express 4.18.1** - 웹 프레임워크
+- **SmartThings SDK 4.3.6** - SmartThings 연동
+- **Mongoose 8.18.1** - MongoDB ODM
+- **Sequelize 6.37.7** - MySQL ORM
+- **Node-cron 3.0.3** - 스케줄링
+
+### Backend (Python)
+- **Python 3.12**
+- **FastAPI 0.117.1** - API 프레임워크
+- **PyTorch 2.7.1** - 머신러닝 모델
+- **Pandas 2.2.3** - 데이터 처리
+- **Scikit-learn 1.6.1** - 머신러닝
+- **Motor 3.7.1** - 비동기 MongoDB 드라이버
+- **Redis 6.4.0** - 캐싱
+
+### Infrastructure
+- **Docker** - 컨테이너화
+- **Nginx** - 리버스 프록시
+- **MySQL** - 관계형 데이터베이스
+- **MongoDB** - 문서 데이터베이스
+- **Redis** - 캐시 및 세션 스토어
+- **Jenkins** - CI/CD 파이프라인
+
+## ✨ 주요 기능
+
+### 1. 전력 사용량 모니터링
+- 실시간 전력 사용량 표시
+- 일일/주간/월간 전력 사용량 통계
+- 기기별 전력 소비 분석
+- 전기 요금 예측
+
+### 2. SmartThings 기기 연동
+- SmartThings OAuth 인증
+- 등록된 기기 자동 동기화
+- 기기별 전력 데이터 수집
+- 기기 상태 실시간 모니터링
+
+### 3. AI 기반 전력 예측
+- 머신러닝 모델을 통한 전력 사용량 예측
+- 시계열 데이터 분석 (TFT 모델)
+- 기기별 전력 소비 패턴 학습
+- 날씨 데이터 기반 예측
+
+### 4. 맞춤형 기기 추천
+- 사용자 패턴 분석 기반 추천
+- AI 점수 기반 기기 추천
+- 전력 효율성 고려 추천
+- 가격 및 성능 비교
+
+### 5. 리포트 및 분석
+- 월간 전력 사용 리포트
+- 기기별 전력 소비 분석
+- 절약 효과 분석
+- 데이터 시각화 (차트)
+
+### 6. 사용자 관리
+- SmartThings 소셜 로그인
+- 프로필 관리
+- 즐겨찾는 기기 관리
+- 알림 설정
+
+## 📁 프로젝트 구조
+
+```
+WattsUp/
+├── wattsup/
+│   ├── frontend/              # 프론트엔드
+│   │   ├── app/              # 메인 애플리케이션
+│   │   │   ├── features/     # 기능별 모듈
+│   │   │   │   ├── appliances/
+│   │   │   │   ├── auth/
+│   │   │   │   ├── consumption/
+│   │   │   │   ├── favorite/
+│   │   │   │   ├── home/
+│   │   │   │   ├── recommendation/
+│   │   │   │   ├── reports/
+│   │   │   │   └── user/
+│   │   │   ├── presentation/  # UI 컴포넌트
+│   │   │   │   ├── components/
+│   │   │   │   ├── pages/
+│   │   │   │   └── stores/
+│   │   │   └── shared/        # 공유 리소스
+│   │   ├── android/          # React Native 앱
+│   │   ├── docs/             # 문서
+│   │   └── package.json
+│   │
+│   ├── backend/               # 백엔드 서버들
+│   │   ├── business-server/  # 비즈니스 서버 (Java)
+│   │   ├── st-server/        # SmartThings 서버 (Node.js)
+│   │   └── ai-server/        # AI 서버 (Python)
+│   │
+│   └── ai/                    # AI 모델 및 전처리
+│       └── preprocessing/     # 데이터 전처리
+│
+├── exec/                      # 실행 관련 파일
+│   ├── db_dump/              # 데이터베이스 덤프
+│   └── 포팅_매뉴얼.md
+│
+├── Jenkinsfile               # CI/CD 파이프라인
+└── README.md                 # 이 파일
+```
+
+## 🚀 시작하기
+
+### 필수 요구사항
+
+- **Node.js 20 이상** (Frontend, ST Server)
+- **Java 21 이상** (Business Server)
+- **Python 3.12** (AI Server)
+- **Docker & Docker Compose** (인프라)
+- **MySQL 8.0 이상**
+- **MongoDB**
+- **Redis**
+- **SmartThings 개발자 계정**
+
+### 로컬 개발 환경 설정
+
+#### 1. 저장소 클론
+
+```bash
+git clone https://github.com/Ayo-WattsUp/WattsUp.git
+cd WattsUp
+```
+
+#### 2. Frontend 실행
+
+```bash
+cd wattsup/frontend
+npm install
+npm run dev
+```
+
+Frontend는 `http://localhost:5173`에서 실행됩니다.
+
+#### 3. Backend 서버 실행
+
+**Business Server (Java)**
+```bash
+cd wattsup/backend/business-server
+./gradlew bootRun
+```
+
+**ST Server (Node.js)**
+```bash
+cd wattsup/backend/st-server
+npm install
+npm start
+```
+
+**AI Server (Python)**
+```bash
+cd wattsup/backend/ai-server
+pip install -r requirements.txt
+python run_server.py
+```
+
+#### 4. 인프라 실행 (Docker Compose)
+
+```bash
+# MySQL, MongoDB, Redis 실행
+docker-compose up -d
+```
+
+### 환경 변수 설정
+
+각 서버는 환경 변수를 통해 설정할 수 있습니다. 자세한 내용은 [포팅 매뉴얼](exec/포팅_매뉴얼.md)을 참조하세요.
+
+#### Frontend 환경 변수
+
+```bash
+# .env 파일 생성
+VITE_AWS_ACCESS_KEY_ID=your_access_key
+VITE_AWS_SECRET_ACCESS_KEY=your_secret_key
+VITE_AWS_REGION=your_region
+VITE_S3_BUCKET_NAME=your_bucket_name
+```
+
+#### Business Server 환경 변수
+
+```bash
+SERVER_PORT=8081
+DB_URL=jdbc:mysql://localhost:3306/wattsup
+DB_USERNAME=root
+DB_PASSWORD=password
+SECURITY_JWT_SECRET=your_jwt_secret
+```
+
+#### ST Server 환경 변수
+
+```bash
+SERVER_URL=http://localhost:8083
+APP_ID=your_smartthings_app_id
+CLIENT_ID=your_client_id
+CLIENT_SECRET=your_client_secret
+DB_HOST=localhost
+MONGO_HOST=localhost
+WEATHER_API_KEY=your_weather_api_key
+```
+
+#### AI Server 환경 변수
+
+```bash
+PORT=8000
+DATABASE_URL=mysql+pymysql://user:password@localhost:3306/wattsup
+MONGO_URI=mongodb://localhost:27017/wattsup
+REDIS_URL=redis://localhost:6379/0
+MODEL_PATH=/models
+```
+
+## 🐳 배포
+
+### Docker를 사용한 배포
+
+#### Frontend 빌드 및 배포
+
+```bash
+cd wattsup/frontend
+docker build \
+  --build-arg VITE_AWS_ACCESS_KEY_ID=$VITE_AWS_ACCESS_KEY_ID \
+  --build-arg VITE_AWS_SECRET_ACCESS_KEY=$VITE_AWS_SECRET_ACCESS_KEY \
+  --build-arg VITE_AWS_REGION=$VITE_AWS_REGION \
+  --build-arg VITE_S3_BUCKET_NAME=$VITE_S3_BUCKET_NAME \
+  -t wattsup-frontend .
+```
+
+#### Backend 서버 배포
+
+각 서버는 독립적인 Dockerfile을 가지고 있습니다:
+
+```bash
+# Business Server
+cd wattsup/backend/business-server
+docker build -t wattsup-business-server .
+docker run -p 8081:8081 wattsup-business-server
+
+# ST Server
+cd wattsup/backend/st-server
+docker build -t wattsup-st-server .
+docker run -p 8083:8083 wattsup-st-server
+
+# AI Server
+cd wattsup/backend/ai-server
+docker build -t wattsup-ai-server .
+docker run -p 8000:8000 wattsup-ai-server
+```
+
+### CI/CD 파이프라인
+
+Jenkins를 통한 자동 빌드 및 배포가 설정되어 있습니다. `Jenkinsfile`을 참조하세요.
+
+## 📚 문서
+
+- [포팅 매뉴얼](exec/포팅_매뉴얼.md) - 상세 배포 가이드
+- [Frontend 문서](wattsup/frontend/docs/) - 프론트엔드 아키텍처 및 컴포넌트 문서
+- [API 엔드포인트](wattsup/frontend/docs/API_ENDPOINTS.md) - API 명세
+
+## 🔗 관련 링크
+
+- [GitHub 저장소](https://github.com/Ayo-WattsUp/WattsUp)
+- [SmartThings 개발자 포털](https://developer.smartthings.com/)
+
+## 📝 주요 기술적 특징
+
+### 프론트엔드
+- **반응형 디자인**: 웹/모바일 반응형 화면 구현
+- **React Native WebView**: 모바일 앱 제작
+- **상태 관리**: Zustand + TanStack Query
+- **성능 최적화**: 코드 스플리팅, 이미지 최적화
+
+### 백엔드
+- **MSA 아키텍처**: 서비스별 독립 배포
+- **AI 통합**: PyTorch 기반 전력 예측 모델
+- **실시간 데이터**: SmartThings API 연동
+- **스케줄링**: 정기 데이터 집계 및 분석
+
+## 👥 팀
+- **기간**: 2025.08.25 ~ 10.03 (7주)
+- **인원**: 6명
